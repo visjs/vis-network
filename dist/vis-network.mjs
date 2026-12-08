@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-04T01:01:29.404Z
+ * @date    2026-12-08T19:29:21.867Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -39902,10 +39902,11 @@ class View {
    * @private
    */
   _lockedRedraw() {
-    const nodePosition = {
-      x: this.body.nodes[this.lockedOnNodeId].x,
-      y: this.body.nodes[this.lockedOnNodeId].y
-    };
+    const nodePosition = this.body.nodes[this.lockedOnNodeId];
+    if (nodePosition === undefined) {
+      this.releaseNode();
+      return;
+    }
     const viewCenter = this.canvas.DOMtoCanvas({
       x: 0.5 * this.canvas.frame.canvas.clientWidth,
       y: 0.5 * this.canvas.frame.canvas.clientHeight
