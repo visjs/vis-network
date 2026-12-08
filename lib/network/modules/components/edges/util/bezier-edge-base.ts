@@ -32,8 +32,21 @@ export abstract class BezierEdgeBase<Via> extends EdgeBase<Via> {
     ctx: CanvasRenderingContext2D,
     viaNode: Via = this._getViaCoordinates(),
   ): PointT {
-    const maxIterations = 10;
     const threshold = 0.2;
+    // Every iteration halves the searched part of the curve. Ten iterations are
+    // enough for edges up to about 1000 pixels long, longer edges need more of
+    // them to narrow the search down to about one pixel. Otherwise the edge ends
+    // far away from the node border (see #195).
+    const start = this.getPoint(0, viaNode);
+    const center = this.getPoint(0.5, viaNode);
+    const end = this.getPoint(1, viaNode);
+    const approximateLength =
+      Math.hypot(center.x - start.x, center.y - start.y) +
+      Math.hypot(end.x - center.x, end.y - center.y);
+    const neededIterations = Math.ceil(Math.log2(approximateLength));
+    const maxIterations = Number.isFinite(neededIterations)
+      ? Math.min(Math.max(10, neededIterations), 64)
+      : 10;
     let from = false;
     let high = 1;
     let low = 0;
