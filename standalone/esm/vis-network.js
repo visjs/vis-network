@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-08T19:28:16.198Z
+ * @date    2026-12-09T17:35:50.254Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -15016,6 +15016,12 @@ function DOTToGraph(data) {
         label: String(dotNode.label || dotNode.id)
       };
       merge(graphNode, convertAttr(dotNode.attr, NODE_ATTR_MAPPING));
+      if (typeof graphNode.label === "string") {
+        // In DOT, "\N" in a node label stands for the node's name.
+        // Backslash pairs ("\\") are escaped backslashes, so only an
+        // unpaired backslash followed by "N" is replaced.
+        graphNode.label = graphNode.label.replace(/\\(\\|N)/g, (match, escaped) => escaped === "N" ? String(dotNode.id) : match);
+      }
       if (graphNode.image) {
         graphNode.shape = "image";
       }
