@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Vis Network | Physics | Nearly coincident nodes</title>
+    <script src="../../../standalone/umd/vis-network.min.js"></script>
+    <style>
+      #mynetwork {
+        width: 600px;
+        height: 400px;
+        border: 1px solid lightgray;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="title">
+      <h1>Vis Network</h1>
+      <h2>Physics</h2>
+      <h3>Nearly coincident nodes</h3>
+    </div>
+    <p>
+      The first two nodes start one floating-point step apart. Watch the
+      Barnes-Hut solver separate them, or restart with the button below.
+    </p>
+    <div id="mynetwork"></div>
+    <button id="restart">Move nodes back together</button>
+    <script>
+      const network = new vis.Network(
+        document.getElementById("mynetwork"),
+        {
+          nodes: [
+            { id: 1, label: "-0.3" },
+            { id: 2, label: "-0.1 - 0.2" },
+            { id: 3, label: "3" },
+          ],
+          edges: [
+            { from: 1, to: 3 },
+            { from: 2, to: 3 },
+          ],
+        },
+        { edges: { smooth: false }, physics: { stabilization: false } },
+      );
+
+      function restart() {
+        network.moveNode(1, -0.3, 0);
+        network.moveNode(2, -0.1 - 0.2, 0);
+        network.moveNode(3, 3, 1);
+      }
+
+      document.getElementById("restart").addEventListener("click", restart);
+      restart();
+    </script>
+  </body>
+</html>
