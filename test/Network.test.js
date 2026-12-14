@@ -365,6 +365,37 @@ describe("Network", function () {
     createSampleNetwork(options);
   });
 
+  it("pans the view in addEdgeMode after dragging a node", function () {
+    const network = new Network(
+      this.container,
+      { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+      { physics: false },
+    );
+
+    function drag(from, to) {
+      const events = network.body.eventListeners;
+      events.onTouch({ center: from });
+      events.onDragStart({ center: from, srcEvent: {} });
+      events.onDrag({ center: to, srcEvent: {} });
+      events.onDragEnd({ center: to });
+    }
+
+    try {
+      network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+      // Draw the node once for hit testing on the mock canvas.
+      network.body.nodes[1].draw(network.canvas.getContext());
+      drag({ x: 0, y: 0 }, { x: 20, y: 10 });
+      expect(network.getPosition(1)).to.deep.equal({ x: 20, y: 10 });
+
+      network.addEdgeMode();
+      drag({ x: 100, y: 100 }, { x: 140, y: 85 });
+      expect(network.getPosition(1)).to.deep.equal({ x: 20, y: 10 });
+      expect(network.getViewPosition()).to.deep.equal({ x: -40, y: 15 });
+    } finally {
+      network.destroy();
+    }
+  });
+
   it("can deal with null data", function () {
     // While we're at it, try out other silly values as well
     // All the following are wrong, but none should lead to a crash
