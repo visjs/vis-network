@@ -434,6 +434,28 @@ describe("Network", function () {
   }); // Node
 
   describe("Edge", function () {
+    it("keeps the add-edge preview straight when smoothing is disabled", function () {
+      const network = new Network(
+        this.container,
+        { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+        { physics: false, edges: { smooth: false } },
+      );
+      try {
+        network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+        firstNode(network).draw(network.canvas.getContext());
+        network.addEdgeMode();
+        network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+        network.body.eventListeners.onDrag({ center: { x: 80, y: 20 } });
+
+        expect(firstEdge(network).edgeType.getPoint(0.5)).to.deep.equal({
+          x: 40,
+          y: 10,
+        });
+      } finally {
+        network.destroy();
+      }
+    });
+
     it("has known font options", function () {
       const network = createNetwork({});
       checkFontProperties(network.edgesHandler.defaultOptions.font);
