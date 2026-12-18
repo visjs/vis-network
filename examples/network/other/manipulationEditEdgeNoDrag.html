@@ -117,7 +117,6 @@
         // create a network
         var container = document.getElementById("mynetwork");
         var options = {
-          edges: { smooth: false },
           layout: { randomSeed: seed }, // just to make sure the layout is the same when the locale is changed
           locale: document.getElementById("locale").value,
           manipulation: {
@@ -228,9 +227,7 @@
   <body>
     <h2>Editing the nodes and edges-without-drag (localized)</h2>
     <p style="width: 700px; font-size: 14px; text-align: justify">
-      The localization is only relevant to the manipulation buttons. With
-      smoothing disabled, the preview stays straight while you drag a new edge
-      between nodes.
+      The localization is only relevant to the manipulation buttons.
     </p>
 
     <p>
