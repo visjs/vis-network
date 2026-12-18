@@ -434,6 +434,116 @@ describe("Network", function () {
   }); // Node
 
   describe("Edge", function () {
+    it("keeps the default curved add-edge preview when controlEdgeStyle is not set", function () {
+      const network = new Network(
+        this.container,
+        { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+        { physics: false, edges: { smooth: false } },
+      );
+      try {
+        network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+        firstNode(network).draw(network.canvas.getContext());
+        network.addEdgeMode();
+        network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+        network.body.eventListeners.onDrag({ center: { x: 80, y: 20 } });
+
+        expect(firstEdge(network).options.smooth).to.include({
+          enabled: true,
+          type: "continuous",
+          roundness: 0.5,
+        });
+        expect(firstEdge(network).edgeType.getPoint(0.5)).to.not.deep.equal({
+          x: 40,
+          y: 10,
+        });
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("applies manipulation.controlEdgeStyle to the add-edge preview", function () {
+      const network = new Network(
+        this.container,
+        { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+        {
+          physics: false,
+          manipulation: {
+            enabled: false,
+            controlEdgeStyle: {
+              smooth: false,
+              dashes: true,
+              color: "#ff0000",
+            },
+          },
+        },
+      );
+      try {
+        network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+        firstNode(network).draw(network.canvas.getContext());
+        network.addEdgeMode();
+        network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+        network.body.eventListeners.onDrag({ center: { x: 80, y: 20 } });
+
+        const previewEdge = firstEdge(network);
+        expect(previewEdge.edgeType.getPoint(0.5)).to.deep.equal({
+          x: 40,
+          y: 10,
+        });
+        expect(previewEdge.options.dashes).to.equal(true);
+        expect(previewEdge.options.color.color).to.equal("#ff0000");
+        expect(previewEdge.options.physics).to.equal(false);
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("cleans up dynamic control edges and their support nodes", function () {
+      const network = new Network(
+        this.container,
+        { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+        {
+          physics: false,
+          manipulation: {
+            enabled: false,
+            controlEdgeStyle: {
+              smooth: {
+                enabled: true,
+                type: "dynamic",
+              },
+            },
+          },
+        },
+      );
+      try {
+        const listenersBefore = network.listeners(
+          "_repositionBezierNodes",
+        ).length;
+
+        network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+        firstNode(network).draw(network.canvas.getContext());
+        network.addEdgeMode();
+        network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+        network.body.eventListeners.onDrag({ center: { x: 80, y: 20 } });
+
+        const previewEdge = firstEdge(network);
+        const viaNodeId = "edgeId:" + previewEdge.id;
+        expect(network.body.nodes[viaNodeId]).to.not.equal(undefined);
+        expect(network.listeners("_repositionBezierNodes").length).to.equal(
+          listenersBefore + 1,
+        );
+
+        network.disableEditMode();
+
+        expect(network.body.edges[previewEdge.id]).to.equal(undefined);
+        expect(network.body.nodes[viaNodeId]).to.equal(undefined);
+        expect(network.listeners("_repositionBezierNodes").length).to.equal(
+          listenersBefore,
+        );
+      } finally {
+        network.destroy();
+      }
+    });
+
     it("has known font options", function () {
       const network = createNetwork({});
       checkFontProperties(network.edgesHandler.defaultOptions.font);
