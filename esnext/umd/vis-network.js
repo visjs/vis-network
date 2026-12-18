@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-17T05:31:23.290Z
+ * @date    2026-12-18T16:36:34.948Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -16491,6 +16491,13 @@ class ManipulationSystem {
         borderWidth: 2,
         borderWidthSelected: 2,
       },
+      controlEdgeStyle: {
+        smooth: {
+          enabled: true,
+          type: "continuous",
+          roundness: 0.5,
+        },
+      },
     };
     Object.assign(this.options, this.defaultOptions);
 
@@ -17392,8 +17399,7 @@ class ManipulationSystem {
   _cleanupTemporaryNodesAndEdges() {
     // _clean temporary edges
     for (let i = 0; i < this.temporaryIds.edges.length; i++) {
-      this.body.edges[this.temporaryIds.edges[i]].disconnect();
-      delete this.body.edges[this.temporaryIds.edges[i]];
+      this.body.edges[this.temporaryIds.edges[i]].remove();
       const indexTempEdge = this.body.edgeIndices.indexOf(
         this.temporaryIds.edges[i],
       );
@@ -17563,17 +17569,17 @@ class ManipulationSystem {
           this.body.nodeIndices.push(targetNode.id);
 
           // create a temporary edge
-          const connectionEdge = this.body.functions.createEdge({
-            id: "connectionEdge" + v4(),
-            from: node.id,
-            to: targetNode.id,
-            physics: false,
-            smooth: {
-              enabled: true,
-              type: "continuous",
-              roundness: 0.5,
-            },
-          });
+          const controlEdgeStyle = deepExtend(
+            {},
+            this.options.controlEdgeStyle,
+          );
+          controlEdgeStyle.id = "connectionEdge" + v4();
+          controlEdgeStyle.from = node.id;
+          controlEdgeStyle.to = targetNode.id;
+          controlEdgeStyle.physics = false;
+
+          const connectionEdge =
+            this.body.functions.createEdge(controlEdgeStyle);
           this.body.edges[connectionEdge.id] = connectionEdge;
           this.body.edgeIndices.push(connectionEdge.id);
 
@@ -21760,6 +21766,183 @@ const nodeOptions = {
     y: { number },
     __type__: { object },
 };
+const edgeOptions = {
+    arrows: {
+        to: {
+            enabled: { boolean: bool },
+            scaleFactor: { number },
+            type: { string: endPoints },
+            imageHeight: { number },
+            imageWidth: { number },
+            src: { string },
+            __type__: { object, boolean: bool },
+        },
+        middle: {
+            enabled: { boolean: bool },
+            scaleFactor: { number },
+            type: { string: endPoints },
+            imageWidth: { number },
+            imageHeight: { number },
+            src: { string },
+            __type__: { object, boolean: bool },
+        },
+        from: {
+            enabled: { boolean: bool },
+            scaleFactor: { number },
+            type: { string: endPoints },
+            imageWidth: { number },
+            imageHeight: { number },
+            src: { string },
+            __type__: { object, boolean: bool },
+        },
+        __type__: { string: ["from", "to", "middle"], object },
+    },
+    endPointOffset: {
+        from: {
+            number: number,
+        },
+        to: {
+            number: number,
+        },
+        __type__: {
+            object: object,
+            number: number,
+        },
+    },
+    arrowStrikethrough: { boolean: bool },
+    background: {
+        enabled: { boolean: bool },
+        color: { string },
+        size: { number },
+        dashes: { boolean: bool, array },
+        __type__: { object, boolean: bool },
+    },
+    chosen: {
+        label: { boolean: bool, function: "function" },
+        edge: { boolean: bool, function: "function" },
+        __type__: { object, boolean: bool },
+    },
+    color: {
+        color: { string },
+        highlight: { string },
+        hover: { string },
+        inherit: { string: ["from", "to", "both"], boolean: bool },
+        opacity: { number },
+        __type__: { object, string },
+    },
+    dashes: { boolean: bool, array },
+    font: {
+        color: { string },
+        size: { number }, // px
+        face: { string },
+        background: { string },
+        strokeWidth: { number }, // px
+        strokeColor: { string },
+        align: { string: ["horizontal", "top", "middle", "bottom"] },
+        vadjust: { number },
+        multi: { boolean: bool, string },
+        bold: {
+            color: { string },
+            size: { number }, // px
+            face: { string },
+            mod: { string },
+            vadjust: { number },
+            __type__: { object, string },
+        },
+        boldital: {
+            color: { string },
+            size: { number }, // px
+            face: { string },
+            mod: { string },
+            vadjust: { number },
+            __type__: { object, string },
+        },
+        ital: {
+            color: { string },
+            size: { number }, // px
+            face: { string },
+            mod: { string },
+            vadjust: { number },
+            __type__: { object, string },
+        },
+        mono: {
+            color: { string },
+            size: { number }, // px
+            face: { string },
+            mod: { string },
+            vadjust: { number },
+            __type__: { object, string },
+        },
+        __type__: { object, string },
+    },
+    hidden: { boolean: bool },
+    hoverWidth: { function: "function", number },
+    label: { string, undefined: "undefined" },
+    labelHighlightBold: { boolean: bool },
+    length: { number, undefined: "undefined" },
+    physics: { boolean: bool },
+    scaling: {
+        min: { number },
+        max: { number },
+        label: {
+            enabled: { boolean: bool },
+            min: { number },
+            max: { number },
+            maxVisible: { number },
+            drawThreshold: { number },
+            __type__: { object, boolean: bool },
+        },
+        customScalingFunction: { function: "function" },
+        __type__: { object },
+    },
+    selectionWidth: { function: "function", number },
+    selfReferenceSize: { number },
+    selfReference: {
+        size: { number },
+        angle: { number },
+        renderBehindTheNode: { boolean: bool },
+        __type__: { object },
+    },
+    shadow: {
+        enabled: { boolean: bool },
+        color: { string },
+        size: { number },
+        x: { number },
+        y: { number },
+        __type__: { object, boolean: bool },
+    },
+    smooth: {
+        enabled: { boolean: bool },
+        type: {
+            string: [
+                "dynamic",
+                "continuous",
+                "discrete",
+                "diagonalCross",
+                "straightCross",
+                "horizontal",
+                "vertical",
+                "curvedCW",
+                "curvedCCW",
+                "cubicBezier",
+            ],
+        },
+        roundness: { number },
+        forceDirection: {
+            string: ["horizontal", "vertical", "none"],
+            boolean: bool,
+        },
+        __type__: { object, boolean: bool },
+    },
+    title: { string, undefined: "undefined" },
+    width: { number },
+    widthConstraint: {
+        maximum: { number },
+        __type__: { object, boolean: bool, number },
+    },
+    value: { number, undefined: "undefined" },
+    __type__: { object },
+};
 const allOptions = {
     configure: {
         enabled: { boolean: bool },
@@ -21768,183 +21951,7 @@ const allOptions = {
         showButton: { boolean: bool },
         __type__: { object, boolean: bool, string, array, function: "function" },
     },
-    edges: {
-        arrows: {
-            to: {
-                enabled: { boolean: bool },
-                scaleFactor: { number },
-                type: { string: endPoints },
-                imageHeight: { number },
-                imageWidth: { number },
-                src: { string },
-                __type__: { object, boolean: bool },
-            },
-            middle: {
-                enabled: { boolean: bool },
-                scaleFactor: { number },
-                type: { string: endPoints },
-                imageWidth: { number },
-                imageHeight: { number },
-                src: { string },
-                __type__: { object, boolean: bool },
-            },
-            from: {
-                enabled: { boolean: bool },
-                scaleFactor: { number },
-                type: { string: endPoints },
-                imageWidth: { number },
-                imageHeight: { number },
-                src: { string },
-                __type__: { object, boolean: bool },
-            },
-            __type__: { string: ["from", "to", "middle"], object },
-        },
-        endPointOffset: {
-            from: {
-                number: number,
-            },
-            to: {
-                number: number,
-            },
-            __type__: {
-                object: object,
-                number: number,
-            },
-        },
-        arrowStrikethrough: { boolean: bool },
-        background: {
-            enabled: { boolean: bool },
-            color: { string },
-            size: { number },
-            dashes: { boolean: bool, array },
-            __type__: { object, boolean: bool },
-        },
-        chosen: {
-            label: { boolean: bool, function: "function" },
-            edge: { boolean: bool, function: "function" },
-            __type__: { object, boolean: bool },
-        },
-        color: {
-            color: { string },
-            highlight: { string },
-            hover: { string },
-            inherit: { string: ["from", "to", "both"], boolean: bool },
-            opacity: { number },
-            __type__: { object, string },
-        },
-        dashes: { boolean: bool, array },
-        font: {
-            color: { string },
-            size: { number }, // px
-            face: { string },
-            background: { string },
-            strokeWidth: { number }, // px
-            strokeColor: { string },
-            align: { string: ["horizontal", "top", "middle", "bottom"] },
-            vadjust: { number },
-            multi: { boolean: bool, string },
-            bold: {
-                color: { string },
-                size: { number }, // px
-                face: { string },
-                mod: { string },
-                vadjust: { number },
-                __type__: { object, string },
-            },
-            boldital: {
-                color: { string },
-                size: { number }, // px
-                face: { string },
-                mod: { string },
-                vadjust: { number },
-                __type__: { object, string },
-            },
-            ital: {
-                color: { string },
-                size: { number }, // px
-                face: { string },
-                mod: { string },
-                vadjust: { number },
-                __type__: { object, string },
-            },
-            mono: {
-                color: { string },
-                size: { number }, // px
-                face: { string },
-                mod: { string },
-                vadjust: { number },
-                __type__: { object, string },
-            },
-            __type__: { object, string },
-        },
-        hidden: { boolean: bool },
-        hoverWidth: { function: "function", number },
-        label: { string, undefined: "undefined" },
-        labelHighlightBold: { boolean: bool },
-        length: { number, undefined: "undefined" },
-        physics: { boolean: bool },
-        scaling: {
-            min: { number },
-            max: { number },
-            label: {
-                enabled: { boolean: bool },
-                min: { number },
-                max: { number },
-                maxVisible: { number },
-                drawThreshold: { number },
-                __type__: { object, boolean: bool },
-            },
-            customScalingFunction: { function: "function" },
-            __type__: { object },
-        },
-        selectionWidth: { function: "function", number },
-        selfReferenceSize: { number },
-        selfReference: {
-            size: { number },
-            angle: { number },
-            renderBehindTheNode: { boolean: bool },
-            __type__: { object },
-        },
-        shadow: {
-            enabled: { boolean: bool },
-            color: { string },
-            size: { number },
-            x: { number },
-            y: { number },
-            __type__: { object, boolean: bool },
-        },
-        smooth: {
-            enabled: { boolean: bool },
-            type: {
-                string: [
-                    "dynamic",
-                    "continuous",
-                    "discrete",
-                    "diagonalCross",
-                    "straightCross",
-                    "horizontal",
-                    "vertical",
-                    "curvedCW",
-                    "curvedCCW",
-                    "cubicBezier",
-                ],
-            },
-            roundness: { number },
-            forceDirection: {
-                string: ["horizontal", "vertical", "none"],
-                boolean: bool,
-            },
-            __type__: { object, boolean: bool },
-        },
-        title: { string, undefined: "undefined" },
-        width: { number },
-        widthConstraint: {
-            maximum: { number },
-            __type__: { object, boolean: bool, number },
-        },
-        value: { number, undefined: "undefined" },
-        __type__: { object },
-    },
+    edges: edgeOptions,
     groups: {
         useDefaultGroups: { boolean: bool },
         __any__: nodeOptions,
@@ -22011,6 +22018,7 @@ const allOptions = {
         deleteNode: { boolean: bool, function: "function" },
         deleteEdge: { boolean: bool, function: "function" },
         controlNodeStyle: nodeOptions,
+        controlEdgeStyle: edgeOptions,
         __type__: { object, boolean: bool },
     },
     nodes: nodeOptions,

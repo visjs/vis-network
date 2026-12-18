@@ -1,0 +1,165 @@
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Vis Network | Other | Manipulation Control Styles</title>
+  </head>
+  <body>
+    <form
+      id="form"
+      action="https://jsfiddle.net/api/post/library/pure/"
+      method="post"
+      target="_self"
+    >
+      <input
+        type="hidden"
+        name="css"
+        value="body {
+  font: 10pt sans;
+}
+#mynetwork {
+  width: 800px;
+  height: 500px;
+  border: 1px solid lightgray;
+}
+"
+      />
+      <input
+        type="hidden"
+        name="html"
+        value='<h2>Styling the control node and control edge</h2>
+<p style="width: 800px; font-size: 14px; text-align: justify">
+  While adding a node or an edge, the manipulation system shows a temporary
+  <em>control node</em> that follows the cursor and, when connecting, a temporary
+  <em>control edge</em> between the source node and the control node. Their looks can be customized
+  with the <code>manipulation.controlNodeStyle</code> and
+  <code>manipulation.controlEdgeStyle</code> options.
+</p>
+<p style="width: 800px; font-size: 14px; text-align: justify">
+  Click <strong>Add Node</strong> in the toolbar and move the mouse over the canvas to see the
+  styled control node (a gold star here). Click <strong>Add Edge</strong> and drag from any node to
+  see the styled control edge (a dashed orange arrow here) connecting the node to the control node.
+</p>
+<p>
+  <button id="toggleStyles">Switch to default control styles</button>
+</p>
+<div id="mynetwork"></div>
+'
+      />
+      <input
+        type="hidden"
+        name="js"
+        value='// create an array with nodes
+var nodes = new vis.DataSet([
+  { id: 1, label: "Node 1" },
+  { id: 2, label: "Node 2" },
+  { id: 3, label: "Node 3" },
+  { id: 4, label: "Node 4" },
+  { id: 5, label: "Node 5" },
+]);
+
+// create an array with edges
+var edges = new vis.DataSet([
+  { from: 1, to: 2 },
+  { from: 1, to: 3 },
+  { from: 2, to: 4 },
+  { from: 3, to: 5 },
+]);
+
+// custom style for the temporary control node shown while adding
+// a node or dragging out an edge (any node option except id, x, y, fixed)
+var customControlNodeStyle = {
+  shape: "star",
+  size: 18,
+  color: {
+    background: "#ffd700",
+    border: "#ff8c00",
+    highlight: { background: "#ff6347", border: "#8b0000" },
+  },
+  borderWidth: 3,
+  borderWidthSelected: 4,
+};
+
+// custom style for the temporary control edge drawn while connecting
+// (any edge option except id, from, to, physics)
+var customControlEdgeStyle = {
+  color: { color: "#ff8c00", highlight: "#ff6347", hover: "#ffa500" },
+  width: 3,
+  dashes: true,
+  arrows: { to: { enabled: true, scaleFactor: 1.2 } },
+  smooth: { enabled: true, type: "continuous", roundness: 0.5 },
+};
+
+// the default styles, used by the toggle button; note that setOptions
+// deep-merges the styles, so every customized field has to be
+// overridden explicitly to get the default look back
+var defaultControlNodeStyle = {
+  shape: "dot",
+  size: 6,
+  color: {
+    background: "#ff0000",
+    border: "#3c3c3c",
+    highlight: { background: "#07f968", border: "#3c3c3c" },
+  },
+  borderWidth: 2,
+  borderWidthSelected: 2,
+};
+var defaultControlEdgeStyle = {
+  color: {
+    color: "#848484",
+    highlight: "#848484",
+    hover: "#848484",
+    inherit: "from",
+    opacity: 1,
+  },
+  width: 1,
+  dashes: false,
+  arrows: { to: { enabled: false, scaleFactor: 1, type: "arrow" } },
+  smooth: { enabled: true, type: "continuous", roundness: 0.5 },
+};
+
+var options = {
+  manipulation: {
+    enabled: true,
+    controlNodeStyle: customControlNodeStyle,
+    controlEdgeStyle: customControlEdgeStyle,
+  },
+};
+
+// create a network
+var container = document.getElementById("mynetwork");
+var data = {
+  nodes: nodes,
+  edges: edges,
+};
+var network = new vis.Network(container, data, options);
+
+var usingCustomStyles = true;
+document.getElementById("toggleStyles").onclick = function () {
+  usingCustomStyles = !usingCustomStyles;
+  network.setOptions({
+    manipulation: {
+      controlNodeStyle: usingCustomStyles ? customControlNodeStyle : defaultControlNodeStyle,
+      controlEdgeStyle: usingCustomStyles ? customControlEdgeStyle : defaultControlEdgeStyle,
+    },
+  });
+  this.innerText = usingCustomStyles
+    ? "Switch to default control styles"
+    : "Switch to custom control styles";
+};
+'
+      />
+      <input
+        type="hidden"
+        name="resources"
+        value="https://visjs.github.io/vis-network/standalone/umd/vis-network.min.js"
+      />
+      <input type="hidden" name="title" value="Vis Network | Other | Manipulation Control Styles" />
+      <input type="hidden" name="wrap" value="b" />
+      <button id="open" alt="JSFiddle" title="JSFiddle">Open JSFiddle</button>
+    </form>
+
+    <script type="text/javascript">
+      document.getElementById("open").click();
+    </script>
+  </body>
+</html>
