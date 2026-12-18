@@ -326,6 +326,7 @@ const edgeOptions: OptionsConfig = {
   hoverWidth: { function: "function", number },
   label: { string, undefined: "undefined" },
   labelHighlightBold: { boolean: bool },
+  labelPosition: { number },
   length: { number, undefined: "undefined" },
   physics: { boolean: bool },
   scaling: {
@@ -683,6 +684,7 @@ const configureOptions: ConfiguratorConfig = {
     hidden: false,
     hoverWidth: [1.5, 0, 5, 0.1],
     labelHighlightBold: true,
+    labelPosition: [0.5, 0, 1, 0.01],
     physics: true,
     scaling: {
       min: [1, 0, 100, 1],

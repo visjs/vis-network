@@ -1041,6 +1041,12 @@ export interface EdgeOptions {
 
   labelHighlightBold?: boolean;
 
+  /**
+   * Where the label sits along the edge: 0 is the from end, 1 the to end and
+   * 0.5 (the default) the middle. Values outside 0 to 1 are clamped.
+   */
+  labelPosition?: number;
+
   length?: number;
 
   physics?: boolean;
