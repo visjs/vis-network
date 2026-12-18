@@ -245,6 +245,7 @@ var options = {
     hoverWidth: 1.5,
     label: undefined,
     labelHighlightBold: true,
+    labelPosition: 0.5,
     length: undefined,
     physics: true,
     scaling:{
@@ -1167,6 +1168,21 @@ var options: {
           <td>
             Determines whether or not the label becomes bold when the edge is
             selected.
+          </td>
+        </tr>
+        <tr>
+          <td>labelPosition</td>
+          <td>Number</td>
+          <td><code>0.5</code></td>
+          <td>
+            Where the label is drawn along the edge, as a fraction of its path:
+            <code>0</code> is the <code>from</code> end, <code>1</code> the
+            <code>to</code> end and <code>0.5</code> the middle. Values outside
+            0 to 1 are clamped. Moving labels off the middle keeps them apart on
+            edges that run both ways between two nodes, and away from a busy
+            node where many edges meet. On curved edges the fraction is measured
+            along the curve's parameter, so it is close to, but not exactly,
+            that share of the length. Self-referencing edges ignore it.
           </td>
         </tr>
         <tr>
