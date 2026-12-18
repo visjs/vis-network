@@ -325,6 +325,47 @@ describe("CubicBezierEdge", function (): void {
       expect(x, "x").to.be.closeTo(100, 0.5);
       expect(y, "y").to.be.closeTo(-101, 0.5);
     });
+    it("very long edge ends at the node border", function (): void {
+      // Regression test for #195: with a fixed number of iterations the end
+      // point of a very long edge was more than 100 pixels away from the border.
+      const node = (id: number, x: number, y: number): any => ({
+        id,
+        x,
+        y,
+        options: {},
+        distanceToBorder: stub().returns(25),
+      });
+      const longBody: any = {
+        nodes: { 1: node(1, 0, 0), 2: node(2, 150000, 30000) },
+        functions: {},
+        emitter: { on: spy(), off: spy() },
+      };
+
+      const edge = new CubicBezierEdge(
+        {
+          id: "E",
+          from: 1,
+          to: 2,
+          smooth: {
+            type: "cubicBezier",
+            roundness: 0.5,
+            forceDirection: "none",
+          },
+        },
+        longBody,
+        {} as any,
+      );
+
+      for (const nearNode of [longBody.nodes[1], longBody.nodes[2]]) {
+        // @ts-expect-error TODO: accessing a protected member from a test; mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
+        const { x, y } = edge._findBorderPosition(nearNode, null);
+
+        expect(
+          Math.hypot(x - nearNode.x, y - nearNode.y),
+          `distance from node ${nearNode.id}`,
+        ).to.be.closeTo(25, 1);
+      }
+    });
   });
 
   it("_getDistanceToEdge", function (): void {
