@@ -54,17 +54,91 @@
       ]);
 
       var edges = new vis.DataSet([
-        // A fan out of one busy node.
-        { from: "hub", to: "a", label: "1,200" },
-        { from: "hub", to: "b", label: "980" },
-        { from: "hub", to: "c", label: "640" },
-        { from: "hub", to: "d", label: "410" },
-        // Two edges between the same nodes, one each way.
-        { from: "hub", to: "e", label: "out 320" },
-        { from: "e", to: "hub", label: "in 150" },
+        // A fan out of one busy node, each edge with its own curve and style.
+        {
+          from: "hub",
+          to: "a",
+          label: "1,200",
+          smooth: { enabled: true, type: "continuous", roundness: 0.5 },
+          width: 4,
+          color: "#2980b9",
+        },
+        {
+          from: "hub",
+          to: "b",
+          label: "980",
+          smooth: false, // straight
+          dashes: true,
+          width: 1.5,
+          color: "#27ae60",
+        },
+        {
+          from: "hub",
+          to: "c",
+          label: "640",
+          smooth: { enabled: true, type: "discrete", roundness: 0.3 },
+          dashes: [6, 4],
+          width: 2,
+          color: "#8e44ad",
+          arrows: { to: { scaleFactor: 1.4 } },
+        },
+        {
+          from: "hub",
+          to: "d",
+          label: "410",
+          smooth: { enabled: true, type: "curvedCW", roundness: 0.7 },
+          width: 2.5,
+          color: "#d35400",
+          arrows: "to, middle",
+          shadow: {
+            enabled: true,
+            size: 6,
+            x: 2,
+            y: 2,
+            color: "rgba(0,0,0,0.3)",
+          },
+        },
+        // Two edges between the same nodes, one each way, curving apart.
+        {
+          from: "hub",
+          to: "e",
+          label: "out 320",
+          smooth: { type: "cubicBezier" },
+          width: 3,
+          color: "#c0392b",
+        },
+        {
+          from: "e",
+          to: "hub",
+          label: "in 150",
+          smooth: { enabled: true, type: "curvedCCW", roundness: 0.7 },
+          width: 3,
+          color: "#16a085",
+          arrows: {
+            from: { enabled: true, scaleFactor: 0.8 },
+            to: { enabled: true },
+          },
+        },
         // Per edge values override the global one.
-        { from: "e", to: "f", label: "0.25", labelPosition: 0.25 },
-        { from: "f", to: "hub", label: "0.75", labelPosition: 0.75 },
+        {
+          from: "e",
+          to: "f",
+          label: "0.25",
+          labelPosition: 0.25,
+          smooth: { enabled: true, type: "straightCross", roundness: 0.6 },
+          width: 2,
+          color: "#7f8c8d",
+        },
+        {
+          from: "f",
+          to: "hub",
+          label: "0.75",
+          labelPosition: 0.75,
+          smooth: { enabled: true, type: "horizontal", roundness: 0.3 },
+          dashes: [2, 3],
+          width: 2,
+          color: "#2c3e50",
+        },
       ]);
 
       var options = {
