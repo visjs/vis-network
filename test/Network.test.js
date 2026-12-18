@@ -378,6 +378,54 @@ describe("Network", function () {
     }
   });
 
+  describe("selection after data removal", function () {
+    it("keeps only surviving nodes and edges in the selection", function () {
+      const [network, { nodes, edges }] = createSampleNetwork({
+        physics: false,
+      });
+      try {
+        const [first, second] = edges.getIds();
+        network.setSelection(
+          { nodes: [1, 11], edges: [first, second] },
+          { highlightEdges: false },
+        );
+        let deselections = 0;
+        network.on("deselectNode", () => deselections++);
+        network.on("deselectEdge", () => deselections++);
+        edges.remove(first);
+        nodes.remove(1);
+        expect(network.getSelection()).to.deep.equal({
+          nodes: [11],
+          edges: [second],
+        });
+        // The next pointer interaction should not report data removals as user deselections.
+        network.selectionHandler.commitAndEmit({ x: 0, y: 0 }, {});
+        expect(deselections).to.equal(0);
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("keeps the manipulation toolbar usable after deleting the selection", function () {
+      const [network] = createSampleNetwork({
+        physics: false,
+        manipulation: true,
+      });
+      const container = document.getElementById("mynetwork");
+      try {
+        network.selectNodes([1]);
+        network.enableEditMode();
+        expect(container.querySelector(".vis-delete")).not.to.be.null;
+        network.deleteSelected();
+        expect(container.querySelector(".vis-delete")).to.be.null;
+        expect(() => network.deleteSelected()).not.to.throw();
+        expect(container.querySelector(".vis-add")).not.to.be.null;
+      } finally {
+        network.destroy();
+      }
+    });
+  });
+
   describe("Node", function () {
     it("has known font options", function () {
       const network = createNetwork({});
