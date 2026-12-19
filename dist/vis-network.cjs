@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-18T16:38:45.436Z
+ * @date    2026-12-19T17:06:44.302Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -125,7 +125,7 @@
 		var FunctionPrototype = Function.prototype;
 		var call = FunctionPrototype.call;
 		// eslint-disable-next-line es/no-function-prototype-bind -- safe
-		var uncurryThisWithBind = NATIVE_BIND && FunctionPrototype.bind.bind(call, call);
+		var uncurryThisWithBind = NATIVE_BIND && FunctionPrototype.bind.bind(call);
 
 		functionUncurryThis = NATIVE_BIND ? uncurryThisWithBind : function (fn) {
 		  return function () {
@@ -264,6 +264,80 @@
 		return createPropertyDescriptor;
 	}
 
+	var isObject_1;
+	var hasRequiredIsObject;
+
+	function requireIsObject () {
+		if (hasRequiredIsObject) return isObject_1;
+		hasRequiredIsObject = 1;
+		var isCallable = /*@__PURE__*/ requireIsCallable();
+
+		// eslint-disable-next-line unicorn/consistent-function-style -- Babel reads the typeof directive on declarations
+		function isObject(it) {
+		  '@babel/helpers - typeof';
+		  return typeof it == 'object' ? it !== null : isCallable(it);
+		}
+
+		isObject_1 = isObject;
+		return isObject_1;
+	}
+
+	var isNullOrUndefined;
+	var hasRequiredIsNullOrUndefined;
+
+	function requireIsNullOrUndefined () {
+		if (hasRequiredIsNullOrUndefined) return isNullOrUndefined;
+		hasRequiredIsNullOrUndefined = 1;
+		// we can't use just `it == null` since of `document.all` special case
+		// https://tc39.es/ecma262/#sec-islooselyequal
+		isNullOrUndefined = function (it) {
+		  return it === null || it === undefined;
+		};
+		return isNullOrUndefined;
+	}
+
+	var requireObjectCoercible;
+	var hasRequiredRequireObjectCoercible;
+
+	function requireRequireObjectCoercible () {
+		if (hasRequiredRequireObjectCoercible) return requireObjectCoercible;
+		hasRequiredRequireObjectCoercible = 1;
+		var isNullOrUndefined = /*@__PURE__*/ requireIsNullOrUndefined();
+
+		var $TypeError = TypeError;
+
+		// `RequireObjectCoercible` abstract operation
+		// https://tc39.es/ecma262/#sec-requireobjectcoercible
+		requireObjectCoercible = function (it) {
+		  // Rhino 1.7.13 throws a Java exception when coercing an undefined receiver to a string
+		  if (isNullOrUndefined(it)) throw new $TypeError("Can't call method on " + (it === null ? 'null' : 'undefined'));
+		  return it;
+		};
+		return requireObjectCoercible;
+	}
+
+	var toObject;
+	var hasRequiredToObject;
+
+	function requireToObject () {
+		if (hasRequiredToObject) return toObject;
+		hasRequiredToObject = 1;
+		var isObject = /*@__PURE__*/ requireIsObject();
+		var requireObjectCoercible = /*@__PURE__*/ requireRequireObjectCoercible();
+
+		var $Object = Object;
+
+		// `ToObject` abstract operation
+		// https://tc39.es/ecma262/#sec-toobject
+		toObject = function (argument) {
+		  // Rhino can report `typeof this === 'object'` even when `this === undefined`.
+		  requireObjectCoercible(argument);
+		  // In Rhino < 1.9, `Object(x)` replaces a null prototype with `Object.prototype`.
+		  return isObject(argument) ? argument : $Object(argument);
+		};
+		return toObject;
+	}
+
 	var indexedObject;
 	var hasRequiredIndexedObject;
 
@@ -288,67 +362,22 @@
 		return indexedObject;
 	}
 
-	var isNullOrUndefined;
-	var hasRequiredIsNullOrUndefined;
-
-	function requireIsNullOrUndefined () {
-		if (hasRequiredIsNullOrUndefined) return isNullOrUndefined;
-		hasRequiredIsNullOrUndefined = 1;
-		// we can't use just `it == null` since of `document.all` special case
-		// https://tc39.es/ecma262/#sec-IsHTMLDDA-internal-slot-aec
-		isNullOrUndefined = function (it) {
-		  return it === null || it === undefined;
-		};
-		return isNullOrUndefined;
-	}
-
-	var requireObjectCoercible;
-	var hasRequiredRequireObjectCoercible;
-
-	function requireRequireObjectCoercible () {
-		if (hasRequiredRequireObjectCoercible) return requireObjectCoercible;
-		hasRequiredRequireObjectCoercible = 1;
-		var isNullOrUndefined = /*@__PURE__*/ requireIsNullOrUndefined();
-
-		var $TypeError = TypeError;
-
-		// `RequireObjectCoercible` abstract operation
-		// https://tc39.es/ecma262/#sec-requireobjectcoercible
-		requireObjectCoercible = function (it) {
-		  if (isNullOrUndefined(it)) throw new $TypeError("Can't call method on " + it);
-		  return it;
-		};
-		return requireObjectCoercible;
-	}
-
 	var toIndexedObject;
 	var hasRequiredToIndexedObject;
 
 	function requireToIndexedObject () {
 		if (hasRequiredToIndexedObject) return toIndexedObject;
 		hasRequiredToIndexedObject = 1;
-		// toObject with fallback for non-array-like ES3 strings
+		var toObject = /*@__PURE__*/ requireToObject();
 		var IndexedObject = /*@__PURE__*/ requireIndexedObject();
 		var requireObjectCoercible = /*@__PURE__*/ requireRequireObjectCoercible();
 
-		toIndexedObject = function (it) {
+		// Reuse ToObject unless string indices need the legacy fallback.
+		// IndexedObject itself must still accept nullish sources in Object.assign.
+		toIndexedObject = IndexedObject === Object ? toObject : function (it) {
 		  return IndexedObject(requireObjectCoercible(it));
 		};
 		return toIndexedObject;
-	}
-
-	var isObject$1;
-	var hasRequiredIsObject;
-
-	function requireIsObject () {
-		if (hasRequiredIsObject) return isObject$1;
-		hasRequiredIsObject = 1;
-		var isCallable = /*@__PURE__*/ requireIsCallable();
-
-		isObject$1 = function (it) {
-		  return typeof it == 'object' ? it !== null : isCallable(it);
-		};
-		return isObject$1;
 	}
 
 	var path;
@@ -382,6 +411,28 @@
 		return getBuiltIn;
 	}
 
+	var hasOwnProperty_1;
+	var hasRequiredHasOwnProperty;
+
+	function requireHasOwnProperty () {
+		if (hasRequiredHasOwnProperty) return hasOwnProperty_1;
+		hasRequiredHasOwnProperty = 1;
+		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
+		var requireObjectCoercible = /*@__PURE__*/ requireRequireObjectCoercible();
+
+		// Rhino 1.7.15-1.9.3 `Object.hasOwn` rejects primitives.
+		// Use `hasOwnProperty` to avoid feature detection in this widely used helper.
+		var hasOwnProperty = uncurryThis({}.hasOwnProperty);
+
+		// `HasOwnProperty` abstract operation
+		// https://tc39.es/ecma262/#sec-hasownproperty
+		hasOwnProperty_1 = function hasOwn(it, key) {
+		  // `hasOwnProperty` boxes primitives but can convert the key before checking `this`.
+		  return hasOwnProperty(requireObjectCoercible(it), key);
+		};
+		return hasOwnProperty_1;
+	}
+
 	var objectIsPrototypeOf;
 	var hasRequiredObjectIsPrototypeOf;
 
@@ -392,6 +443,62 @@
 
 		objectIsPrototypeOf = uncurryThis({}.isPrototypeOf);
 		return objectIsPrototypeOf;
+	}
+
+	var sharedStore = {exports: {}};
+
+	var isPure;
+	var hasRequiredIsPure;
+
+	function requireIsPure () {
+		if (hasRequiredIsPure) return isPure;
+		hasRequiredIsPure = 1;
+		isPure = true;
+		return isPure;
+	}
+
+	var defineGlobalProperty;
+	var hasRequiredDefineGlobalProperty;
+
+	function requireDefineGlobalProperty () {
+		if (hasRequiredDefineGlobalProperty) return defineGlobalProperty;
+		hasRequiredDefineGlobalProperty = 1;
+		var globalThis = /*@__PURE__*/ requireGlobalThis();
+
+		// eslint-disable-next-line es/no-object-defineproperty -- safe
+		var defineProperty = Object.defineProperty;
+
+		defineGlobalProperty = function (key, value) {
+		  try {
+		    defineProperty(globalThis, key, { value: value, configurable: true, writable: true });
+		  } catch (error) {
+		    globalThis[key] = value;
+		  } return value;
+		};
+		return defineGlobalProperty;
+	}
+
+	var hasRequiredSharedStore;
+
+	function requireSharedStore () {
+		if (hasRequiredSharedStore) return sharedStore.exports;
+		hasRequiredSharedStore = 1;
+		var IS_PURE = /*@__PURE__*/ requireIsPure();
+		var globalThis = /*@__PURE__*/ requireGlobalThis();
+		var defineGlobalProperty = /*@__PURE__*/ requireDefineGlobalProperty();
+
+		var SHARED = '__core-js_shared__';
+		var store = sharedStore.exports = globalThis[SHARED] || defineGlobalProperty(SHARED, {});
+
+		(store.versions || (store.versions = [])).push({
+		  version: '3.52.0',
+		  mode: IS_PURE ? 'pure' : 'global',
+		  // eslint-disable-next-line no-restricted-syntax -- the copyright stays readable in the sources
+		  copyright: '© 2013–2025 Denis Pushkarev (zloirock.ru), 2025–2026 CoreJS Company (core-js.io). All rights reserved.',
+		  license: 'https://github.com/zloirock/core-js/blob/v3.52.0/LICENSE',
+		  source: 'https://github.com/zloirock/core-js'
+		});
+		return sharedStore.exports;
 	}
 
 	var environmentUserAgent;
@@ -409,6 +516,36 @@
 		return environmentUserAgent;
 	}
 
+	var environment;
+	var hasRequiredEnvironment;
+
+	function requireEnvironment () {
+		if (hasRequiredEnvironment) return environment;
+		hasRequiredEnvironment = 1;
+		/* global Bun, Deno -- detection */
+		var globalThis = /*@__PURE__*/ requireGlobalThis();
+		var userAgent = /*@__PURE__*/ requireEnvironmentUserAgent();
+		var classof = /*@__PURE__*/ requireClassofRaw();
+
+		var userAgentStartsWith = function (string) {
+		  return userAgent.slice(0, string.length) === string;
+		};
+
+		environment = (function () {
+		  if (userAgentStartsWith('Bun/')) return 'BUN';
+		  if (userAgentStartsWith('Cloudflare-Workers')) return 'CLOUDFLARE';
+		  if (userAgentStartsWith('Deno/')) return 'DENO';
+		  if (userAgentStartsWith('Node.js/')) return 'NODE';
+		  if (globalThis.Bun && typeof Bun.version == 'string') return 'BUN';
+		  if (globalThis.Deno && typeof Deno.version == 'object') return 'DENO';
+		  if (classof(globalThis.process) === 'process') return 'NODE';
+		  if (globalThis.window && globalThis.document) return 'BROWSER';
+		  if ('ScriptApp' in globalThis && 'Utilities' in globalThis) return 'GAS';
+		  return 'REST';
+		})();
+		return environment;
+	}
+
 	var environmentV8Version;
 	var hasRequiredEnvironmentV8Version;
 
@@ -417,11 +554,13 @@
 		hasRequiredEnvironmentV8Version = 1;
 		var globalThis = /*@__PURE__*/ requireGlobalThis();
 		var userAgent = /*@__PURE__*/ requireEnvironmentUserAgent();
+		var ENVIRONMENT = /*@__PURE__*/ requireEnvironment();
 
 		var process = globalThis.process;
 		var Deno = globalThis.Deno;
 		var versions = process && process.versions || Deno && Deno.version;
-		var v8 = versions && versions.v8;
+		// Bun is based on JavaScriptCore, but reports a V8 version for compatibility with NodeJS
+		var v8 = versions && ENVIRONMENT !== 'BUN' && versions.v8;
 		var match, version;
 
 		if (v8) {
@@ -433,7 +572,7 @@
 
 		// BrowserFS NodeJS `process` polyfill incorrectly set `.v8` to `0.0`
 		// so check `userAgent` even if `.v8` exists, but 0
-		if (!version && userAgent) {
+		if (!version && userAgent && !/Ladybird\//.test(userAgent)) {
 		  match = userAgent.match(/Edge\/(\d+)/);
 		  if (!match || match[1] >= 74) {
 		    match = userAgent.match(/Chrome\/(\d+)/);
@@ -481,9 +620,13 @@
 		/* eslint-disable es/no-symbol -- required for testing */
 		var NATIVE_SYMBOL = /*@__PURE__*/ requireSymbolConstructorDetection();
 
-		useSymbolAsUid = NATIVE_SYMBOL &&
-		  !Symbol.sham &&
-		  typeof Symbol.iterator == 'symbol';
+		// eslint-disable-next-line unicorn/consistent-function-style -- Babel reads the typeof directive on declarations
+		function canUseSymbol() {
+		  '@babel/helpers - typeof';
+		  return !Symbol.sham && typeof Symbol.iterator == 'symbol';
+		}
+
+		useSymbolAsUid = NATIVE_SYMBOL && canUseSymbol();
 		return useSymbolAsUid;
 	}
 
@@ -494,17 +637,39 @@
 		if (hasRequiredIsSymbol) return isSymbol;
 		hasRequiredIsSymbol = 1;
 		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-		var isCallable = /*@__PURE__*/ requireIsCallable();
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+		var isObject = /*@__PURE__*/ requireIsObject();
 		var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
+		var shared = /*@__PURE__*/ requireSharedStore();
+		var NATIVE_SYMBOL = /*@__PURE__*/ requireSymbolConstructorDetection();
 		var USE_SYMBOL_AS_UID = /*@__PURE__*/ requireUseSymbolAsUid();
 
-		var $Object = Object;
-
-		isSymbol = USE_SYMBOL_AS_UID ? function (it) {
+		// eslint-disable-next-line unicorn/consistent-function-style -- Babel reads the typeof directive on declarations
+		function isNativeSymbol(it) {
+		  '@babel/helpers - typeof';
 		  return typeof it == 'symbol';
-		} : function (it) {
-		  var $Symbol = getBuiltIn('Symbol');
-		  return isCallable($Symbol) && isPrototypeOf($Symbol.prototype, $Object(it));
+		}
+
+		isSymbol = USE_SYMBOL_AS_UID ? isNativeSymbol : function (it) {
+		  // Standalone well-known symbol entries can expose their string keys before Symbol is installed.
+		  if (typeof it === 'string') {
+		    var wks = shared.wks;
+		    for (var name in wks) {
+		      if (hasOwn(wks, name) && wks[name] === it) return true;
+		    }
+		    return false;
+		  }
+		  if (!isObject(it)) return false;
+		  if (shared.symbols) {
+		    // Requiring internal-state here would introduce a cycle through to-property-key.
+		    var state = shared.state && shared.state.get(it);
+		    var key = shared.keys && shared.keys.state;
+		    if (!state && key && hasOwn(it, key)) state = it[key];
+		    return !!state && state.type === 'Symbol' && state.facade === it;
+		  }
+		  // An external Symbol shim can have its own objects and no core-js registry.
+		  var $Symbol = NATIVE_SYMBOL && getBuiltIn('Symbol');
+		  return !!$Symbol && isPrototypeOf($Symbol.prototype, it);
 		};
 		return isSymbol;
 	}
@@ -588,61 +753,6 @@
 		return ordinaryToPrimitive;
 	}
 
-	var sharedStore = {exports: {}};
-
-	var isPure;
-	var hasRequiredIsPure;
-
-	function requireIsPure () {
-		if (hasRequiredIsPure) return isPure;
-		hasRequiredIsPure = 1;
-		isPure = true;
-		return isPure;
-	}
-
-	var defineGlobalProperty;
-	var hasRequiredDefineGlobalProperty;
-
-	function requireDefineGlobalProperty () {
-		if (hasRequiredDefineGlobalProperty) return defineGlobalProperty;
-		hasRequiredDefineGlobalProperty = 1;
-		var globalThis = /*@__PURE__*/ requireGlobalThis();
-
-		// eslint-disable-next-line es/no-object-defineproperty -- safe
-		var defineProperty = Object.defineProperty;
-
-		defineGlobalProperty = function (key, value) {
-		  try {
-		    defineProperty(globalThis, key, { value: value, configurable: true, writable: true });
-		  } catch (error) {
-		    globalThis[key] = value;
-		  } return value;
-		};
-		return defineGlobalProperty;
-	}
-
-	var hasRequiredSharedStore;
-
-	function requireSharedStore () {
-		if (hasRequiredSharedStore) return sharedStore.exports;
-		hasRequiredSharedStore = 1;
-		var IS_PURE = /*@__PURE__*/ requireIsPure();
-		var globalThis = /*@__PURE__*/ requireGlobalThis();
-		var defineGlobalProperty = /*@__PURE__*/ requireDefineGlobalProperty();
-
-		var SHARED = '__core-js_shared__';
-		var store = sharedStore.exports = globalThis[SHARED] || defineGlobalProperty(SHARED, {});
-
-		(store.versions || (store.versions = [])).push({
-		  version: '3.51.0',
-		  mode: IS_PURE ? 'pure' : 'global',
-		  copyright: '© 2013–2025 Denis Pushkarev (zloirock.ru), 2025–2026 CoreJS Company (core-js.io). All rights reserved.',
-		  license: 'https://github.com/zloirock/core-js/blob/v3.51.0/LICENSE',
-		  source: 'https://github.com/zloirock/core-js'
-		});
-		return sharedStore.exports;
-	}
-
 	var shared;
 	var hasRequiredShared;
 
@@ -657,44 +767,6 @@
 		  return store[key] || (store[key] = value || create(null));
 		};
 		return shared;
-	}
-
-	var toObject;
-	var hasRequiredToObject;
-
-	function requireToObject () {
-		if (hasRequiredToObject) return toObject;
-		hasRequiredToObject = 1;
-		var requireObjectCoercible = /*@__PURE__*/ requireRequireObjectCoercible();
-
-		var $Object = Object;
-
-		// `ToObject` abstract operation
-		// https://tc39.es/ecma262/#sec-toobject
-		toObject = function (argument) {
-		  return $Object(requireObjectCoercible(argument));
-		};
-		return toObject;
-	}
-
-	var hasOwnProperty_1;
-	var hasRequiredHasOwnProperty;
-
-	function requireHasOwnProperty () {
-		if (hasRequiredHasOwnProperty) return hasOwnProperty_1;
-		hasRequiredHasOwnProperty = 1;
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var toObject = /*@__PURE__*/ requireToObject();
-
-		var hasOwnProperty = uncurryThis({}.hasOwnProperty);
-
-		// `HasOwnProperty` abstract operation
-		// https://tc39.es/ecma262/#sec-hasownproperty
-		// eslint-disable-next-line es/no-object-hasown -- safe
-		hasOwnProperty_1 = Object.hasOwn || function hasOwn(it, key) {
-		  return hasOwnProperty(toObject(it), key);
-		};
-		return hasOwnProperty_1;
 	}
 
 	var uid;
@@ -742,12 +814,12 @@
 		return wellKnownSymbol;
 	}
 
-	var toPrimitive$6;
-	var hasRequiredToPrimitive$5;
+	var toPrimitive;
+	var hasRequiredToPrimitive;
 
-	function requireToPrimitive$5 () {
-		if (hasRequiredToPrimitive$5) return toPrimitive$6;
-		hasRequiredToPrimitive$5 = 1;
+	function requireToPrimitive () {
+		if (hasRequiredToPrimitive) return toPrimitive;
+		hasRequiredToPrimitive = 1;
 		var call = /*@__PURE__*/ requireFunctionCall();
 		var isObject = /*@__PURE__*/ requireIsObject();
 		var isSymbol = /*@__PURE__*/ requireIsSymbol();
@@ -760,11 +832,11 @@
 
 		// `ToPrimitive` abstract operation
 		// https://tc39.es/ecma262/#sec-toprimitive
-		toPrimitive$6 = function (input, pref) {
+		toPrimitive = function (input, pref) {
 		  if (!isObject(input) || isSymbol(input)) return input;
 		  var exoticToPrim = getMethod(input, TO_PRIMITIVE);
 		  var result;
-		  if (exoticToPrim) {
+		  if (exoticToPrim !== undefined) {
 		    if (pref === undefined) pref = 'default';
 		    result = call(exoticToPrim, input, pref);
 		    if (!isObject(result) || isSymbol(result)) return result;
@@ -773,25 +845,29 @@
 		  if (pref === undefined) pref = 'number';
 		  return ordinaryToPrimitive(input, pref);
 		};
-		return toPrimitive$6;
+		return toPrimitive;
 	}
 
-	var toPropertyKey$1;
+	var toPropertyKey;
 	var hasRequiredToPropertyKey;
 
 	function requireToPropertyKey () {
-		if (hasRequiredToPropertyKey) return toPropertyKey$1;
+		if (hasRequiredToPropertyKey) return toPropertyKey;
 		hasRequiredToPropertyKey = 1;
-		var toPrimitive = /*@__PURE__*/ requireToPrimitive$5();
+		var toPrimitive = /*@__PURE__*/ requireToPrimitive();
 		var isSymbol = /*@__PURE__*/ requireIsSymbol();
+
+		var $String = String;
 
 		// `ToPropertyKey` abstract operation
 		// https://tc39.es/ecma262/#sec-topropertykey
-		toPropertyKey$1 = function (argument) {
+		toPropertyKey = function (argument) {
 		  var key = toPrimitive(argument, 'string');
-		  return isSymbol(key) ? key : key + '';
+		  // Rhino 1.7.14 - 1.9.2 can treat a concatenated array index as a named property in Object.defineProperty.
+		  // https://github.com/mozilla/rhino/issues/2600
+		  return isSymbol(key) ? key : $String(key);
 		};
-		return toPropertyKey$1;
+		return toPropertyKey;
 	}
 
 	var documentCreateElement;
@@ -928,7 +1004,7 @@
 		var fails = /*@__PURE__*/ requireFails();
 
 		// V8 ~ Chrome 36-
-		// https://bugs.chromium.org/p/v8/issues/detail?id=3334
+		// https://issues.chromium.org/issues/41480541
 		v8PrototypeDefineBug = DESCRIPTORS && fails(function () {
 		  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
 		  return Object.defineProperty(function () { /* empty */ }, 'prototype', {
@@ -1028,114 +1104,80 @@
 		return createNonEnumerableProperty;
 	}
 
-	var _export;
-	var hasRequired_export;
+	var defineBuiltIn;
+	var hasRequiredDefineBuiltIn;
 
-	function require_export () {
-		if (hasRequired_export) return _export;
-		hasRequired_export = 1;
-		var globalThis = /*@__PURE__*/ requireGlobalThis();
-		var apply = /*@__PURE__*/ requireFunctionApply();
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThisClause();
-		var isCallable = /*@__PURE__*/ requireIsCallable();
-		var getOwnPropertyDescriptor = /*@__PURE__*/ requireObjectGetOwnPropertyDescriptor().f;
-		var isForced = /*@__PURE__*/ requireIsForced();
-		var path = /*@__PURE__*/ requirePath();
-		var bind = /*@__PURE__*/ requireFunctionBindContext();
-		var createNonEnumerableProperty = /*@__PURE__*/ requireCreateNonEnumerableProperty();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+	function requireDefineBuiltIn () {
+		if (hasRequiredDefineBuiltIn) return defineBuiltIn;
+		hasRequiredDefineBuiltIn = 1;
+		var definePropertyModule = /*@__PURE__*/ requireObjectDefineProperty();
 
-		var wrapConstructor = function (NativeConstructor) {
-		  var Wrapper = function (a, b, c) {
-		    if (this instanceof Wrapper) {
-		      switch (arguments.length) {
-		        case 0: return new NativeConstructor();
-		        case 1: return new NativeConstructor(a);
-		        case 2: return new NativeConstructor(a, b);
-		      } return new NativeConstructor(a, b, c);
-		    } return apply(NativeConstructor, this, arguments);
-		  };
-		  Wrapper.prototype = NativeConstructor.prototype;
-		  return Wrapper;
+		defineBuiltIn = function (target, key, value, options) {
+		  if (!options) options = {};
+		  return definePropertyModule.f(target, key, {
+		    value: value,
+		    enumerable: !!options.enumerable,
+		    configurable: !options.nonConfigurable,
+		    writable: !options.nonWritable
+		  });
 		};
+		return defineBuiltIn;
+	}
 
-		/*
-		  options.target         - name of the target object
-		  options.global         - target is the global object
-		  options.stat           - export as static methods of target
-		  options.proto          - export as prototype methods of target
-		  options.real           - real prototype method for the `pure` version
-		  options.forced         - export even if the native feature is available
-		  options.bind           - bind methods to the target, required for the `pure` version
-		  options.wrap           - wrap constructors to preventing global pollution, required for the `pure` version
-		  options.unsafe         - use the simple assignment of property instead of delete + defineProperty
-		  options.sham           - add a flag to not completely full polyfills
-		  options.enumerable     - export as enumerable property
-		  options.dontCallGetSet - prevent calling a getter on target
-		  options.name           - the .name of the function if it does not match the key
-		*/
-		_export = function (options, source) {
-		  var TARGET = options.target;
-		  var GLOBAL = options.global;
-		  var STATIC = options.stat;
-		  var PROTO = options.proto;
+	var v8NamesOrderBug;
+	var hasRequiredV8NamesOrderBug;
 
-		  var nativeSource = GLOBAL ? globalThis : STATIC ? globalThis[TARGET] : globalThis[TARGET] && globalThis[TARGET].prototype;
+	function requireV8NamesOrderBug () {
+		if (hasRequiredV8NamesOrderBug) return v8NamesOrderBug;
+		hasRequiredV8NamesOrderBug = 1;
+		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+		var fails = /*@__PURE__*/ requireFails();
 
-		  var target = GLOBAL ? path : path[TARGET] || createNonEnumerableProperty(path, TARGET, {})[TARGET];
-		  var targetPrototype = target.prototype;
+		// `Object.getOwnPropertyNames` in V8 < 4.9 (Chrome < 49, Node < 6) returns dictionary keys in hash table order.
+		v8NamesOrderBug = DESCRIPTORS && fails(function () {
+		  var object = { _: 0 };
+		  var keys = 'qwertyuiopasdfghjklz';
+		  var index = 0;
+		  while (index < keys.length) object[keys.charAt(index)] = index++;
+		  delete object._;
+		  // eslint-disable-next-line es/no-object-getownpropertynames -- required for testing
+		  return Object.getOwnPropertyNames(object).join('') !== keys;
+		});
+		return v8NamesOrderBug;
+	}
 
-		  var FORCED, USE_NATIVE, VIRTUAL_PROTOTYPE;
-		  var key, sourceProperty, targetProperty, nativeProperty, resultProperty, descriptor;
+	var objectGetOwnPropertyNames = {};
 
-		  for (key in source) {
-		    FORCED = isForced(GLOBAL ? key : TARGET + (STATIC ? '.' : '#') + key, options.forced);
-		    // contains in native
-		    USE_NATIVE = !FORCED && nativeSource && hasOwn(nativeSource, key);
+	var arrayHasIndex;
+	var hasRequiredArrayHasIndex;
 
-		    targetProperty = target[key];
+	function requireArrayHasIndex () {
+		if (hasRequiredArrayHasIndex) return arrayHasIndex;
+		hasRequiredArrayHasIndex = 1;
+		var $String = String;
 
-		    if (USE_NATIVE) if (options.dontCallGetSet) {
-		      descriptor = getOwnPropertyDescriptor(nativeSource, key);
-		      nativeProperty = descriptor && descriptor.value;
-		    } else nativeProperty = nativeSource[key];
+		// V8 3.31 - 4.6 (Chrome 41-46, io.js 1-3, Node 4-5) skips inherited indices
+		// beyond the length of a packed array when the key is a number.
+		// Introduced by the splice optimization in https://issues.chromium.org/42207024#comment5
+		// Removed from `in` in V8 4.7 by https://github.com/v8/v8/commit/3dc9b122fa9f7d551e05f5b9d7415bcfdcac92db
+		// V8 fixed the same check in its array methods separately in https://github.com/v8/v8/commit/01d228f3cd0125250bb94f1330f9c697568a4768
+		var NEEDS_STRING = true;
+		try {
+		  var array = [];
+		  var prototype = { 0: 1 };
+		  // eslint-disable-next-line es/no-object-setprototypeof -- detection
+		  var setPrototypeOf = Object.setPrototypeOf;
+		  if (setPrototypeOf) setPrototypeOf(array, prototype);
+		  // eslint-disable-next-line no-proto -- fallback for engines without Object.setPrototypeOf
+		  else array.__proto__ = prototype;
+		  // With both setters missing, the literal still inherits in V8. IE <= 10 treats __proto__ as an own key.
+		  NEEDS_STRING = '0' in array ? !(0 in array) : '0' in { __proto__: prototype };
+		} catch (error) { /* empty */ }
 
-		    // export native or implementation
-		    sourceProperty = (USE_NATIVE && nativeProperty) ? nativeProperty : source[key];
-
-		    if (!FORCED && !PROTO && typeof targetProperty == typeof sourceProperty) continue;
-
-		    // bind methods to global for calling from export context
-		    if (options.bind && USE_NATIVE) resultProperty = bind(sourceProperty, globalThis);
-		    // wrap global constructors for prevent changes in this version
-		    else if (options.wrap && USE_NATIVE) resultProperty = wrapConstructor(sourceProperty);
-		    // make static versions for prototype methods
-		    else if (PROTO && isCallable(sourceProperty)) resultProperty = uncurryThis(sourceProperty);
-		    // default case
-		    else resultProperty = sourceProperty;
-
-		    // add a flag to not completely full polyfills
-		    if (options.sham || (sourceProperty && sourceProperty.sham) || (targetProperty && targetProperty.sham)) {
-		      createNonEnumerableProperty(resultProperty, 'sham', true);
-		    }
-
-		    createNonEnumerableProperty(target, key, resultProperty);
-
-		    if (PROTO) {
-		      VIRTUAL_PROTOTYPE = TARGET + 'Prototype';
-		      if (!hasOwn(path, VIRTUAL_PROTOTYPE)) {
-		        createNonEnumerableProperty(path, VIRTUAL_PROTOTYPE, {});
-		      }
-		      // export virtual prototype methods
-		      createNonEnumerableProperty(path[VIRTUAL_PROTOTYPE], key, sourceProperty);
-		      // export real prototype methods
-		      if (options.real && targetPrototype && (FORCED || !targetPrototype[key])) {
-		        createNonEnumerableProperty(targetPrototype, key, sourceProperty);
-		      }
-		    }
-		  }
+		arrayHasIndex = function (object, index) {
+		  return (NEEDS_STRING ? $String(index) : index) in object;
 		};
-		return _export;
+		return arrayHasIndex;
 	}
 
 	var mathTrunc;
@@ -1237,6 +1279,7 @@
 	function requireArrayIncludes () {
 		if (hasRequiredArrayIncludes) return arrayIncludes;
 		hasRequiredArrayIncludes = 1;
+		var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
 		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
 		var toAbsoluteIndex = /*@__PURE__*/ requireToAbsoluteIndex();
 		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
@@ -1257,7 +1300,7 @@
 		      if (value !== value) return true;
 		    // Array#indexOf ignores holes, Array#includes - not
 		    } else for (;length > index; index++) {
-		      if ((IS_INCLUDES || index in O) && O[index] === el) return IS_INCLUDES || index || 0;
+		      if ((IS_INCLUDES || hasIndex(O, index)) && O[index] === el) return IS_INCLUDES || index || 0;
 		    } return !IS_INCLUDES && -1;
 		  };
 		};
@@ -1279,7 +1322,8 @@
 	function requireHiddenKeys () {
 		if (hasRequiredHiddenKeys) return hiddenKeys;
 		hasRequiredHiddenKeys = 1;
-		hiddenKeys = {};
+		// TODO: Remove the fallback in `core-js@4`
+		hiddenKeys = Object.create ? Object.create(null) : {};
 		return hiddenKeys;
 	}
 
@@ -1331,22 +1375,44 @@
 		return enumBugKeys;
 	}
 
-	var objectKeys;
-	var hasRequiredObjectKeys;
+	var hasRequiredObjectGetOwnPropertyNames;
 
-	function requireObjectKeys () {
-		if (hasRequiredObjectKeys) return objectKeys;
-		hasRequiredObjectKeys = 1;
+	function requireObjectGetOwnPropertyNames () {
+		if (hasRequiredObjectGetOwnPropertyNames) return objectGetOwnPropertyNames;
+		hasRequiredObjectGetOwnPropertyNames = 1;
+		var fails = /*@__PURE__*/ requireFails();
+		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
+		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
 		var internalObjectKeys = /*@__PURE__*/ requireObjectKeysInternal();
 		var enumBugKeys = /*@__PURE__*/ requireEnumBugKeys();
 
-		// `Object.keys` method
-		// https://tc39.es/ecma262/#sec-object.keys
-		// eslint-disable-next-line es/no-object-keys -- safe
-		objectKeys = Object.keys || function keys(O) {
-		  return internalObjectKeys(O, enumBugKeys);
+		// eslint-disable-next-line es/no-object-getownpropertynames -- safe
+		var nativeGetOwnPropertyNames = Object.getOwnPropertyNames;
+		var ownKeys = getBuiltIn('Reflect', 'ownKeys');
+		var Proxy = getBuiltIn('Proxy');
+		var iterator = Proxy && getBuiltIn('Symbol', 'iterator');
+		var hiddenKeys = enumBugKeys.concat('length', 'prototype');
+
+		// Rhino throws if a proxy's ownKeys trap reports a symbol.
+		var PROXY_SYMBOL_BUG = ownKeys && typeof iterator == 'symbol' && !fails(function () {
+		  var proxy = new Proxy({}, { ownKeys: function () { return [iterator]; } });
+		  return !fails(function () { return nativeGetOwnPropertyNames(proxy).length; }) || ownKeys(proxy)[0] !== iterator;
+		});
+
+		// `Object.getOwnPropertyNames` method
+		// https://tc39.es/ecma262/#sec-object.getownpropertynames
+		objectGetOwnPropertyNames.f = PROXY_SYMBOL_BUG ? function getOwnPropertyNames(O) {
+		  var keys = ownKeys(toIndexedObject(O));
+		  var length = 0;
+		  for (var i = 0; i < keys.length; i++) {
+		    if (typeof keys[i] == 'string') keys[length++] = keys[i];
+		  }
+		  keys.length = length;
+		  return keys;
+		} : nativeGetOwnPropertyNames || function getOwnPropertyNames(O) {
+		  return internalObjectKeys(O, hiddenKeys);
 		};
-		return objectKeys;
+		return objectGetOwnPropertyNames;
 	}
 
 	var objectGetOwnPropertySymbols = {};
@@ -1361,6 +1427,478 @@
 		return objectGetOwnPropertySymbols;
 	}
 
+	var ownKeys;
+	var hasRequiredOwnKeys;
+
+	function requireOwnKeys () {
+		if (hasRequiredOwnKeys) return ownKeys;
+		hasRequiredOwnKeys = 1;
+		var globalThis = /*@__PURE__*/ requireGlobalThis();
+		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
+		var V8_NAMES_ORDER_BUG = /*@__PURE__*/ requireV8NamesOrderBug();
+		var getOwnPropertyNamesModule = /*@__PURE__*/ requireObjectGetOwnPropertyNames();
+		var getOwnPropertySymbolsModule = /*@__PURE__*/ requireObjectGetOwnPropertySymbols();
+		var anObject = /*@__PURE__*/ requireAnObject();
+
+		var result = globalThis.Reflect && globalThis.Reflect.ownKeys;
+
+		if (!result) {
+		  var $String = String;
+		  var concat = uncurryThis([].concat);
+		  // eslint-disable-next-line es/no-object-keys -- safe
+		  var nativeObjectKeys = Object.keys;
+		  // eslint-disable-next-line es/no-object-create -- safe
+		  var nativeObjectCreate = Object.create;
+
+		  // True when `names` already matches `Object.keys` order (or has <= 1 non-index key) without migrating `it`.
+		  var hasOrderedNames = function (it, names) {
+		    var length = names.length;
+		    if (length < 2) return true;
+		    var key = names[length - 2];
+		    var number = key >>> 0;
+		    if ($String(number) === key && number !== 0xFFFFFFFF) return true;
+		    var keys = nativeObjectKeys(it);
+		    if (keys.length !== length) return false;
+		    for (var index = 0; index < length; index++) {
+		      if (names[index] !== keys[index]) return false;
+		    }
+		    return true;
+		  };
+
+		  // all object keys, includes non-enumerable and symbols
+		  result = function ownKeys(it) {
+		    anObject(it);
+		    var names = getOwnPropertyNamesModule.f(it);
+		    var getOwnPropertySymbols = getOwnPropertySymbolsModule.f;
+		    var symbols = getOwnPropertySymbols ? getOwnPropertySymbols(it) : null;
+		    if (V8_NAMES_ORDER_BUG && it !== globalThis) {
+		      var namesOrdered = hasOrderedNames(it, names);
+		      var symbolsUnordered = symbols && symbols.length > 1;
+		      if (!namesOrdered || symbolsUnordered) {
+		        // Using `it` as a prototype triggers V8 `MigrateSlowToFast`, restoring exact creation order
+		        // for strings, non-enumerables, and symbols up to V8's fast-property limit (~1022 properties).
+		        nativeObjectCreate(it);
+		        if (!namesOrdered) names = getOwnPropertyNamesModule.f(it);
+		        if (symbolsUnordered) symbols = getOwnPropertySymbols(it);
+		      }
+		    }
+		    return symbols && symbols.length ? concat(names, symbols) : names;
+		  };
+		}
+
+		ownKeys = result;
+		return ownKeys;
+	}
+
+	var copyConstructorProperties;
+	var hasRequiredCopyConstructorProperties;
+
+	function requireCopyConstructorProperties () {
+		if (hasRequiredCopyConstructorProperties) return copyConstructorProperties;
+		hasRequiredCopyConstructorProperties = 1;
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+		var ownKeys = /*@__PURE__*/ requireOwnKeys();
+		var getOwnPropertyDescriptorModule = /*@__PURE__*/ requireObjectGetOwnPropertyDescriptor();
+		var definePropertyModule = /*@__PURE__*/ requireObjectDefineProperty();
+
+		copyConstructorProperties = function (target, source, exceptions) {
+		  var keys = ownKeys(source);
+		  var defineProperty = definePropertyModule.f;
+		  var getOwnPropertyDescriptor = getOwnPropertyDescriptorModule.f;
+		  for (var i = 0; i < keys.length; i++) {
+		    var key = keys[i];
+		    if (!hasOwn(target, key) && !(exceptions && hasOwn(exceptions, key))) {
+		      defineProperty(target, key, getOwnPropertyDescriptor(source, key));
+		    }
+		  }
+		};
+		return copyConstructorProperties;
+	}
+
+	var functionUncurryThisAccessor;
+	var hasRequiredFunctionUncurryThisAccessor;
+
+	function requireFunctionUncurryThisAccessor () {
+		if (hasRequiredFunctionUncurryThisAccessor) return functionUncurryThisAccessor;
+		hasRequiredFunctionUncurryThisAccessor = 1;
+		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
+		var aCallable = /*@__PURE__*/ requireACallable();
+
+		functionUncurryThisAccessor = function (object, key, method) {
+		  try {
+		    // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+		    return uncurryThis(aCallable(Object.getOwnPropertyDescriptor(object, key)[method]));
+		  } catch (error) { /* empty */ }
+		};
+		return functionUncurryThisAccessor;
+	}
+
+	var isPossiblePrototype;
+	var hasRequiredIsPossiblePrototype;
+
+	function requireIsPossiblePrototype () {
+		if (hasRequiredIsPossiblePrototype) return isPossiblePrototype;
+		hasRequiredIsPossiblePrototype = 1;
+		var isObject = /*@__PURE__*/ requireIsObject();
+
+		isPossiblePrototype = function (argument) {
+		  return isObject(argument) || argument === null;
+		};
+		return isPossiblePrototype;
+	}
+
+	var aPossiblePrototype;
+	var hasRequiredAPossiblePrototype;
+
+	function requireAPossiblePrototype () {
+		if (hasRequiredAPossiblePrototype) return aPossiblePrototype;
+		hasRequiredAPossiblePrototype = 1;
+		var isPossiblePrototype = /*@__PURE__*/ requireIsPossiblePrototype();
+
+		var $String = String;
+		var $TypeError = TypeError;
+
+		aPossiblePrototype = function (argument) {
+		  if (isPossiblePrototype(argument)) return argument;
+		  throw new $TypeError("Can't set " + $String(argument) + ' as a prototype');
+		};
+		return aPossiblePrototype;
+	}
+
+	var objectSetPrototypeOf;
+	var hasRequiredObjectSetPrototypeOf;
+
+	function requireObjectSetPrototypeOf () {
+		if (hasRequiredObjectSetPrototypeOf) return objectSetPrototypeOf;
+		hasRequiredObjectSetPrototypeOf = 1;
+		/* eslint-disable no-proto -- safe */
+		var uncurryThisAccessor = /*@__PURE__*/ requireFunctionUncurryThisAccessor();
+		var isObject = /*@__PURE__*/ requireIsObject();
+		var requireObjectCoercible = /*@__PURE__*/ requireRequireObjectCoercible();
+		var aPossiblePrototype = /*@__PURE__*/ requireAPossiblePrototype();
+
+		// `Object.setPrototypeOf` method
+		// https://tc39.es/ecma262/#sec-object.setprototypeof
+		// Works with __proto__ only. Old v8 can't work with null proto objects.
+		// eslint-disable-next-line es/no-object-setprototypeof -- safe
+		objectSetPrototypeOf = Object.setPrototypeOf || ('__proto__' in {} ? function () {
+		  var CORRECT_SETTER = false;
+		  var test = {};
+		  var setter;
+		  try {
+		    setter = uncurryThisAccessor(Object.prototype, '__proto__', 'set');
+		    setter(test, []);
+		    CORRECT_SETTER = test instanceof Array;
+		  } catch (error) { /* empty */ }
+		  return function setPrototypeOf(O, proto) {
+		    requireObjectCoercible(O);
+		    aPossiblePrototype(proto);
+		    if (!isObject(O)) return O;
+		    if (CORRECT_SETTER) setter(O, proto);
+		    else O.__proto__ = proto;
+		    return O;
+		  };
+		}() : undefined);
+		return objectSetPrototypeOf;
+	}
+
+	var inheritIfRequired;
+	var hasRequiredInheritIfRequired;
+
+	function requireInheritIfRequired () {
+		if (hasRequiredInheritIfRequired) return inheritIfRequired;
+		hasRequiredInheritIfRequired = 1;
+		var isCallable = /*@__PURE__*/ requireIsCallable();
+		var isObject = /*@__PURE__*/ requireIsObject();
+		var setPrototypeOf = /*@__PURE__*/ requireObjectSetPrototypeOf();
+
+		// makes subclassing work correct for wrapped built-ins
+		inheritIfRequired = function ($this, dummy, Wrapper) {
+		  var NewTarget, NewTargetPrototype;
+		  if (
+		    // it can work only with native `setPrototypeOf`
+		    setPrototypeOf &&
+		    // we haven't completely correct pre-ES6 way for getting `new.target`, so use this
+		    isCallable(NewTarget = dummy.constructor) &&
+		    NewTarget !== Wrapper &&
+		    isObject(NewTargetPrototype = NewTarget.prototype) &&
+		    NewTargetPrototype !== Wrapper.prototype
+		  ) setPrototypeOf($this, NewTargetPrototype);
+		  return $this;
+		};
+		return inheritIfRequired;
+	}
+
+	var _export;
+	var hasRequired_export;
+
+	function require_export () {
+		if (hasRequired_export) return _export;
+		hasRequired_export = 1;
+		var globalThis = /*@__PURE__*/ requireGlobalThis();
+		var apply = /*@__PURE__*/ requireFunctionApply();
+		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThisClause();
+		var isCallable = /*@__PURE__*/ requireIsCallable();
+		var getOwnPropertyDescriptor = /*@__PURE__*/ requireObjectGetOwnPropertyDescriptor().f;
+		var isForced = /*@__PURE__*/ requireIsForced();
+		var path = /*@__PURE__*/ requirePath();
+		var bind = /*@__PURE__*/ requireFunctionBindContext();
+		var createNonEnumerableProperty = /*@__PURE__*/ requireCreateNonEnumerableProperty();
+		var defineBuiltIn = /*@__PURE__*/ requireDefineBuiltIn();
+		var copyConstructorProperties = /*@__PURE__*/ requireCopyConstructorProperties();
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+		var inheritIfRequired = /*@__PURE__*/ requireInheritIfRequired();
+
+		var wrapConstructor = function (NativeConstructor, arity, namespace) {
+		  var Wrapper = function (a, b, c) {
+		    var instance;
+		    if (this instanceof Wrapper) {
+		      switch (arguments.length) {
+		        case 0: instance = new NativeConstructor(); break;
+		        case 1: instance = new NativeConstructor(a); break;
+		        case 2: instance = new NativeConstructor(a, b); break;
+		        default: instance = new NativeConstructor(a, b, c);
+		      } return inheritIfRequired(instance, this, Wrapper);
+		    } return apply(NativeConstructor, this, arguments);
+		  };
+		  Wrapper.prototype = NativeConstructor.prototype;
+		  // function length is not configurable in some old engines
+		  try {
+		    defineBuiltIn(Wrapper, 'length', arity === undefined ? NativeConstructor.length : arity, { nonWritable: true });
+		  } catch (error) { /* empty */ }
+		  // previously exported methods take precedence over native properties
+		  if (namespace) copyConstructorProperties(Wrapper, namespace);
+		  copyConstructorProperties(Wrapper, NativeConstructor);
+		  return Wrapper;
+		};
+
+		/*
+		  options.target          - name of the target object
+		  options.global          - target is the global object
+		  options.stat            - export as static methods of target
+		  options.proto           - export as prototype methods of target
+		  options.real            - real prototype method for the `pure` version
+		  options.forced          - export even if the native feature is available
+		  options.bind            - bind methods to the target, required for the `pure` version
+		  options.wrap            - wrap constructors to preventing global pollution, required for the `pure` version
+		  options.constructor     - the export is a constructor with a non-writable .prototype
+		  options.unsafe          - use the simple assignment of property instead of defineProperty
+		  options.sham            - add a flag to not completely full polyfills
+		  options.enumerable      - export as enumerable property
+		  options.nonConfigurable - export as non-configurable property
+		  options.nonWritable     - export as non-writable property
+		  options.dontCallGetSet  - prevent calling a getter on target
+		  options.name            - the .name of the function if it does not match the key
+		  options.arity           - the .length of the function if it does not match its parameters
+		*/
+		_export = function (options, source) {
+		  var TARGET = options.target;
+		  var GLOBAL = options.global;
+		  var STATIC = options.stat;
+		  var PROTO = options.proto;
+
+		  var nativeSource = GLOBAL ? globalThis : STATIC ? globalThis[TARGET] : globalThis[TARGET] && globalThis[TARGET].prototype;
+
+		  var target = GLOBAL ? path : path[TARGET] || createNonEnumerableProperty(path, TARGET, {})[TARGET];
+		  var targetPrototype = target.prototype;
+
+		  var FORCED, USE_NATIVE, VIRTUAL_PROTOTYPE;
+		  var key, sourceProperty, targetProperty, nativeProperty, resultProperty, descriptor;
+
+		  for (key in source) {
+		    FORCED = isForced(GLOBAL ? key : TARGET + (STATIC ? '.' : '#') + key, options.forced);
+		    // contains in native
+		    USE_NATIVE = !FORCED && nativeSource && hasOwn(nativeSource, key);
+
+		    targetProperty = target[key];
+
+		    // forced constructor exports can still reuse a native
+		    if (nativeSource && (USE_NATIVE || options.constructor === true)) if (options.dontCallGetSet) {
+		      descriptor = getOwnPropertyDescriptor(nativeSource, key);
+		      nativeProperty = descriptor && descriptor.value;
+		    } else nativeProperty = nativeSource[key];
+
+		    // export native or implementation
+		    if (!nativeProperty) USE_NATIVE = false;
+		    sourceProperty = USE_NATIVE ? nativeProperty : source[key];
+
+		    if (!FORCED && !PROTO && typeof targetProperty == typeof sourceProperty) continue;
+
+		    // bind methods to global for calling from export context
+		    if (options.bind && USE_NATIVE) resultProperty = bind(sourceProperty, globalThis);
+		    // wrap global constructors for prevent changes in this version
+		    else if (options.wrap && USE_NATIVE) resultProperty = wrapConstructor(sourceProperty, options.arity, targetProperty);
+		    // make static versions for prototype methods
+		    else if (PROTO && isCallable(sourceProperty)) resultProperty = uncurryThis(sourceProperty);
+		    // default case
+		    else resultProperty = sourceProperty;
+
+		    if (options.constructor === true && isCallable(resultProperty) && resultProperty !== nativeProperty) {
+		      defineBuiltIn(resultProperty, 'prototype', resultProperty.prototype, { nonWritable: true, nonConfigurable: true });
+		    }
+
+		    // add a flag to not completely full polyfills without modifying natives used as is
+		    if ((!USE_NATIVE || resultProperty !== nativeProperty)
+		      && (options.sham || (sourceProperty && sourceProperty.sham) || (targetProperty && targetProperty.sham))) {
+		      createNonEnumerableProperty(resultProperty, 'sham', true);
+		    }
+
+		    defineBuiltIn(target, key, resultProperty, options);
+
+		    if (PROTO) {
+		      VIRTUAL_PROTOTYPE = TARGET + 'Prototype';
+		      if (!hasOwn(path, VIRTUAL_PROTOTYPE)) {
+		        createNonEnumerableProperty(path, VIRTUAL_PROTOTYPE, {});
+		      }
+		      // export virtual prototype methods
+		      createNonEnumerableProperty(path[VIRTUAL_PROTOTYPE], key, sourceProperty);
+		      // export real prototype methods
+		      if (options.real && targetPrototype && (FORCED || !targetPrototype[key])) {
+		        createNonEnumerableProperty(targetPrototype, key, sourceProperty);
+		      }
+		    }
+		  }
+		};
+		return _export;
+	}
+
+	var ieNullPrototypeBug;
+	var hasRequiredIeNullPrototypeBug;
+
+	function requireIeNullPrototypeBug () {
+		if (hasRequiredIeNullPrototypeBug) return ieNullPrototypeBug;
+		hasRequiredIeNullPrototypeBug = 1;
+		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+		var fails = /*@__PURE__*/ requireFails();
+
+		// TODO: remove in core-js@4
+		// IE10 cannot get descriptors of integer keys on some null-prototype objects.
+		ieNullPrototypeBug = DESCRIPTORS && fails(function () {
+		  // eslint-disable-next-line es/no-object-create -- required for testing
+		  var object = Object.create(null);
+		  object[2] = 2;
+		  // eslint-disable-next-line es/no-object-getownpropertydescriptor -- required for testing
+		  return !Object.getOwnPropertyDescriptor(object, 2);
+		});
+		return ieNullPrototypeBug;
+	}
+
+	var objectEnumerationBug;
+	var hasRequiredObjectEnumerationBug;
+
+	function requireObjectEnumerationBug () {
+		if (hasRequiredObjectEnumerationBug) return objectEnumerationBug;
+		hasRequiredObjectEnumerationBug = 1;
+		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+		var fails = /*@__PURE__*/ requireFails();
+
+		// eslint-disable-next-line es/no-object-defineproperty -- required for testing
+		var defineProperty = Object.defineProperty;
+
+		// Rhino skips keys that become enumerable, and Edge can copy keys that become non-enumerable.
+		objectEnumerationBug = function (METHOD_NAME) {
+		  var method = Object[METHOD_NAME];
+		  return !method || DESCRIPTORS && fails(function () {
+		    var read = '';
+		    var source = { a: 1, b: 2, c: 3 };
+		    defineProperty(source, 'b', { enumerable: false });
+		    defineProperty(source, 'a', { get: function () {
+		      defineProperty(source, 'b', { enumerable: true, get: function () { read += 'b'; } });
+		      defineProperty(source, 'c', { enumerable: false, get: function () { read += 'c'; } });
+		    } });
+		    if (METHOD_NAME === 'assign') method({}, source);
+		    else method(source);
+		    return read !== 'b';
+		  });
+		};
+		return objectEnumerationBug;
+	}
+
+	var objectKeys;
+	var hasRequiredObjectKeys;
+
+	function requireObjectKeys () {
+		if (hasRequiredObjectKeys) return objectKeys;
+		hasRequiredObjectKeys = 1;
+		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+		var internalObjectKeys = /*@__PURE__*/ requireObjectKeysInternal();
+		var enumBugKeys = /*@__PURE__*/ requireEnumBugKeys();
+
+		// `Object.keys` method
+		// https://tc39.es/ecma262/#sec-object.keys
+		// Without descriptors, hidden metadata keys are enumerable, so do not reuse a pre-existing
+		// `Object.keys` (for example from another `core-js` copy or a third-party shim) that cannot hide ours.
+		// eslint-disable-next-line es/no-object-keys -- safe
+		objectKeys = (DESCRIPTORS && Object.keys) || function keys(O) {
+		  return internalObjectKeys(O, enumBugKeys);
+		};
+		return objectKeys;
+	}
+
+	var sharedKey;
+	var hasRequiredSharedKey;
+
+	function requireSharedKey () {
+		if (hasRequiredSharedKey) return sharedKey;
+		hasRequiredSharedKey = 1;
+		var shared = /*@__PURE__*/ requireShared();
+		var uid = /*@__PURE__*/ requireUid();
+
+		var keys = shared('keys');
+
+		sharedKey = function (key) {
+		  return keys[key] || (keys[key] = uid(key));
+		};
+		return sharedKey;
+	}
+
+	var correctPrototypeGetter;
+	var hasRequiredCorrectPrototypeGetter;
+
+	function requireCorrectPrototypeGetter () {
+		if (hasRequiredCorrectPrototypeGetter) return correctPrototypeGetter;
+		hasRequiredCorrectPrototypeGetter = 1;
+		var fails = /*@__PURE__*/ requireFails();
+
+		correctPrototypeGetter = !fails(function () {
+		  var F = function () { /* empty */ };
+		  F.prototype.constructor = null;
+		  // eslint-disable-next-line es/no-object-getprototypeof -- required for testing
+		  return Object.getPrototypeOf(new F()) !== F.prototype;
+		});
+		return correctPrototypeGetter;
+	}
+
+	var objectGetPrototypeOf;
+	var hasRequiredObjectGetPrototypeOf;
+
+	function requireObjectGetPrototypeOf () {
+		if (hasRequiredObjectGetPrototypeOf) return objectGetPrototypeOf;
+		hasRequiredObjectGetPrototypeOf = 1;
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+		var isCallable = /*@__PURE__*/ requireIsCallable();
+		var toObject = /*@__PURE__*/ requireToObject();
+		var sharedKey = /*@__PURE__*/ requireSharedKey();
+		var CORRECT_PROTOTYPE_GETTER = /*@__PURE__*/ requireCorrectPrototypeGetter();
+
+		var IE_PROTO = sharedKey('IE_PROTO');
+		var $Object = Object;
+		var ObjectPrototype = $Object.prototype;
+
+		// `Object.getPrototypeOf` method
+		// https://tc39.es/ecma262/#sec-object.getprototypeof
+		// eslint-disable-next-line es/no-object-getprototypeof -- safe
+		objectGetPrototypeOf = CORRECT_PROTOTYPE_GETTER ? $Object.getPrototypeOf : function (O) {
+		  var object = toObject(O);
+		  if (hasOwn(object, IE_PROTO)) return object[IE_PROTO];
+		  var constructor = object.constructor;
+		  if (isCallable(constructor) && object instanceof constructor) {
+		    return constructor.prototype;
+		  } return object instanceof $Object ? ObjectPrototype : null;
+		};
+		return objectGetPrototypeOf;
+	}
+
 	var objectAssign;
 	var hasRequiredObjectAssign;
 
@@ -1368,34 +1906,26 @@
 		if (hasRequiredObjectAssign) return objectAssign;
 		hasRequiredObjectAssign = 1;
 		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+		var V8_NAMES_ORDER_BUG = /*@__PURE__*/ requireV8NamesOrderBug();
+		var IE_NULL_PROTOTYPE_BUG = /*@__PURE__*/ requireIeNullPrototypeBug();
 		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var call = /*@__PURE__*/ requireFunctionCall();
 		var fails = /*@__PURE__*/ requireFails();
+		var objectEnumerationBug = /*@__PURE__*/ requireObjectEnumerationBug();
 		var objectKeys = /*@__PURE__*/ requireObjectKeys();
+		var objectGetPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
+		var ownKeys = /*@__PURE__*/ requireOwnKeys();
+		var getOwnPropertyDescriptorModule = /*@__PURE__*/ requireObjectGetOwnPropertyDescriptor();
 		var getOwnPropertySymbolsModule = /*@__PURE__*/ requireObjectGetOwnPropertySymbols();
-		var propertyIsEnumerableModule = /*@__PURE__*/ requireObjectPropertyIsEnumerable();
 		var toObject = /*@__PURE__*/ requireToObject();
 		var IndexedObject = /*@__PURE__*/ requireIndexedObject();
 
 		// eslint-disable-next-line es/no-object-assign -- safe
 		var $assign = Object.assign;
-		// eslint-disable-next-line es/no-object-defineproperty -- required for testing
-		var defineProperty = Object.defineProperty;
 		var concat = uncurryThis([].concat);
 
 		// `Object.assign` method
 		// https://tc39.es/ecma262/#sec-object.assign
-		objectAssign = !$assign || fails(function () {
-		  // should have correct order of operations (Edge bug)
-		  if (DESCRIPTORS && $assign({ b: 1 }, $assign(defineProperty({}, 'a', {
-		    enumerable: true,
-		    get: function () {
-		      defineProperty(this, 'b', {
-		        value: 3,
-		        enumerable: false
-		      });
-		    }
-		  }), { b: 2 })).b !== 1) return true;
+		objectAssign = objectEnumerationBug('assign') || fails(function () {
 		  // should work with symbols and should have deterministic property order (V8 bug)
 		  var A = {};
 		  var B = {};
@@ -1411,16 +1941,19 @@
 		  var argumentsLength = arguments.length;
 		  var index = 1;
 		  var getOwnPropertySymbols = getOwnPropertySymbolsModule.f;
-		  var propertyIsEnumerable = propertyIsEnumerableModule.f;
+		  var getOwnPropertyDescriptor = getOwnPropertyDescriptorModule.f;
 		  while (argumentsLength > index) {
 		    var S = IndexedObject(arguments[index++]);
-		    var keys = getOwnPropertySymbols ? concat(objectKeys(S), getOwnPropertySymbols(S)) : objectKeys(S);
+		    var IE_WORKAROUND = IE_NULL_PROTOTYPE_BUG && objectGetPrototypeOf(S) === null;
+		    var keys = DESCRIPTORS && !V8_NAMES_ORDER_BUG ? ownKeys(S) : objectKeys(S);
+		    if ((!DESCRIPTORS || V8_NAMES_ORDER_BUG) && getOwnPropertySymbols) keys = concat(keys, getOwnPropertySymbols(S));
 		    var length = keys.length;
 		    var j = 0;
-		    var key;
+		    var key, descriptor;
 		    while (length > j) {
 		      key = keys[j++];
-		      if (!DESCRIPTORS || call(propertyIsEnumerable, S, key)) T[key] = S[key];
+		      descriptor = DESCRIPTORS && getOwnPropertyDescriptor(S, key);
+		      if (!DESCRIPTORS || (descriptor ? descriptor.enumerable : IE_WORKAROUND && key in S)) T[key] = S[key];
 		    }
 		  } return T;
 		} : $assign;
@@ -9106,6 +9639,8 @@
 		updateProperty: updateProperty
 	});
 
+	var create$2 = {exports: {}};
+
 	var es_object_create = {};
 
 	var objectDefineProperties = {};
@@ -9148,23 +9683,6 @@
 
 		html = getBuiltIn('document', 'documentElement');
 		return html;
-	}
-
-	var sharedKey;
-	var hasRequiredSharedKey;
-
-	function requireSharedKey () {
-		if (hasRequiredSharedKey) return sharedKey;
-		hasRequiredSharedKey = 1;
-		var shared = /*@__PURE__*/ requireShared();
-		var uid = /*@__PURE__*/ requireUid();
-
-		var keys = shared('keys');
-
-		sharedKey = function (key) {
-		  return keys[key] || (keys[key] = uid(key));
-		};
-		return sharedKey;
 	}
 
 	var objectCreate;
@@ -9224,18 +9742,16 @@
 		// Check for document.domain and active x support
 		// No need to use active x approach when document.domain is not set
 		// see https://github.com/es-shims/es5-shim/issues/150
-		// variation of https://github.com/kitcambridge/es5-shim/commit/4f738ac066346
+		// variation of https://github.com/es-shims/es5-shim/commit/4f738ac066346
 		// avoid IE GC bug
 		var activeXDocument;
 		var NullProtoObject = function () {
 		  try {
 		    activeXDocument = new ActiveXObject('htmlfile');
 		  } catch (error) { /* ignore */ }
-		  NullProtoObject = typeof document != 'undefined'
-		    ? document.domain && activeXDocument
-		      ? NullProtoObjectViaActiveX(activeXDocument) // old IE
-		      : NullProtoObjectViaIFrame()
-		    : NullProtoObjectViaActiveX(activeXDocument); // WSH
+		  NullProtoObject = typeof document == 'undefined' || document.domain && activeXDocument
+		    ? NullProtoObjectViaActiveX(activeXDocument) // old IE, WSH
+		    : NullProtoObjectViaIFrame();
 		  var length = enumBugKeys.length;
 		  while (length--) delete NullProtoObject[PROTOTYPE][enumBugKeys[length]];
 		  return NullProtoObject();
@@ -9278,21 +9794,22 @@
 		return es_object_create;
 	}
 
-	var create$2;
 	var hasRequiredCreate$2;
 
 	function requireCreate$2 () {
-		if (hasRequiredCreate$2) return create$2;
+		if (hasRequiredCreate$2) return create$2.exports;
 		hasRequiredCreate$2 = 1;
 		requireEs_object_create();
 		var path = /*@__PURE__*/ requirePath();
 
 		var Object = path.Object;
 
-		create$2 = function create(P, D) {
+		var $create = create$2.exports = function create(P, D) {
 		  return Object.create(P, D);
 		};
-		return create$2;
+
+		if (Object.create.sham) $create.sham = true;
+		return create$2.exports;
 	}
 
 	var create$1;
@@ -9322,6 +9839,23 @@
 
 	var es_array_indexOf = {};
 
+	var isArray$3;
+	var hasRequiredIsArray$3;
+
+	function requireIsArray$3 () {
+		if (hasRequiredIsArray$3) return isArray$3;
+		hasRequiredIsArray$3 = 1;
+		var classof = /*@__PURE__*/ requireClassofRaw();
+
+		// `IsArray` abstract operation
+		// https://tc39.es/ecma262/#sec-isarray
+		// eslint-disable-next-line es/no-array-isarray -- safe
+		isArray$3 = Array.isArray || function isArray(argument) {
+		  return classof(argument) === 'Array';
+		};
+		return isArray$3;
+	}
+
 	var arrayMethodIsStrict;
 	var hasRequiredArrayMethodIsStrict;
 
@@ -9348,21 +9882,42 @@
 		/* eslint-disable es/no-array-prototype-indexof -- required for testing */
 		var $ = /*@__PURE__*/ require_export();
 		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThisClause();
+		var isArray = /*@__PURE__*/ requireIsArray$3();
 		var $indexOf = /*@__PURE__*/ requireArrayIncludes().indexOf;
 		var arrayMethodIsStrict = /*@__PURE__*/ requireArrayMethodIsStrict();
+		var fails = /*@__PURE__*/ requireFails();
 
 		var nativeIndexOf = uncurryThis([].indexOf);
 
 		var NEGATIVE_ZERO = !!nativeIndexOf && 1 / nativeIndexOf([1], 1, -0) < 0;
-		var FORCED = NEGATIVE_ZERO || !arrayMethodIsStrict('indexOf');
+		var STRICT_METHOD = !!nativeIndexOf && arrayMethodIsStrict('indexOf');
+		// Safari < 14, PhantomJS, Hermes < 0.9, Rhino and MuJS convert `fromIndex` even if the array is empty
+		// https://bugs.webkit.org/show_bug.cgi?id=213715
+		var CONVERTS_FROM_INDEX_OF_EMPTY = STRICT_METHOD && fails(function () {
+		  // eslint-disable-next-line no-throw-literal -- required for testing
+		  nativeIndexOf([], 0, { valueOf: function () { throw 1; } });
+		});
+		// V8 < 4.8, FF < 50, IE, Edge < 15, Safari < 14, Rhino < 1.8 and MuJS do not apply 53-bit `ToLength` to array-likes;
+		// index `0` stops a `ToUint32` loop on the first iteration instead of scanning 2 ** 32 elements
+		// https://bugs.webkit.org/show_bug.cgi?id=211205
+		var INCORRECT_TO_LENGTH = STRICT_METHOD && fails(function () {
+		  return nativeIndexOf({ 0: 0, length: -1 }, 0) !== -1
+		    || nativeIndexOf({ 0: 0, 4294967296: 0, length: 4294967297 }, 0, 4294967296) !== 4294967296;
+		});
+		var FORCED = NEGATIVE_ZERO || CONVERTS_FROM_INDEX_OF_EMPTY || INCORRECT_TO_LENGTH || !STRICT_METHOD;
 
 		// `Array.prototype.indexOf` method
 		// https://tc39.es/ecma262/#sec-array.prototype.indexof
 		$({ target: 'Array', proto: true, forced: FORCED }, {
 		  indexOf: function indexOf(searchElement /* , fromIndex = 0 */) {
 		    var fromIndex = arguments.length > 1 ? arguments[1] : undefined;
-		    return NEGATIVE_ZERO
-		      // convert -0 to +0
+		    var type = typeof fromIndex;
+		    return STRICT_METHOD
+		      // Rhino 1.7.13 throws a Java exception in Array.isArray on an undefined receiver
+		      && (!INCORRECT_TO_LENGTH || this !== undefined && isArray(this))
+		      && (!CONVERTS_FROM_INDEX_OF_EMPTY
+		        || fromIndex === undefined || fromIndex === null || type === 'number' || type === 'string' || type === 'boolean')
+		      // convert -0 to +0, keep the native fast path when `this` and `fromIndex` avoid native bugs
 		      ? nativeIndexOf(this, searchElement, fromIndex) || 0
 		      : $indexOf(this, searchElement, fromIndex);
 		  }
@@ -9448,27 +10003,27 @@
 		var fails = /*@__PURE__*/ requireFails();
 		var addToUnscopables = /*@__PURE__*/ requireAddToUnscopables();
 
-		// FF99+ bug
-		var BROKEN_ON_SPARSE = fails(function () {
-		  // eslint-disable-next-line es/no-array-prototype-includes -- detection
-		  return !Array(1).includes();
-		});
-
-		// Safari 26.4- bug
-		var BROKEN_ON_SPARSE_WITH_FROM_INDEX = fails(function () {
-		  // eslint-disable-next-line no-sparse-arrays, es/no-array-prototype-includes -- detection
-		  return [, 1].includes(undefined, 1);
+		var FORCED = fails(function () {
+		  // FF99-101 bug
+		  // eslint-disable-next-line no-useless-call -- keep SWC from rewriting `Array(1)` to `[,]`, which hides the Firefox bug
+		  return !Array.call(null, 1).includes()
+		    // Safari 26.4- bug
+		    // eslint-disable-next-line no-sparse-arrays, es/no-array-prototype-includes -- detection
+		    || [, 1].includes(undefined, 1)
+		    // Third-party shims (e.g. `array-includes`) convert `fromIndex` on an empty array
+		    // eslint-disable-next-line no-throw-literal, es/no-array-prototype-includes, unicorn/no-unnecessary-boolean-comparison -- expect false
+		    || [].includes(0, { valueOf: function () { throw 1; } }) !== false;
 		});
 
 		// `Array.prototype.includes` method
 		// https://tc39.es/ecma262/#sec-array.prototype.includes
-		$({ target: 'Array', proto: true, forced: BROKEN_ON_SPARSE || BROKEN_ON_SPARSE_WITH_FROM_INDEX }, {
+		$({ target: 'Array', proto: true, forced: FORCED }, {
 		  includes: function includes(el /* , fromIndex = 0 */) {
 		    return $includes(this, el, arguments.length > 1 ? arguments[1] : undefined);
 		  }
 		});
 
-		// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+		// https://tc39.es/ecma262/#sec-array.prototype-%symbol.unscopables%
 		addToUnscopables('includes');
 		return es_array_includes;
 	}
@@ -9527,73 +10082,32 @@
 		return notARegexp;
 	}
 
-	var toStringTagSupport;
-	var hasRequiredToStringTagSupport;
-
-	function requireToStringTagSupport () {
-		if (hasRequiredToStringTagSupport) return toStringTagSupport;
-		hasRequiredToStringTagSupport = 1;
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-		var TO_STRING_TAG = wellKnownSymbol('toStringTag');
-		var test = {};
-		// eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
-		test[TO_STRING_TAG] = 'z';
-
-		toStringTagSupport = String(test) === '[object z]';
-		return toStringTagSupport;
-	}
-
-	var classof;
-	var hasRequiredClassof;
-
-	function requireClassof () {
-		if (hasRequiredClassof) return classof;
-		hasRequiredClassof = 1;
-		var TO_STRING_TAG_SUPPORT = /*@__PURE__*/ requireToStringTagSupport();
-		var isCallable = /*@__PURE__*/ requireIsCallable();
-		var classofRaw = /*@__PURE__*/ requireClassofRaw();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-		var TO_STRING_TAG = wellKnownSymbol('toStringTag');
-		var $Object = Object;
-
-		// ES3 wrong here
-		var CORRECT_ARGUMENTS = classofRaw(function () { return arguments; }()) === 'Arguments';
-
-		// fallback for IE11 Script Access Denied error
-		var tryGet = function (it, key) {
-		  try {
-		    return it[key];
-		  } catch (error) { /* empty */ }
-		};
-
-		// getting tag from ES6+ `Object.prototype.toString`
-		classof = TO_STRING_TAG_SUPPORT ? classofRaw : function (it) {
-		  var O, tag, result;
-		  return it === undefined ? 'Undefined' : it === null ? 'Null'
-		    // @@toStringTag case
-		    : typeof (tag = tryGet(O = $Object(it), TO_STRING_TAG)) == 'string' ? tag
-		    // builtinTag case
-		    : CORRECT_ARGUMENTS ? classofRaw(O)
-		    // ES3 arguments fallback
-		    : (result = classofRaw(O)) === 'Object' && isCallable(O.callee) ? 'Arguments' : result;
-		};
-		return classof;
-	}
-
 	var toString;
 	var hasRequiredToString;
 
 	function requireToString () {
 		if (hasRequiredToString) return toString;
 		hasRequiredToString = 1;
-		var classof = /*@__PURE__*/ requireClassof();
+		var fails = /*@__PURE__*/ requireFails();
+		var isObject = /*@__PURE__*/ requireIsObject();
+		var isSymbol = /*@__PURE__*/ requireIsSymbol();
+		var toPrimitive = /*@__PURE__*/ requireToPrimitive();
+		var USE_SYMBOL_AS_UID = /*@__PURE__*/ requireUseSymbolAsUid();
 
+		var $Object = Object;
 		var $String = String;
+		var $TypeError = TypeError;
+
+		// ChakraCore converts `Object(Symbol())` via `String()` without calling `ToPrimitive`
+		var BROKEN_BOXED_SYMBOL = USE_SYMBOL_AS_UID && !fails(function () {
+		  // eslint-disable-next-line es/no-symbol -- guarded by USE_SYMBOL_AS_UID
+		  $String($Object(Symbol('toString detection')));
+		});
 
 		toString = function (argument) {
-		  if (classof(argument) === 'Symbol') throw new TypeError('Cannot convert a Symbol value to a string');
+		  if (typeof argument == 'string') return argument;
+		  if (BROKEN_BOXED_SYMBOL && isObject(argument)) argument = toPrimitive(argument, 'string');
+		  if (isSymbol(argument)) throw new $TypeError('Cannot convert a Symbol value to a string');
 		  return $String(argument);
 		};
 		return toString;
@@ -9611,14 +10125,25 @@
 
 		correctIsRegexpLogic = function (METHOD_NAME) {
 		  var regexp = /./;
+		  var object = {};
 		  try {
 		    '/./'[METHOD_NAME](regexp);
-		  } catch (error1) {
-		    try {
-		      regexp[MATCH] = false;
-		      return '/./'[METHOD_NAME](regexp);
-		    } catch (error2) { /* empty */ }
-		  } return false;
+		    return false;
+		  } catch (error1) { /* empty */ }
+		  try {
+		    regexp[MATCH] = false;
+		    if (!'/./'[METHOD_NAME](regexp)) return false;
+		    // Rhino <= 1.9.3 ignores `Symbol.match` on ordinary objects.
+		    object[MATCH] = true;
+		  } catch (error2) {
+		    return false;
+		  }
+		  try {
+		    '/./'[METHOD_NAME](object);
+		    return false;
+		  } catch (error3) {
+		    return true;
+		  }
 		};
 		return correctIsRegexpLogic;
 	}
@@ -9712,24 +10237,62 @@
 	var includesExports = requireIncludes();
 	var _includesInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(includesExports);
 
-	var es_array_splice = {};
+	var es_array_species = {};
 
-	var isArray$6;
-	var hasRequiredIsArray$6;
+	var defineBuiltInAccessor;
+	var hasRequiredDefineBuiltInAccessor;
 
-	function requireIsArray$6 () {
-		if (hasRequiredIsArray$6) return isArray$6;
-		hasRequiredIsArray$6 = 1;
-		var classof = /*@__PURE__*/ requireClassofRaw();
+	function requireDefineBuiltInAccessor () {
+		if (hasRequiredDefineBuiltInAccessor) return defineBuiltInAccessor;
+		hasRequiredDefineBuiltInAccessor = 1;
+		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty();
 
-		// `IsArray` abstract operation
-		// https://tc39.es/ecma262/#sec-isarray
-		// eslint-disable-next-line es/no-array-isarray -- safe
-		isArray$6 = Array.isArray || function isArray(argument) {
-		  return classof(argument) === 'Array';
+		defineBuiltInAccessor = function (target, name, descriptor) {
+		  return defineProperty.f(target, name, descriptor);
 		};
-		return isArray$6;
+		return defineBuiltInAccessor;
 	}
+
+	var setSpecies;
+	var hasRequiredSetSpecies;
+
+	function requireSetSpecies () {
+		if (hasRequiredSetSpecies) return setSpecies;
+		hasRequiredSetSpecies = 1;
+		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
+		var defineBuiltInAccessor = /*@__PURE__*/ requireDefineBuiltInAccessor();
+		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+
+		var SPECIES = wellKnownSymbol('species');
+
+		setSpecies = function (CONSTRUCTOR_NAME) {
+		  var Constructor = getBuiltIn(CONSTRUCTOR_NAME);
+
+		  if (DESCRIPTORS && Constructor && !Constructor[SPECIES]) {
+		    defineBuiltInAccessor(Constructor, SPECIES, {
+		      configurable: true,
+		      get: function () { return this; }
+		    });
+		  }
+		};
+		return setSpecies;
+	}
+
+	var hasRequiredEs_array_species;
+
+	function requireEs_array_species () {
+		if (hasRequiredEs_array_species) return es_array_species;
+		hasRequiredEs_array_species = 1;
+		var setSpecies = /*@__PURE__*/ requireSetSpecies();
+
+		// `Array[@@species]` getter
+		// https://tc39.es/ecma262/#sec-get-array-%symbol.species%
+		setSpecies('Array');
+		return es_array_species;
+	}
+
+	var es_array_splice = {};
 
 	var arraySetLength;
 	var hasRequiredArraySetLength;
@@ -9738,7 +10301,7 @@
 		if (hasRequiredArraySetLength) return arraySetLength;
 		hasRequiredArraySetLength = 1;
 		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-		var isArray = /*@__PURE__*/ requireIsArray$6();
+		var isArray = /*@__PURE__*/ requireIsArray$3();
 
 		var $TypeError = TypeError;
 		// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
@@ -9782,6 +10345,61 @@
 		return doesNotExceedSafeInteger;
 	}
 
+	var toStringTagSupport;
+	var hasRequiredToStringTagSupport;
+
+	function requireToStringTagSupport () {
+		if (hasRequiredToStringTagSupport) return toStringTagSupport;
+		hasRequiredToStringTagSupport = 1;
+		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+
+		var TO_STRING_TAG = wellKnownSymbol('toStringTag');
+		var test = {};
+		// eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
+		test[TO_STRING_TAG] = 'z';
+
+		toStringTagSupport = String(test) === '[object z]';
+		return toStringTagSupport;
+	}
+
+	var classof;
+	var hasRequiredClassof;
+
+	function requireClassof () {
+		if (hasRequiredClassof) return classof;
+		hasRequiredClassof = 1;
+		var TO_STRING_TAG_SUPPORT = /*@__PURE__*/ requireToStringTagSupport();
+		var isCallable = /*@__PURE__*/ requireIsCallable();
+		var classofRaw = /*@__PURE__*/ requireClassofRaw();
+		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+
+		var TO_STRING_TAG = wellKnownSymbol('toStringTag');
+		var $Object = Object;
+
+		// ES3 wrong here
+		var CORRECT_ARGUMENTS = classofRaw(function () { return arguments; }()) === 'Arguments';
+
+		// fallback for IE11 Script Access Denied error
+		var tryGet = function (it, key) {
+		  try {
+		    return it[key];
+		  } catch (error) { /* empty */ }
+		};
+
+		// getting tag from ES6+ `Object.prototype.toString`
+		classof = TO_STRING_TAG_SUPPORT ? classofRaw : function (it) {
+		  var O, tag, result;
+		  return it === undefined ? 'Undefined' : it === null ? 'Null'
+		    // @@toStringTag case
+		    : typeof (tag = tryGet(O = $Object(it), TO_STRING_TAG)) == 'string' ? tag
+		    // builtinTag case
+		    : CORRECT_ARGUMENTS ? classofRaw(O)
+		    // ES3 arguments fallback
+		    : (result = classofRaw(O)) === 'Object' && isCallable(O.callee) ? 'Arguments' : result;
+		};
+		return classof;
+	}
+
 	var inspectSource;
 	var hasRequiredInspectSource;
 
@@ -9819,6 +10437,7 @@
 		var inspectSource = /*@__PURE__*/ requireInspectSource();
 
 		var noop = function () { /* empty */ };
+		var constructTarget = noop;
 		var construct = getBuiltIn('Reflect', 'construct');
 		var constructorRegExp = /^\s*(?:class|function)\b/;
 		var exec = uncurryThis(constructorRegExp.exec);
@@ -9827,7 +10446,7 @@
 		var isConstructorModern = function isConstructor(argument) {
 		  if (!isCallable(argument)) return false;
 		  try {
-		    construct(noop, [], argument);
+		    construct(constructTarget, [], argument);
 		    return true;
 		  } catch (error) {
 		    return false;
@@ -9857,6 +10476,9 @@
 		// https://tc39.es/ecma262/#sec-isconstructor
 		isConstructor = !construct || fails(function () {
 		  var called;
+		  var Proxy = getBuiltIn('Proxy');
+		  // a construct trap avoids reading the new target's .prototype
+		  if (Proxy) constructTarget = new Proxy(noop, { construct: function () { return {}; } });
 		  return isConstructorModern(isConstructorModern.call)
 		    || !isConstructorModern(Object)
 		    || !isConstructorModern(function () { called = true; })
@@ -9871,13 +10493,21 @@
 	function requireArraySpeciesConstructor () {
 		if (hasRequiredArraySpeciesConstructor) return arraySpeciesConstructor;
 		hasRequiredArraySpeciesConstructor = 1;
-		var isArray = /*@__PURE__*/ requireIsArray$6();
+		var isArray = /*@__PURE__*/ requireIsArray$3();
 		var isConstructor = /*@__PURE__*/ requireIsConstructor();
 		var isObject = /*@__PURE__*/ requireIsObject();
+		var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
 		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
 
 		var SPECIES = wellKnownSymbol('species');
 		var $Array = Array;
+		var ArrayPrototype = $Array.prototype;
+
+		// `%Array%` of another realm: its `.prototype` is an array of that realm with `.constructor` pointing back
+		var isForeignArrayConstructor = function (C) {
+		  var prototype = C.prototype;
+		  return isArray(prototype) && prototype.constructor === C && !isPrototypeOf(ArrayPrototype, prototype);
+		};
 
 		// a part of `ArraySpeciesCreate` abstract operation
 		// https://tc39.es/ecma262/#sec-arrayspeciescreate
@@ -9885,8 +10515,7 @@
 		  var C;
 		  if (isArray(originalArray)) {
 		    C = originalArray.constructor;
-		    // cross-realm fallback
-		    if (isConstructor(C) && (C === $Array || isArray(C.prototype))) C = undefined;
+		    if (C !== $Array && isConstructor(C) && isForeignArrayConstructor(C)) C = undefined;
 		    else if (isObject(C)) {
 		      C = C[SPECIES];
 		      if (C === null) C = undefined;
@@ -9907,7 +10536,7 @@
 		// `ArraySpeciesCreate` abstract operation
 		// https://tc39.es/ecma262/#sec-arrayspeciescreate
 		arraySpeciesCreate = function (originalArray, length) {
-		  return new (arraySpeciesConstructor(originalArray))(length === 0 ? 0 : length);
+		  return new (arraySpeciesConstructor(originalArray))(length);
 		};
 		return arraySpeciesCreate;
 	}
@@ -9945,6 +10574,18 @@
 		return deletePropertyOrThrow;
 	}
 
+	var environmentIsCloudflareOrGas;
+	var hasRequiredEnvironmentIsCloudflareOrGas;
+
+	function requireEnvironmentIsCloudflareOrGas () {
+		if (hasRequiredEnvironmentIsCloudflareOrGas) return environmentIsCloudflareOrGas;
+		hasRequiredEnvironmentIsCloudflareOrGas = 1;
+		var ENVIRONMENT = /*@__PURE__*/ requireEnvironment();
+
+		environmentIsCloudflareOrGas = ENVIRONMENT === 'CLOUDFLARE' || ENVIRONMENT === 'GAS';
+		return environmentIsCloudflareOrGas;
+	}
+
 	var arrayMethodHasSpeciesSupport;
 	var hasRequiredArrayMethodHasSpeciesSupport;
 
@@ -9953,6 +10594,7 @@
 		hasRequiredArrayMethodHasSpeciesSupport = 1;
 		var fails = /*@__PURE__*/ requireFails();
 		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+		var IS_CLOUDFLARE_OR_GAS = /*@__PURE__*/ requireEnvironmentIsCloudflareOrGas();
 		var V8_VERSION = /*@__PURE__*/ requireEnvironmentV8Version();
 
 		var SPECIES = wellKnownSymbol('species');
@@ -9961,16 +10603,97 @@
 		  // We can't use this feature detection in V8 since it causes
 		  // deoptimization and serious performance degradation
 		  // https://github.com/zloirock/core-js/issues/677
-		  return V8_VERSION >= 51 || !fails(function () {
-		    var array = [];
+		  return (V8_VERSION ? V8_VERSION >= 51 : IS_CLOUDFLARE_OR_GAS) || !fails(function () {
+		    var array = [1];
 		    var constructor = array.constructor = {};
-		    constructor[SPECIES] = function () {
-		      return { foo: 1 };
+		    constructor[SPECIES] = function (length) {
+		      // Rhino 1.9.0 - 1.9.2 passes 0 to the species constructor even when slice copies or splice deletes elements.
+		      // https://github.com/mozilla/rhino/blob/ae05f8160ee90d23e67e38fb5d4005771a2ace3f/rhino/src/main/java/org/mozilla/javascript/NativeArray.java#L1317-L1335
+		      // https://github.com/mozilla/rhino/blob/ae05f8160ee90d23e67e38fb5d4005771a2ace3f/rhino/src/main/java/org/mozilla/javascript/NativeArray.java#L1560
+		      // With no arguments, splice also discards the species result.
+		      // https://github.com/mozilla/rhino/issues/2589
+		      return { foo: METHOD_NAME === 'slice' || METHOD_NAME === 'splice' ? length : 1 };
 		    };
 		    return array[METHOD_NAME](Boolean).foo !== 1;
 		  });
 		};
 		return arrayMethodHasSpeciesSupport;
+	}
+
+	var arrayMethodSetsPositiveLength;
+	var hasRequiredArrayMethodSetsPositiveLength;
+
+	function requireArrayMethodSetsPositiveLength () {
+		if (hasRequiredArrayMethodSetsPositiveLength) return arrayMethodSetsPositiveLength;
+		hasRequiredArrayMethodSetsPositiveLength = 1;
+		var apply = /*@__PURE__*/ requireFunctionApply();
+		var setPrototypeOf = /*@__PURE__*/ requireObjectSetPrototypeOf();
+		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+
+		var SPECIES = wellKnownSymbol('species');
+
+		// whether a native array method gives the species constructor a count and its result a `length` that are +0 or
+		// positive, not -0 and not skipped. The receiver has an element: some V8 versions keep -0 only while elements follow
+		// the start. It gets `constructor` through its prototype when possible: an own one would reset the V8 species
+		// protector, while IE <= 10 has no `setPrototypeOf`.
+		arrayMethodSetsPositiveLength = function (method, args) {
+		  var count;
+		  var Constructor = function () { /* empty */ };
+		  Constructor[SPECIES] = function (length) {
+		    count = length;
+		    return {};
+		  };
+		  var array = [1];
+		  if (setPrototypeOf) setPrototypeOf(array, { constructor: Constructor });
+		  else array.constructor = Constructor;
+		  var result = apply(method, array, args);
+		  return 1 / count > 0 && 1 / result.length > 0;
+		};
+		return arrayMethodSetsPositiveLength;
+	}
+
+	var mayTruncateToNegativeZero;
+	var hasRequiredMayTruncateToNegativeZero;
+
+	function requireMayTruncateToNegativeZero () {
+		if (hasRequiredMayTruncateToNegativeZero) return mayTruncateToNegativeZero;
+		hasRequiredMayTruncateToNegativeZero = 1;
+		// -0, -0.5 and alike; anything but a number or `undefined` could turn into them only through its conversion
+		mayTruncateToNegativeZero = function (argument) {
+		  return typeof argument == 'number' ? argument > -1 && 1 / argument < 0 : argument !== undefined;
+		};
+		return mayTruncateToNegativeZero;
+	}
+
+	var arraySpliceTestObject;
+	var hasRequiredArraySpliceTestObject;
+
+	function requireArraySpliceTestObject () {
+		if (hasRequiredArraySpliceTestObject) return arraySpliceTestObject;
+		hasRequiredArraySpliceTestObject = 1;
+		var call = /*@__PURE__*/ requireFunctionCall();
+		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
+
+		var stop = function () { throw new Error('Unexpected index access'); };
+		var guard = { get: stop, set: stop };
+
+		arraySpliceTestObject = function (method, start) {
+		  // Reject shims that copy skipped indices before trying a large length.
+		  var O = {};
+		  var length = 2;
+		  var reads = 0;
+		  O[1] = O;
+		  defineProperty(O, 'length', {
+		    get: function () { reads++; return length; },
+		    set: function (value) { length = value; }
+		  });
+		  defineProperty(O, 0, guard);
+		  var result = call(method, O, start, 1);
+		  if (reads !== 1 || length !== 2 - start || result.length !== 1 || result[0] !== O) stop();
+		  length = 0x1FFFFFFFFFFFFF;
+		  return defineProperty(O, length - 3, guard);
+		};
+		return arraySpliceTestObject;
 	}
 
 	var hasRequiredEs_array_splice;
@@ -9979,32 +10702,79 @@
 		if (hasRequiredEs_array_splice) return es_array_splice;
 		hasRequiredEs_array_splice = 1;
 		var $ = /*@__PURE__*/ require_export();
+		var apply = /*@__PURE__*/ requireFunctionApply();
+		var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+		var isArray = /*@__PURE__*/ requireIsArray$3();
 		var toObject = /*@__PURE__*/ requireToObject();
 		var toAbsoluteIndex = /*@__PURE__*/ requireToAbsoluteIndex();
 		var toIntegerOrInfinity = /*@__PURE__*/ requireToIntegerOrInfinity();
 		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
+		var getPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
 		var setArrayLength = /*@__PURE__*/ requireArraySetLength();
 		var doesNotExceedSafeInteger = /*@__PURE__*/ requireDoesNotExceedSafeInteger();
 		var arraySpeciesCreate = /*@__PURE__*/ requireArraySpeciesCreate();
 		var createProperty = /*@__PURE__*/ requireCreateProperty();
 		var deletePropertyOrThrow = /*@__PURE__*/ requireDeletePropertyOrThrow();
 		var arrayMethodHasSpeciesSupport = /*@__PURE__*/ requireArrayMethodHasSpeciesSupport();
+		var arrayMethodSetsPositiveLength = /*@__PURE__*/ requireArrayMethodSetsPositiveLength();
+		var mayTruncateToNegativeZero = /*@__PURE__*/ requireMayTruncateToNegativeZero();
+		var createSpliceTestObject = /*@__PURE__*/ requireArraySpliceTestObject();
 
-		var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('splice');
-
+		var ArrayPrototype = Array.prototype;
+		var nativeSplice = ArrayPrototype.splice;
 		var max = Math.max;
 		var min = Math.min;
+		var NATIVE_ON_ARRAYS;
+		var NATIVE_WITH_FEW_ITEMS;
+		var NEGATIVE_ZERO_COUNT;
+
+		var rejectsOverflow = function () {
+		  var O = createSpliceTestObject(nativeSplice, 1);
+		  var length = O.length;
+		  try {
+		    apply(nativeSplice, O, arguments);
+		  } catch (error) {
+		    return error instanceof TypeError && O.length === length && !(length - 1 in O) && !(length in O);
+		  }
+		};
+
+		// V8 < 6.8, Firefox < 55, Safari < 14, Chakra and Hermes 0.12 - 0.13 miss the length limit.
+		// V8 7.1+ rounds length + insertCount before subtracting actualDeleteCount.
+		// https://issues.chromium.org/issues/42210878
+		// https://issues.chromium.org/issues/42210878#comment18
+		var FORCED = function () {
+		  if (typeof nativeSplice != 'function' || !arrayMethodHasSpeciesSupport('splice')) return true;
+		  var keepsLimit = rejectsOverflow(-1, 1, 0, 0);
+		  // A deletion count that truncates to -0 is kept as -0: V8 5.1 passes it to the species constructor,
+		  // V8 5.1 - 7.0 set it as the `length` of the result, V8 7.1 - 8.1 do both while elements follow the start.
+		  // https://issues.chromium.org/issues/42208335
+		  // https://github.com/v8/v8/commit/fd334b3216488011b368ec4652819e08c38d0d36
+		  // https://issues.chromium.org/issues/42200281
+		  NEGATIVE_ZERO_COUNT = !arrayMethodSetsPositiveLength(nativeSplice, [0, -0]);
+		  if (keepsLimit && !NEGATIVE_ZERO_COUNT) return false;
+		  NATIVE_WITH_FEW_ITEMS = keepsLimit || rejectsOverflow(-1, 0, 0);
+		  NATIVE_ON_ARRAYS = true;
+		  return true;
+		};
 
 		// `Array.prototype.splice` method
 		// https://tc39.es/ecma262/#sec-array.prototype.splice
-		// with adding support of @@species
-		$({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT }, {
+		$({ target: 'Array', proto: true, forced: FORCED }, {
 		  splice: function splice(start, deleteCount /* , ...items */) {
+		    var argumentsLength = arguments.length;
+		    // Keep native species lookup on arrays, unless the native keeps -0 from the deletion count on an array with
+		    // another prototype or an own `constructor` (unless `Array.prototype` or `Array` is changed); the check calls no
+		    // `constructor` getter, a proxy sees its traps. An array proxy can still report a length above 2^32 - 1.
+		    if ((NATIVE_WITH_FEW_ITEMS && (argumentsLength < 4 || deleteCount === 0) || NATIVE_ON_ARRAYS && isArray(this))
+		      && !(NEGATIVE_ZERO_COUNT && mayTruncateToNegativeZero(deleteCount) && isArray(this)
+		        && (hasOwn(this, 'constructor') || getPrototypeOf(this) !== ArrayPrototype))) {
+		      return apply(nativeSplice, this, arguments);
+		    }
 		    var O = toObject(this);
 		    var len = lengthOfArrayLike(O);
 		    var actualStart = toAbsoluteIndex(start, len);
-		    var argumentsLength = arguments.length;
-		    var insertCount, actualDeleteCount, A, k, from, to;
+		    var insertCount, actualDeleteCount, newLen, A, k, from, to;
 		    if (argumentsLength === 0) {
 		      insertCount = actualDeleteCount = 0;
 		    } else if (argumentsLength === 1) {
@@ -10014,33 +10784,33 @@
 		      insertCount = argumentsLength - 2;
 		      actualDeleteCount = min(max(toIntegerOrInfinity(deleteCount), 0), len - actualStart);
 		    }
-		    doesNotExceedSafeInteger(len + insertCount - actualDeleteCount);
+		    newLen = doesNotExceedSafeInteger(len - actualDeleteCount + insertCount);
 		    A = arraySpeciesCreate(O, actualDeleteCount);
 		    for (k = 0; k < actualDeleteCount; k++) {
 		      from = actualStart + k;
-		      if (from in O) createProperty(A, k, O[from]);
+		      if (hasIndex(O, from)) createProperty(A, k, O[from]);
 		    }
 		    setArrayLength(A, actualDeleteCount);
 		    if (insertCount < actualDeleteCount) {
 		      for (k = actualStart; k < len - actualDeleteCount; k++) {
 		        from = k + actualDeleteCount;
 		        to = k + insertCount;
-		        if (from in O) O[to] = O[from];
+		        if (hasIndex(O, from)) O[to] = O[from];
 		        else deletePropertyOrThrow(O, to);
 		      }
-		      for (k = len; k > len - actualDeleteCount + insertCount; k--) deletePropertyOrThrow(O, k - 1);
+		      for (k = len; k > newLen; k--) deletePropertyOrThrow(O, k - 1);
 		    } else if (insertCount > actualDeleteCount) {
 		      for (k = len - actualDeleteCount; k > actualStart; k--) {
 		        from = k + actualDeleteCount - 1;
 		        to = k + insertCount - 1;
-		        if (from in O) O[to] = O[from];
+		        if (hasIndex(O, from)) O[to] = O[from];
 		        else deletePropertyOrThrow(O, to);
 		      }
 		    }
 		    for (k = 0; k < insertCount; k++) {
 		      O[k + actualStart] = arguments[k + 2];
 		    }
-		    setArrayLength(O, len - actualDeleteCount + insertCount);
+		    setArrayLength(O, newLen);
 		    return A;
 		  }
 		});
@@ -10053,6 +10823,7 @@
 	function requireSplice$3 () {
 		if (hasRequiredSplice$3) return splice$3;
 		hasRequiredSplice$3 = 1;
+		requireEs_array_species();
 		requireEs_array_splice();
 		var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
 
@@ -10111,7 +10882,7 @@
 		if (hasRequiredEs_array_isArray) return es_array_isArray;
 		hasRequiredEs_array_isArray = 1;
 		var $ = /*@__PURE__*/ require_export();
-		var isArray = /*@__PURE__*/ requireIsArray$6();
+		var isArray = /*@__PURE__*/ requireIsArray$3();
 
 		// `Array.isArray` method
 		// https://tc39.es/ecma262/#sec-array.isarray
@@ -10121,43 +10892,43 @@
 		return es_array_isArray;
 	}
 
-	var isArray$5;
-	var hasRequiredIsArray$5;
+	var isArray$2;
+	var hasRequiredIsArray$2;
 
-	function requireIsArray$5 () {
-		if (hasRequiredIsArray$5) return isArray$5;
-		hasRequiredIsArray$5 = 1;
+	function requireIsArray$2 () {
+		if (hasRequiredIsArray$2) return isArray$2;
+		hasRequiredIsArray$2 = 1;
 		requireEs_array_isArray();
 		var path = /*@__PURE__*/ requirePath();
 
-		isArray$5 = path.Array.isArray;
-		return isArray$5;
+		isArray$2 = path.Array.isArray;
+		return isArray$2;
 	}
 
-	var isArray$4;
-	var hasRequiredIsArray$4;
+	var isArray$1;
+	var hasRequiredIsArray$1;
 
-	function requireIsArray$4 () {
-		if (hasRequiredIsArray$4) return isArray$4;
-		hasRequiredIsArray$4 = 1;
-		var parent = /*@__PURE__*/ requireIsArray$5();
+	function requireIsArray$1 () {
+		if (hasRequiredIsArray$1) return isArray$1;
+		hasRequiredIsArray$1 = 1;
+		var parent = /*@__PURE__*/ requireIsArray$2();
 
-		isArray$4 = parent;
-		return isArray$4;
+		isArray$1 = parent;
+		return isArray$1;
 	}
 
-	var isArray$3;
-	var hasRequiredIsArray$3;
+	var isArray;
+	var hasRequiredIsArray;
 
-	function requireIsArray$3 () {
-		if (hasRequiredIsArray$3) return isArray$3;
-		hasRequiredIsArray$3 = 1;
-		isArray$3 = /*@__PURE__*/ requireIsArray$4();
-		return isArray$3;
+	function requireIsArray () {
+		if (hasRequiredIsArray) return isArray;
+		hasRequiredIsArray = 1;
+		isArray = /*@__PURE__*/ requireIsArray$1();
+		return isArray;
 	}
 
-	var isArrayExports$1 = requireIsArray$3();
-	var _Array$isArray$1 = /*@__PURE__*/getDefaultExportFromCjs(isArrayExports$1);
+	var isArrayExports = requireIsArray();
+	var _Array$isArray = /*@__PURE__*/getDefaultExportFromCjs(isArrayExports);
 
 	var es_array_forEach = {};
 
@@ -10167,6 +10938,7 @@
 	function requireArrayIteration () {
 		if (hasRequiredArrayIteration) return arrayIteration;
 		hasRequiredArrayIteration = 1;
+		var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
 		var bind = /*@__PURE__*/ requireFunctionBindContext();
 		var IndexedObject = /*@__PURE__*/ requireIndexedObject();
 		var toObject = /*@__PURE__*/ requireToObject();
@@ -10192,7 +10964,7 @@
 		    var resIndex = 0;
 		    var target = IS_MAP ? arraySpeciesCreate($this, length) : IS_FILTER || IS_FILTER_REJECT ? arraySpeciesCreate($this, 0) : undefined;
 		    var value, result;
-		    for (;length > index; index++) if (NO_HOLES || index in self) {
+		    for (;length > index; index++) if (NO_HOLES || hasIndex(self, index)) {
 		      value = self[index];
 		      result = boundFunction(value, index, O);
 		      if (TYPE) {
@@ -10232,7 +11004,7 @@
 		  // https://tc39.es/ecma262/#sec-array.prototype.find
 		  find: createMethod(5),
 		  // `Array.prototype.findIndex` method
-		  // https://tc39.es/ecma262/#sec-array.prototype.findIndex
+		  // https://tc39.es/ecma262/#sec-array.prototype.findindex
 		  findIndex: createMethod(6),
 		  // `Array.prototype.filterReject` method
 		  // https://github.com/tc39/proposal-array-filtering
@@ -11455,9 +12227,9 @@
 	 * @param {Function} fn
 	 */
 	function forEach2(array1, array2, fn) {
-	  if (_Array$isArray$1(array1)) {
+	  if (_Array$isArray(array1)) {
 	    _forEachInstanceProperty(array1).call(array1, function (elem1) {
-	      if (_Array$isArray$1(array2)) {
+	      if (_Array$isArray(array2)) {
 	        _forEachInstanceProperty(array2).call(array2, function (elem2) {
 	          fn(elem1, elem2);
 	        });
@@ -11466,7 +12238,7 @@
 	      }
 	    });
 	  } else {
-	    if (_Array$isArray$1(array2)) {
+	    if (_Array$isArray(array2)) {
 	      _forEachInstanceProperty(array2).call(array2, function (elem2) {
 	        fn(array1, elem2);
 	      });
@@ -11515,7 +12287,7 @@
 	  for (const prop in attr) {
 	    if (attr.hasOwnProperty(prop)) {
 	      const visProp = mapping[prop];
-	      if (_Array$isArray$1(visProp)) {
+	      if (_Array$isArray(visProp)) {
 	        _forEachInstanceProperty(visProp).call(visProp, function (visPropI) {
 	          setProp(converted, visPropI, attr[prop]);
 	        });
@@ -11713,6 +12485,7 @@
 		if (hasRequiredMap$6) return map$6;
 		hasRequiredMap$6 = 1;
 		requireEs_array_map();
+		requireEs_array_species();
 		var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
 
 		map$6 = getBuiltInPrototypeMethod('Array', 'map');
@@ -11773,13 +12546,11 @@
 	 */
 	function parseGephi(gephiJSON) {
 	  var _context;
-	  let _ref = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {},
-	    _ref$fixed = _ref.fixed,
-	    isNodePositionFixed = _ref$fixed === void 0 ? false : _ref$fixed,
-	    _ref$inheritColor = _ref.inheritColor,
-	    isEdgeColorInherited = _ref$inheritColor === void 0 ? false : _ref$inheritColor,
-	    _ref$parseColor = _ref.parseColor,
-	    isNodeColorParsed = _ref$parseColor === void 0 ? false : _ref$parseColor;
+	  let {
+	    fixed: isNodePositionFixed = false,
+	    inheritColor: isEdgeColorInherited = false,
+	    parseColor: isNodeColorParsed = false
+	  } = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
 	  const gEdges = gephiJSON.edges;
 	  const vEdges = _mapInstanceProperty(gEdges).call(gEdges, gEdge => {
 	    const vEdge = {
@@ -12103,3195 +12874,6 @@
 	  }
 	}
 
-	var isArray$2;
-	var hasRequiredIsArray$2;
-
-	function requireIsArray$2 () {
-		if (hasRequiredIsArray$2) return isArray$2;
-		hasRequiredIsArray$2 = 1;
-		var parent = /*@__PURE__*/ requireIsArray$4();
-
-		isArray$2 = parent;
-		return isArray$2;
-	}
-
-	var isArray$1;
-	var hasRequiredIsArray$1;
-
-	function requireIsArray$1 () {
-		if (hasRequiredIsArray$1) return isArray$1;
-		hasRequiredIsArray$1 = 1;
-		var parent = /*@__PURE__*/ requireIsArray$2();
-
-		isArray$1 = parent;
-		return isArray$1;
-	}
-
-	var isArray;
-	var hasRequiredIsArray;
-
-	function requireIsArray () {
-		if (hasRequiredIsArray) return isArray;
-		hasRequiredIsArray = 1;
-		isArray = /*@__PURE__*/ requireIsArray$1();
-		return isArray;
-	}
-
-	var isArrayExports = /*@__PURE__*/ requireIsArray();
-	var _Array$isArray = /*@__PURE__*/getDefaultExportFromCjs(isArrayExports);
-
-	function _arrayWithHoles(r) {
-	  if (_Array$isArray(r)) return r;
-	}
-
-	var es_array_concat = {};
-
-	var hasRequiredEs_array_concat;
-
-	function requireEs_array_concat () {
-		if (hasRequiredEs_array_concat) return es_array_concat;
-		hasRequiredEs_array_concat = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var fails = /*@__PURE__*/ requireFails();
-		var isArray = /*@__PURE__*/ requireIsArray$6();
-		var isObject = /*@__PURE__*/ requireIsObject();
-		var toObject = /*@__PURE__*/ requireToObject();
-		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
-		var doesNotExceedSafeInteger = /*@__PURE__*/ requireDoesNotExceedSafeInteger();
-		var createProperty = /*@__PURE__*/ requireCreateProperty();
-		var setArrayLength = /*@__PURE__*/ requireArraySetLength();
-		var arraySpeciesCreate = /*@__PURE__*/ requireArraySpeciesCreate();
-		var arrayMethodHasSpeciesSupport = /*@__PURE__*/ requireArrayMethodHasSpeciesSupport();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-		var V8_VERSION = /*@__PURE__*/ requireEnvironmentV8Version();
-
-		var IS_CONCAT_SPREADABLE = wellKnownSymbol('isConcatSpreadable');
-
-		// We can't use this feature detection in V8 since it causes
-		// deoptimization and serious performance degradation
-		// https://github.com/zloirock/core-js/issues/679
-		var IS_CONCAT_SPREADABLE_SUPPORT = V8_VERSION >= 51 || !fails(function () {
-		  var array = [];
-		  array[IS_CONCAT_SPREADABLE] = false;
-		  return array.concat()[0] !== array;
-		});
-
-		var isConcatSpreadable = function (O) {
-		  if (!isObject(O)) return false;
-		  var spreadable = O[IS_CONCAT_SPREADABLE];
-		  return spreadable !== undefined ? !!spreadable : isArray(O);
-		};
-
-		var FORCED = !IS_CONCAT_SPREADABLE_SUPPORT || !arrayMethodHasSpeciesSupport('concat');
-
-		// `Array.prototype.concat` method
-		// https://tc39.es/ecma262/#sec-array.prototype.concat
-		// with adding support of @@isConcatSpreadable and @@species
-		$({ target: 'Array', proto: true, arity: 1, forced: FORCED }, {
-		  // eslint-disable-next-line no-unused-vars -- required for `.length`
-		  concat: function concat(arg) {
-		    var O = toObject(this);
-		    var A = arraySpeciesCreate(O, 0);
-		    var n = 0;
-		    var i, k, length, len, E;
-		    for (i = -1, length = arguments.length; i < length; i++) {
-		      E = i === -1 ? O : arguments[i];
-		      if (isConcatSpreadable(E)) {
-		        len = lengthOfArrayLike(E);
-		        doesNotExceedSafeInteger(n + len);
-		        for (k = 0; k < len; k++, n++) if (k in E) createProperty(A, n, E[k]);
-		      } else {
-		        doesNotExceedSafeInteger(n + 1);
-		        createProperty(A, n++, E);
-		      }
-		    }
-		    setArrayLength(A, n);
-		    return A;
-		  }
-		});
-		return es_array_concat;
-	}
-
-	var es_symbol = {};
-
-	var es_symbol_constructor = {};
-
-	var objectGetOwnPropertyNames = {};
-
-	var hasRequiredObjectGetOwnPropertyNames;
-
-	function requireObjectGetOwnPropertyNames () {
-		if (hasRequiredObjectGetOwnPropertyNames) return objectGetOwnPropertyNames;
-		hasRequiredObjectGetOwnPropertyNames = 1;
-		var internalObjectKeys = /*@__PURE__*/ requireObjectKeysInternal();
-		var enumBugKeys = /*@__PURE__*/ requireEnumBugKeys();
-
-		var hiddenKeys = enumBugKeys.concat('length', 'prototype');
-
-		// `Object.getOwnPropertyNames` method
-		// https://tc39.es/ecma262/#sec-object.getownpropertynames
-		// eslint-disable-next-line es/no-object-getownpropertynames -- safe
-		objectGetOwnPropertyNames.f = Object.getOwnPropertyNames || function getOwnPropertyNames(O) {
-		  return internalObjectKeys(O, hiddenKeys);
-		};
-		return objectGetOwnPropertyNames;
-	}
-
-	var objectGetOwnPropertyNamesExternal = {};
-
-	var hasRequiredObjectGetOwnPropertyNamesExternal;
-
-	function requireObjectGetOwnPropertyNamesExternal () {
-		if (hasRequiredObjectGetOwnPropertyNamesExternal) return objectGetOwnPropertyNamesExternal;
-		hasRequiredObjectGetOwnPropertyNamesExternal = 1;
-		/* eslint-disable es/no-object-getownpropertynames -- safe */
-		var classof = /*@__PURE__*/ requireClassofRaw();
-		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
-		var $getOwnPropertyNames = /*@__PURE__*/ requireObjectGetOwnPropertyNames().f;
-		var arraySlice = /*@__PURE__*/ requireArraySlice();
-
-		var windowNames = typeof window == 'object' && window && Object.getOwnPropertyNames
-		  ? Object.getOwnPropertyNames(window) : [];
-
-		var getWindowNames = function (it) {
-		  try {
-		    return $getOwnPropertyNames(it);
-		  } catch (error) {
-		    return arraySlice(windowNames);
-		  }
-		};
-
-		// fallback for IE11 buggy Object.getOwnPropertyNames with iframe and window
-		objectGetOwnPropertyNamesExternal.f = function getOwnPropertyNames(it) {
-		  return windowNames && classof(it) === 'Window'
-		    ? getWindowNames(it)
-		    : $getOwnPropertyNames(toIndexedObject(it));
-		};
-		return objectGetOwnPropertyNamesExternal;
-	}
-
-	var defineBuiltIn;
-	var hasRequiredDefineBuiltIn;
-
-	function requireDefineBuiltIn () {
-		if (hasRequiredDefineBuiltIn) return defineBuiltIn;
-		hasRequiredDefineBuiltIn = 1;
-		var createNonEnumerableProperty = /*@__PURE__*/ requireCreateNonEnumerableProperty();
-
-		defineBuiltIn = function (target, key, value, options) {
-		  if (options && options.enumerable) target[key] = value;
-		  else createNonEnumerableProperty(target, key, value);
-		  return target;
-		};
-		return defineBuiltIn;
-	}
-
-	var defineBuiltInAccessor;
-	var hasRequiredDefineBuiltInAccessor;
-
-	function requireDefineBuiltInAccessor () {
-		if (hasRequiredDefineBuiltInAccessor) return defineBuiltInAccessor;
-		hasRequiredDefineBuiltInAccessor = 1;
-		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty();
-
-		defineBuiltInAccessor = function (target, name, descriptor) {
-		  return defineProperty.f(target, name, descriptor);
-		};
-		return defineBuiltInAccessor;
-	}
-
-	var wellKnownSymbolWrapped = {};
-
-	var hasRequiredWellKnownSymbolWrapped;
-
-	function requireWellKnownSymbolWrapped () {
-		if (hasRequiredWellKnownSymbolWrapped) return wellKnownSymbolWrapped;
-		hasRequiredWellKnownSymbolWrapped = 1;
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-		wellKnownSymbolWrapped.f = wellKnownSymbol;
-		return wellKnownSymbolWrapped;
-	}
-
-	var wellKnownSymbolDefine;
-	var hasRequiredWellKnownSymbolDefine;
-
-	function requireWellKnownSymbolDefine () {
-		if (hasRequiredWellKnownSymbolDefine) return wellKnownSymbolDefine;
-		hasRequiredWellKnownSymbolDefine = 1;
-		var path = /*@__PURE__*/ requirePath();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-		var wrappedWellKnownSymbolModule = /*@__PURE__*/ requireWellKnownSymbolWrapped();
-		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
-
-		wellKnownSymbolDefine = function (NAME) {
-		  var Symbol = path.Symbol || (path.Symbol = {});
-		  if (!hasOwn(Symbol, NAME)) defineProperty(Symbol, NAME, {
-		    value: wrappedWellKnownSymbolModule.f(NAME)
-		  });
-		};
-		return wellKnownSymbolDefine;
-	}
-
-	var symbolDefineToPrimitive;
-	var hasRequiredSymbolDefineToPrimitive;
-
-	function requireSymbolDefineToPrimitive () {
-		if (hasRequiredSymbolDefineToPrimitive) return symbolDefineToPrimitive;
-		hasRequiredSymbolDefineToPrimitive = 1;
-		var call = /*@__PURE__*/ requireFunctionCall();
-		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-		var defineBuiltIn = /*@__PURE__*/ requireDefineBuiltIn();
-
-		symbolDefineToPrimitive = function () {
-		  var Symbol = getBuiltIn('Symbol');
-		  var SymbolPrototype = Symbol && Symbol.prototype;
-		  var valueOf = SymbolPrototype && SymbolPrototype.valueOf;
-		  var TO_PRIMITIVE = wellKnownSymbol('toPrimitive');
-
-		  if (SymbolPrototype && !SymbolPrototype[TO_PRIMITIVE]) {
-		    // `Symbol.prototype[@@toPrimitive]` method
-		    // https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
-		    // eslint-disable-next-line no-unused-vars -- required for .length
-		    defineBuiltIn(SymbolPrototype, TO_PRIMITIVE, function (hint) {
-		      return call(valueOf, this);
-		    }, { arity: 1 });
-		  }
-		};
-		return symbolDefineToPrimitive;
-	}
-
-	var objectToString;
-	var hasRequiredObjectToString;
-
-	function requireObjectToString () {
-		if (hasRequiredObjectToString) return objectToString;
-		hasRequiredObjectToString = 1;
-		var TO_STRING_TAG_SUPPORT = /*@__PURE__*/ requireToStringTagSupport();
-		var classof = /*@__PURE__*/ requireClassof();
-
-		// `Object.prototype.toString` method implementation
-		// https://tc39.es/ecma262/#sec-object.prototype.tostring
-		objectToString = TO_STRING_TAG_SUPPORT ? {}.toString : function toString() {
-		  return '[object ' + classof(this) + ']';
-		};
-		return objectToString;
-	}
-
-	var setToStringTag;
-	var hasRequiredSetToStringTag;
-
-	function requireSetToStringTag () {
-		if (hasRequiredSetToStringTag) return setToStringTag;
-		hasRequiredSetToStringTag = 1;
-		var TO_STRING_TAG_SUPPORT = /*@__PURE__*/ requireToStringTagSupport();
-		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
-		var createNonEnumerableProperty = /*@__PURE__*/ requireCreateNonEnumerableProperty();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-		var toString = /*@__PURE__*/ requireObjectToString();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-		var TO_STRING_TAG = wellKnownSymbol('toStringTag');
-
-		setToStringTag = function (it, TAG, STATIC, SET_METHOD) {
-		  var target = STATIC ? it : it && it.prototype;
-		  if (target) {
-		    if (!hasOwn(target, TO_STRING_TAG)) {
-		      defineProperty(target, TO_STRING_TAG, { configurable: true, value: TAG });
-		    }
-		    if (SET_METHOD && !TO_STRING_TAG_SUPPORT) {
-		      createNonEnumerableProperty(target, 'toString', toString);
-		    }
-		  }
-		};
-		return setToStringTag;
-	}
-
-	var weakMapBasicDetection;
-	var hasRequiredWeakMapBasicDetection;
-
-	function requireWeakMapBasicDetection () {
-		if (hasRequiredWeakMapBasicDetection) return weakMapBasicDetection;
-		hasRequiredWeakMapBasicDetection = 1;
-		var globalThis = /*@__PURE__*/ requireGlobalThis();
-		var isCallable = /*@__PURE__*/ requireIsCallable();
-
-		var WeakMap = globalThis.WeakMap;
-
-		weakMapBasicDetection = isCallable(WeakMap) && /native code/.test(String(WeakMap));
-		return weakMapBasicDetection;
-	}
-
-	var internalState;
-	var hasRequiredInternalState;
-
-	function requireInternalState () {
-		if (hasRequiredInternalState) return internalState;
-		hasRequiredInternalState = 1;
-		var NATIVE_WEAK_MAP = /*@__PURE__*/ requireWeakMapBasicDetection();
-		var globalThis = /*@__PURE__*/ requireGlobalThis();
-		var isObject = /*@__PURE__*/ requireIsObject();
-		var createNonEnumerableProperty = /*@__PURE__*/ requireCreateNonEnumerableProperty();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-		var shared = /*@__PURE__*/ requireSharedStore();
-		var sharedKey = /*@__PURE__*/ requireSharedKey();
-		var hiddenKeys = /*@__PURE__*/ requireHiddenKeys();
-
-		var OBJECT_ALREADY_INITIALIZED = 'Object already initialized';
-		var TypeError = globalThis.TypeError;
-		var WeakMap = globalThis.WeakMap;
-		var set, get, has;
-
-		var enforce = function (it) {
-		  return has(it) ? get(it) : set(it, {});
-		};
-
-		var getterFor = function (TYPE) {
-		  return function (it) {
-		    var state;
-		    if (!isObject(it) || (state = get(it)).type !== TYPE) {
-		      throw new TypeError('Incompatible receiver, ' + TYPE + ' required');
-		    } return state;
-		  };
-		};
-
-		if (NATIVE_WEAK_MAP || shared.state) {
-		  var store = shared.state || (shared.state = new WeakMap());
-		  /* eslint-disable no-self-assign -- prototype methods protection */
-		  store.get = store.get;
-		  store.has = store.has;
-		  store.set = store.set;
-		  /* eslint-enable no-self-assign -- prototype methods protection */
-		  set = function (it, metadata) {
-		    if (store.has(it)) throw new TypeError(OBJECT_ALREADY_INITIALIZED);
-		    metadata.facade = it;
-		    store.set(it, metadata);
-		    return metadata;
-		  };
-		  get = function (it) {
-		    return store.get(it) || {};
-		  };
-		  has = function (it) {
-		    return store.has(it);
-		  };
-		} else {
-		  var STATE = sharedKey('state');
-		  hiddenKeys[STATE] = true;
-		  set = function (it, metadata) {
-		    if (hasOwn(it, STATE)) throw new TypeError(OBJECT_ALREADY_INITIALIZED);
-		    metadata.facade = it;
-		    createNonEnumerableProperty(it, STATE, metadata);
-		    return metadata;
-		  };
-		  get = function (it) {
-		    return hasOwn(it, STATE) ? it[STATE] : {};
-		  };
-		  has = function (it) {
-		    return hasOwn(it, STATE);
-		  };
-		}
-
-		internalState = {
-		  set: set,
-		  get: get,
-		  has: has,
-		  enforce: enforce,
-		  getterFor: getterFor
-		};
-		return internalState;
-	}
-
-	var hasRequiredEs_symbol_constructor;
-
-	function requireEs_symbol_constructor () {
-		if (hasRequiredEs_symbol_constructor) return es_symbol_constructor;
-		hasRequiredEs_symbol_constructor = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var globalThis = /*@__PURE__*/ requireGlobalThis();
-		var call = /*@__PURE__*/ requireFunctionCall();
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var IS_PURE = /*@__PURE__*/ requireIsPure();
-		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-		var NATIVE_SYMBOL = /*@__PURE__*/ requireSymbolConstructorDetection();
-		var fails = /*@__PURE__*/ requireFails();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-		var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
-		var anObject = /*@__PURE__*/ requireAnObject();
-		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
-		var toPropertyKey = /*@__PURE__*/ requireToPropertyKey();
-		var $toString = /*@__PURE__*/ requireToString();
-		var createPropertyDescriptor = /*@__PURE__*/ requireCreatePropertyDescriptor();
-		var nativeObjectCreate = /*@__PURE__*/ requireObjectCreate();
-		var objectKeys = /*@__PURE__*/ requireObjectKeys();
-		var getOwnPropertyNamesModule = /*@__PURE__*/ requireObjectGetOwnPropertyNames();
-		var getOwnPropertyNamesExternal = /*@__PURE__*/ requireObjectGetOwnPropertyNamesExternal();
-		var getOwnPropertySymbolsModule = /*@__PURE__*/ requireObjectGetOwnPropertySymbols();
-		var getOwnPropertyDescriptorModule = /*@__PURE__*/ requireObjectGetOwnPropertyDescriptor();
-		var definePropertyModule = /*@__PURE__*/ requireObjectDefineProperty();
-		var definePropertiesModule = /*@__PURE__*/ requireObjectDefineProperties();
-		var propertyIsEnumerableModule = /*@__PURE__*/ requireObjectPropertyIsEnumerable();
-		var defineBuiltIn = /*@__PURE__*/ requireDefineBuiltIn();
-		var defineBuiltInAccessor = /*@__PURE__*/ requireDefineBuiltInAccessor();
-		var shared = /*@__PURE__*/ requireShared();
-		var sharedKey = /*@__PURE__*/ requireSharedKey();
-		var hiddenKeys = /*@__PURE__*/ requireHiddenKeys();
-		var uid = /*@__PURE__*/ requireUid();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-		var wrappedWellKnownSymbolModule = /*@__PURE__*/ requireWellKnownSymbolWrapped();
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-		var defineSymbolToPrimitive = /*@__PURE__*/ requireSymbolDefineToPrimitive();
-		var setToStringTag = /*@__PURE__*/ requireSetToStringTag();
-		var InternalStateModule = /*@__PURE__*/ requireInternalState();
-		var $forEach = /*@__PURE__*/ requireArrayIteration().forEach;
-
-		var HIDDEN = sharedKey('hidden');
-		var SYMBOL = 'Symbol';
-		var PROTOTYPE = 'prototype';
-
-		var setInternalState = InternalStateModule.set;
-		var getInternalState = InternalStateModule.getterFor(SYMBOL);
-
-		var ObjectPrototype = Object[PROTOTYPE];
-		var $Symbol = globalThis.Symbol;
-		var SymbolPrototype = $Symbol && $Symbol[PROTOTYPE];
-		var RangeError = globalThis.RangeError;
-		var TypeError = globalThis.TypeError;
-		var QObject = globalThis.QObject;
-		var nativeGetOwnPropertyDescriptor = getOwnPropertyDescriptorModule.f;
-		var nativeDefineProperty = definePropertyModule.f;
-		var nativeGetOwnPropertyNames = getOwnPropertyNamesExternal.f;
-		var nativePropertyIsEnumerable = propertyIsEnumerableModule.f;
-		var push = uncurryThis([].push);
-
-		var AllSymbols = shared('symbols');
-		var ObjectPrototypeSymbols = shared('op-symbols');
-		var WellKnownSymbolsStore = shared('wks');
-
-		// Don't use setters in Qt Script, https://github.com/zloirock/core-js/issues/173
-		var USE_SETTER = !QObject || !QObject[PROTOTYPE] || !QObject[PROTOTYPE].findChild;
-
-		// fallback for old Android, https://code.google.com/p/v8/issues/detail?id=687
-		var fallbackDefineProperty = function (O, P, Attributes) {
-		  var ObjectPrototypeDescriptor = nativeGetOwnPropertyDescriptor(ObjectPrototype, P);
-		  if (ObjectPrototypeDescriptor) delete ObjectPrototype[P];
-		  nativeDefineProperty(O, P, Attributes);
-		  if (ObjectPrototypeDescriptor && O !== ObjectPrototype) {
-		    nativeDefineProperty(ObjectPrototype, P, ObjectPrototypeDescriptor);
-		  } return O;
-		};
-
-		var setSymbolDescriptor = DESCRIPTORS && fails(function () {
-		  return nativeObjectCreate(nativeDefineProperty({}, 'a', {
-		    get: function () { return nativeDefineProperty(this, 'a', { value: 7 }).a; }
-		  })).a !== 7;
-		}) ? fallbackDefineProperty : nativeDefineProperty;
-
-		var wrap = function (tag, description) {
-		  var symbol = AllSymbols[tag] = nativeObjectCreate(SymbolPrototype);
-		  setInternalState(symbol, {
-		    type: SYMBOL,
-		    tag: tag,
-		    description: description
-		  });
-		  if (!DESCRIPTORS) symbol.description = description;
-		  return symbol;
-		};
-
-		var $defineProperty = function defineProperty(O, P, Attributes) {
-		  if (O === ObjectPrototype) $defineProperty(ObjectPrototypeSymbols, P, Attributes);
-		  anObject(O);
-		  var key = toPropertyKey(P);
-		  anObject(Attributes);
-		  if (hasOwn(AllSymbols, key)) {
-		    // first definition - default non-enumerable; redefinition - preserve existing state
-		    if (!('enumerable' in Attributes) ? !hasOwn(O, key) || (hasOwn(O, HIDDEN) && O[HIDDEN][key]) : !Attributes.enumerable) {
-		      if (!hasOwn(O, HIDDEN)) nativeDefineProperty(O, HIDDEN, createPropertyDescriptor(1, nativeObjectCreate(null)));
-		      O[HIDDEN][key] = true;
-		    } else {
-		      if (hasOwn(O, HIDDEN) && O[HIDDEN][key]) O[HIDDEN][key] = false;
-		      Attributes = nativeObjectCreate(Attributes, { enumerable: createPropertyDescriptor(0, false) });
-		    } return setSymbolDescriptor(O, key, Attributes);
-		  } return nativeDefineProperty(O, key, Attributes);
-		};
-
-		var $defineProperties = function defineProperties(O, Properties) {
-		  anObject(O);
-		  var properties = toIndexedObject(Properties);
-		  var keys = objectKeys(properties).concat($getOwnPropertySymbols(properties));
-		  $forEach(keys, function (key) {
-		    if (!DESCRIPTORS || call($propertyIsEnumerable, properties, key)) $defineProperty(O, key, properties[key]);
-		  });
-		  return O;
-		};
-
-		var $create = function create(O, Properties) {
-		  return Properties === undefined ? nativeObjectCreate(O) : $defineProperties(nativeObjectCreate(O), Properties);
-		};
-
-		var $propertyIsEnumerable = function propertyIsEnumerable(V) {
-		  var P = toPropertyKey(V);
-		  var enumerable = call(nativePropertyIsEnumerable, this, P);
-		  if (this === ObjectPrototype && hasOwn(AllSymbols, P) && !hasOwn(ObjectPrototypeSymbols, P)) return false;
-		  return enumerable || !hasOwn(this, P) || !hasOwn(AllSymbols, P) || hasOwn(this, HIDDEN) && this[HIDDEN][P]
-		    ? enumerable : true;
-		};
-
-		var $getOwnPropertyDescriptor = function getOwnPropertyDescriptor(O, P) {
-		  var it = toIndexedObject(O);
-		  var key = toPropertyKey(P);
-		  if (it === ObjectPrototype && hasOwn(AllSymbols, key) && !hasOwn(ObjectPrototypeSymbols, key)) return;
-		  var descriptor = nativeGetOwnPropertyDescriptor(it, key);
-		  if (descriptor && hasOwn(AllSymbols, key) && !(hasOwn(it, HIDDEN) && it[HIDDEN][key])) {
-		    descriptor.enumerable = true;
-		  }
-		  return descriptor;
-		};
-
-		var $getOwnPropertyNames = function getOwnPropertyNames(O) {
-		  var names = nativeGetOwnPropertyNames(toIndexedObject(O));
-		  var result = [];
-		  $forEach(names, function (key) {
-		    if (!hasOwn(AllSymbols, key) && !hasOwn(hiddenKeys, key)) push(result, key);
-		  });
-		  return result;
-		};
-
-		var $getOwnPropertySymbols = function (O) {
-		  var IS_OBJECT_PROTOTYPE = O === ObjectPrototype;
-		  var names = nativeGetOwnPropertyNames(IS_OBJECT_PROTOTYPE ? ObjectPrototypeSymbols : toIndexedObject(O));
-		  var result = [];
-		  $forEach(names, function (key) {
-		    if (hasOwn(AllSymbols, key) && (!IS_OBJECT_PROTOTYPE || hasOwn(ObjectPrototype, key))) {
-		      push(result, AllSymbols[key]);
-		    }
-		  });
-		  return result;
-		};
-
-		// `Symbol` constructor
-		// https://tc39.es/ecma262/#sec-symbol-constructor
-		if (!NATIVE_SYMBOL) {
-		  $Symbol = function Symbol() {
-		    if (isPrototypeOf(SymbolPrototype, this)) throw new TypeError('Symbol is not a constructor');
-		    var description = !arguments.length || arguments[0] === undefined ? undefined : $toString(arguments[0]);
-		    var tag = uid(description);
-		    var setter = function (value) {
-		      var $this = this === undefined ? globalThis : this;
-		      if ($this === ObjectPrototype) call(setter, ObjectPrototypeSymbols, value);
-		      if (hasOwn($this, HIDDEN) && hasOwn($this[HIDDEN], tag)) $this[HIDDEN][tag] = false;
-		      var descriptor = createPropertyDescriptor(1, value);
-		      try {
-		        setSymbolDescriptor($this, tag, descriptor);
-		      } catch (error) {
-		        if (!(error instanceof RangeError)) throw error;
-		        fallbackDefineProperty($this, tag, descriptor);
-		      }
-		    };
-		    if (DESCRIPTORS && USE_SETTER) setSymbolDescriptor(ObjectPrototype, tag, { configurable: true, set: setter });
-		    return wrap(tag, description);
-		  };
-
-		  SymbolPrototype = $Symbol[PROTOTYPE];
-
-		  defineBuiltIn(SymbolPrototype, 'toString', function toString() {
-		    return getInternalState(this).tag;
-		  });
-
-		  defineBuiltIn($Symbol, 'withoutSetter', function (description) {
-		    return wrap(uid(description), description);
-		  });
-
-		  propertyIsEnumerableModule.f = $propertyIsEnumerable;
-		  definePropertyModule.f = $defineProperty;
-		  definePropertiesModule.f = $defineProperties;
-		  getOwnPropertyDescriptorModule.f = $getOwnPropertyDescriptor;
-		  getOwnPropertyNamesModule.f = getOwnPropertyNamesExternal.f = $getOwnPropertyNames;
-		  getOwnPropertySymbolsModule.f = $getOwnPropertySymbols;
-
-		  wrappedWellKnownSymbolModule.f = function (name) {
-		    return wrap(wellKnownSymbol(name), name);
-		  };
-
-		  if (DESCRIPTORS) {
-		    // https://tc39.es/ecma262/#sec-symbol.prototype.description
-		    defineBuiltInAccessor(SymbolPrototype, 'description', {
-		      configurable: true,
-		      get: function description() {
-		        return getInternalState(this).description;
-		      }
-		    });
-		    if (!IS_PURE) {
-		      defineBuiltIn(ObjectPrototype, 'propertyIsEnumerable', $propertyIsEnumerable, { unsafe: true });
-		    }
-		  }
-		}
-
-		$({ global: true, constructor: true, wrap: true, forced: !NATIVE_SYMBOL, sham: !NATIVE_SYMBOL }, {
-		  Symbol: $Symbol
-		});
-
-		$forEach(objectKeys(WellKnownSymbolsStore), function (name) {
-		  defineWellKnownSymbol(name);
-		});
-
-		$({ target: SYMBOL, stat: true, forced: !NATIVE_SYMBOL }, {
-		  useSetter: function () { USE_SETTER = true; },
-		  useSimple: function () { USE_SETTER = false; }
-		});
-
-		$({ target: 'Object', stat: true, forced: !NATIVE_SYMBOL, sham: !DESCRIPTORS }, {
-		  // `Object.create` method
-		  // https://tc39.es/ecma262/#sec-object.create
-		  create: $create,
-		  // `Object.defineProperty` method
-		  // https://tc39.es/ecma262/#sec-object.defineproperty
-		  defineProperty: $defineProperty,
-		  // `Object.defineProperties` method
-		  // https://tc39.es/ecma262/#sec-object.defineproperties
-		  defineProperties: $defineProperties,
-		  // `Object.getOwnPropertyDescriptor` method
-		  // https://tc39.es/ecma262/#sec-object.getownpropertydescriptors
-		  getOwnPropertyDescriptor: $getOwnPropertyDescriptor
-		});
-
-		$({ target: 'Object', stat: true, forced: !NATIVE_SYMBOL }, {
-		  // `Object.getOwnPropertyNames` method
-		  // https://tc39.es/ecma262/#sec-object.getownpropertynames
-		  getOwnPropertyNames: $getOwnPropertyNames
-		});
-
-		// `Symbol.prototype[@@toPrimitive]` method
-		// https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
-		defineSymbolToPrimitive();
-
-		// `Symbol.prototype[@@toStringTag]` property
-		// https://tc39.es/ecma262/#sec-symbol.prototype-@@tostringtag
-		setToStringTag($Symbol, SYMBOL);
-
-		hiddenKeys[HIDDEN] = true;
-		return es_symbol_constructor;
-	}
-
-	var es_symbol_for = {};
-
-	var symbolRegistryDetection;
-	var hasRequiredSymbolRegistryDetection;
-
-	function requireSymbolRegistryDetection () {
-		if (hasRequiredSymbolRegistryDetection) return symbolRegistryDetection;
-		hasRequiredSymbolRegistryDetection = 1;
-		var NATIVE_SYMBOL = /*@__PURE__*/ requireSymbolConstructorDetection();
-
-		/* eslint-disable es/no-symbol -- safe */
-		symbolRegistryDetection = NATIVE_SYMBOL && !!Symbol['for'] && !!Symbol.keyFor;
-		return symbolRegistryDetection;
-	}
-
-	var hasRequiredEs_symbol_for;
-
-	function requireEs_symbol_for () {
-		if (hasRequiredEs_symbol_for) return es_symbol_for;
-		hasRequiredEs_symbol_for = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-		var toString = /*@__PURE__*/ requireToString();
-		var shared = /*@__PURE__*/ requireShared();
-		var NATIVE_SYMBOL_REGISTRY = /*@__PURE__*/ requireSymbolRegistryDetection();
-
-		var StringToSymbolRegistry = shared('string-to-symbol-registry');
-		var SymbolToStringRegistry = shared('symbol-to-string-registry');
-
-		// `Symbol.for` method
-		// https://tc39.es/ecma262/#sec-symbol.for
-		$({ target: 'Symbol', stat: true, forced: !NATIVE_SYMBOL_REGISTRY }, {
-		  'for': function (key) {
-		    var string = toString(key);
-		    if (hasOwn(StringToSymbolRegistry, string)) return StringToSymbolRegistry[string];
-		    var symbol = getBuiltIn('Symbol')(string);
-		    StringToSymbolRegistry[string] = symbol;
-		    SymbolToStringRegistry[symbol] = string;
-		    return symbol;
-		  }
-		});
-		return es_symbol_for;
-	}
-
-	var es_symbol_keyFor = {};
-
-	var hasRequiredEs_symbol_keyFor;
-
-	function requireEs_symbol_keyFor () {
-		if (hasRequiredEs_symbol_keyFor) return es_symbol_keyFor;
-		hasRequiredEs_symbol_keyFor = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-		var isSymbol = /*@__PURE__*/ requireIsSymbol();
-		var tryToString = /*@__PURE__*/ requireTryToString();
-		var shared = /*@__PURE__*/ requireShared();
-		var NATIVE_SYMBOL_REGISTRY = /*@__PURE__*/ requireSymbolRegistryDetection();
-
-		var SymbolToStringRegistry = shared('symbol-to-string-registry');
-
-		// `Symbol.keyFor` method
-		// https://tc39.es/ecma262/#sec-symbol.keyfor
-		$({ target: 'Symbol', stat: true, forced: !NATIVE_SYMBOL_REGISTRY }, {
-		  keyFor: function keyFor(sym) {
-		    if (!isSymbol(sym)) throw new TypeError(tryToString(sym) + ' is not a symbol');
-		    if (hasOwn(SymbolToStringRegistry, sym)) return SymbolToStringRegistry[sym];
-		  }
-		});
-		return es_symbol_keyFor;
-	}
-
-	var es_json_stringify = {};
-
-	var isRawJson;
-	var hasRequiredIsRawJson;
-
-	function requireIsRawJson () {
-		if (hasRequiredIsRawJson) return isRawJson;
-		hasRequiredIsRawJson = 1;
-		var isObject = /*@__PURE__*/ requireIsObject();
-		var getInternalState = /*@__PURE__*/ requireInternalState().get;
-
-		isRawJson = function isRawJSON(O) {
-		  if (!isObject(O)) return false;
-		  var state = getInternalState(O);
-		  return !!state && state.type === 'RawJSON';
-		};
-		return isRawJson;
-	}
-
-	var thisNumberValue;
-	var hasRequiredThisNumberValue;
-
-	function requireThisNumberValue () {
-		if (hasRequiredThisNumberValue) return thisNumberValue;
-		hasRequiredThisNumberValue = 1;
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-
-		// `thisNumberValue` abstract operation
-		// https://tc39.es/ecma262/#sec-thisnumbervalue
-		thisNumberValue = uncurryThis(1.1.valueOf);
-		return thisNumberValue;
-	}
-
-	var parseJsonString;
-	var hasRequiredParseJsonString;
-
-	function requireParseJsonString () {
-		if (hasRequiredParseJsonString) return parseJsonString;
-		hasRequiredParseJsonString = 1;
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-
-		var $SyntaxError = SyntaxError;
-		var $parseInt = parseInt;
-		var fromCharCode = String.fromCharCode;
-		var at = uncurryThis(''.charAt);
-		var slice = uncurryThis(''.slice);
-		var exec = uncurryThis(/./.exec);
-
-		var codePoints = {
-		  '\\"': '"',
-		  '\\\\': '\\',
-		  '\\/': '/',
-		  '\\b': '\b',
-		  '\\f': '\f',
-		  '\\n': '\n',
-		  '\\r': '\r',
-		  '\\t': '\t'
-		};
-
-		var IS_4_HEX_DIGITS = /^[\da-f]{4}$/i;
-		// eslint-disable-next-line regexp/no-control-character -- safe
-		var IS_C0_CONTROL_CODE = /^[\u0000-\u001F]$/;
-
-		parseJsonString = function (source, i) {
-		  var unterminated = true;
-		  var value = '';
-		  while (i < source.length) {
-		    var chr = at(source, i);
-		    if (chr === '\\') {
-		      var twoChars = slice(source, i, i + 2);
-		      if (hasOwn(codePoints, twoChars)) {
-		        value += codePoints[twoChars];
-		        i += 2;
-		      } else if (twoChars === '\\u') {
-		        i += 2;
-		        var fourHexDigits = slice(source, i, i + 4);
-		        if (!exec(IS_4_HEX_DIGITS, fourHexDigits)) throw new $SyntaxError('Bad Unicode escape at: ' + i);
-		        value += fromCharCode($parseInt(fourHexDigits, 16));
-		        i += 4;
-		      } else throw new $SyntaxError('Unknown escape sequence: "' + twoChars + '"');
-		    } else if (chr === '"') {
-		      unterminated = false;
-		      i++;
-		      break;
-		    } else {
-		      if (exec(IS_C0_CONTROL_CODE, chr)) throw new $SyntaxError('Bad control character in string literal at: ' + i);
-		      value += chr;
-		      i++;
-		    }
-		  }
-		  if (unterminated) throw new $SyntaxError('Unterminated string at: ' + i);
-		  return { value: value, end: i };
-		};
-		return parseJsonString;
-	}
-
-	var nativeRawJson;
-	var hasRequiredNativeRawJson;
-
-	function requireNativeRawJson () {
-		if (hasRequiredNativeRawJson) return nativeRawJson;
-		hasRequiredNativeRawJson = 1;
-		/* eslint-disable es/no-json -- safe */
-		var fails = /*@__PURE__*/ requireFails();
-
-		nativeRawJson = !fails(function () {
-		  var unsafeInt = '9007199254740993';
-		  // eslint-disable-next-line es/no-json-rawjson -- feature detection
-		  var raw = JSON.rawJSON(unsafeInt);
-		  // eslint-disable-next-line es/no-json-israwjson -- feature detection
-		  return !JSON.isRawJSON(raw) || JSON.stringify(raw) !== unsafeInt;
-		});
-		return nativeRawJson;
-	}
-
-	var hasRequiredEs_json_stringify;
-
-	function requireEs_json_stringify () {
-		if (hasRequiredEs_json_stringify) return es_json_stringify;
-		hasRequiredEs_json_stringify = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-		var call = /*@__PURE__*/ requireFunctionCall();
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var fails = /*@__PURE__*/ requireFails();
-		var isArray = /*@__PURE__*/ requireIsArray$6();
-		var isCallable = /*@__PURE__*/ requireIsCallable();
-		var isObject = /*@__PURE__*/ requireIsObject();
-		var create = /*@__PURE__*/ requireObjectCreate();
-		var isRawJSON = /*@__PURE__*/ requireIsRawJson();
-		var isSymbol = /*@__PURE__*/ requireIsSymbol();
-		var classof = /*@__PURE__*/ requireClassofRaw();
-		var thisNumberValue = /*@__PURE__*/ requireThisNumberValue();
-		var includes = /*@__PURE__*/ requireArrayIncludes().includes;
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-		var toString = /*@__PURE__*/ requireToString();
-		var parseJSONString = /*@__PURE__*/ requireParseJsonString();
-		var uid = /*@__PURE__*/ requireUid();
-		var NATIVE_SYMBOL = /*@__PURE__*/ requireSymbolConstructorDetection();
-		var NATIVE_RAW_JSON = /*@__PURE__*/ requireNativeRawJson();
-
-		var $String = String;
-		var $TypeError = TypeError;
-		var $stringify = getBuiltIn('JSON', 'stringify');
-		var $BigInt = getBuiltIn('BigInt');
-		var stringValueOf = uncurryThis(''.valueOf);
-		var booleanValueOf = uncurryThis(true.valueOf);
-		var bigIntValueOf = $BigInt && uncurryThis($BigInt.prototype.valueOf);
-		var exec = uncurryThis(/./.exec);
-		var charAt = uncurryThis(''.charAt);
-		var charCodeAt = uncurryThis(''.charCodeAt);
-		var replace = uncurryThis(''.replace);
-		var slice = uncurryThis(''.slice);
-		var push = uncurryThis([].push);
-		var pop = uncurryThis([].pop);
-		var numberToString = uncurryThis(1.1.toString);
-
-		var surrogates = /[\uD800-\uDFFF]/g;
-		var leadingSurrogates = /^[\uD800-\uDBFF]$/;
-		var trailingSurrogates = /^[\uDC00-\uDFFF]$/;
-		var digits = /^\d+$/;
-
-		// a placeholder of a raw JSON value
-		var RAW_MARK = uid();
-		// a prefix of keys of a reordered object, see `createOrderedObject`
-		var KEY_MARK = uid();
-		// the last key of a reordered object, marks the end of its serialization
-		var END_MARK = uid();
-		var RAW_MARK_LENGTH = RAW_MARK.length;
-		var KEY_MARK_LENGTH = KEY_MARK.length;
-
-		var WRONG_SYMBOLS_CONVERSION = !NATIVE_SYMBOL || fails(function () {
-		  var symbol = getBuiltIn('Symbol')('stringify detection');
-		  // MS Edge converts symbol values to JSON as {}
-		  return $stringify([symbol]) !== '[null]'
-		    // WebKit converts symbol values to JSON as null
-		    || $stringify({ a: symbol }) !== '{}'
-		    // V8 throws on boxed symbols
-		    || $stringify(Object(symbol)) !== '{}';
-		});
-
-		// https://github.com/tc39/proposal-well-formed-stringify
-		var ILL_FORMED_UNICODE = fails(function () {
-		  return $stringify('\uDF06\uD834') !== '"\\udf06\\ud834"'
-		    || $stringify('\uDEAD') !== '"\\udead"';
-		});
-
-		var isRawJSONValue = NATIVE_RAW_JSON ? getBuiltIn('JSON', 'isRawJSON') : isRawJSON;
-
-		var stringifyWithProperSymbolsConversion = WRONG_SYMBOLS_CONVERSION ? function (it, replacer, space) {
-		  return $stringify(it, function (key, value) {
-		    var replaced = call(replacer, this, key, value);
-		    if (!isSymbol(replaced)) return replaced;
-		  }, space);
-		} : $stringify;
-
-		var fixIllFormedJSON = function (match, offset, string) {
-		  var prev = charAt(string, offset - 1);
-		  var next = charAt(string, offset + 1);
-		  if (
-		    (exec(leadingSurrogates, match) && !exec(trailingSurrogates, next)) ||
-		    (exec(trailingSurrogates, match) && !exec(leadingSurrogates, prev))
-		  ) {
-		    return '\\u' + numberToString(charCodeAt(match, 0), 16);
-		  } return match;
-		};
-
-		// `PropertyList` of `JSON.stringify`
-		// https://tc39.es/ecma262/#sec-json.stringify
-		var getPropertyList = function (replacer) {
-		  if (!isArray(replacer)) return;
-		  var rawLength = replacer.length;
-		  var propertyList = [];
-		  // a null prototype object is used as a set of already added keys to keep the deduplication linear
-		  var addedKeys = create(null);
-		  for (var i = 0; i < rawLength; i++) {
-		    var element = replacer[i];
-		    var key;
-		    if (typeof element == 'string') key = element;
-		    else if (typeof element == 'number' || classof(element) === 'Number' || classof(element) === 'String') key = toString(element);
-		    else continue;
-		    if (!hasOwn(addedKeys, key)) {
-		      addedKeys[key] = true;
-		      push(propertyList, key);
-		    }
-		  }
-		  return propertyList;
-		};
-
-		// values with such an internal slot are unwrapped by `SerializeJSONProperty` instead of being serialized as objects
-		var hasInternalSlot = function (valueOf, it) {
-		  try {
-		    valueOf(it);
-		    return true;
-		  } catch (error) {
-		    return false;
-		  }
-		};
-
-		// the slot check is expensive, so it's performed only for the kind reported by the value itself -
-		// a value lying about its kind via `Symbol.toStringTag` is serialized as an ordinary object
-		var isBoxedPrimitive = function (it) {
-		  var kind = classof(it);
-		  return (kind === 'Number' && hasInternalSlot(thisNumberValue, it))
-		    || (kind === 'String' && hasInternalSlot(stringValueOf, it))
-		    || (kind === 'Boolean' && hasInternalSlot(booleanValueOf, it))
-		    || (!!bigIntValueOf && kind === 'BigInt' && hasInternalSlot(bigIntValueOf, it));
-		};
-
-		// only objects serialized by `SerializeJSONObject` are affected by the property list
-		var isSerializedAsObject = function (it) {
-		  if (!isObject(it) || isCallable(it) || isArray(it)) return false;
-		  try {
-		    return !isBoxedPrimitive(it);
-		  // `classof` reads `Symbol.toStringTag`, so a proxy could throw - it has no internal slots anyway
-		  } catch (error) {
-		    return true;
-		  }
-		};
-
-		// the engine unwraps it in the same order as it would read the original property,
-		// so the property is read lazily and `toJSON` is called once and with the original key
-		var createElementHolder = function (holder, key) {
-		  return {
-		    toJSON: function () {
-		      var element = holder[key];
-		      if (isObject(element) || typeof element == 'bigint') {
-		        var elementToJSON = element.toJSON;
-		        if (isCallable(elementToJSON)) element = call(elementToJSON, element, key);
-		      } return element;
-		    }
-		  };
-		};
-
-		// own keys of objects are sorted - integer-like keys are moved to the beginning,
-		// so such keys should be marked and restored in the serialized string
-		var getKeyPrefix = function (propertyList) {
-		  for (var i = 0, length = propertyList.length; i < length; i++) {
-		    if (exec(digits, propertyList[i])) return KEY_MARK;
-		  } return '';
-		};
-
-		// `SerializeJSONObject` iterates the property list, so the value is replaced with an object with keys in this order
-		var createOrderedObject = function (value, propertyList, keyPrefix) {
-		  // keys are not marked if the property list has no integer-like keys, so `Object.prototype`
-		  // with a setter, a non-writable property or `__proto__` should not intercept the assignment
-		  var ordered = create(null);
-		  for (var i = 0, length = propertyList.length; i < length; i++) {
-		    var key = propertyList[i];
-		    ordered[keyPrefix + key] = createElementHolder(value, key);
-		  }
-		  ordered[END_MARK] = null;
-		  return ordered;
-		};
-
-		// `JSON.stringify` method
-		// https://tc39.es/ecma262/#sec-json.stringify
-		// https://github.com/tc39/proposal-json-parse-with-source
-		if ($stringify) $({ target: 'JSON', stat: true, arity: 3, forced: WRONG_SYMBOLS_CONVERSION || ILL_FORMED_UNICODE || !NATIVE_RAW_JSON }, {
-		  stringify: function stringify(text, replacer, space) {
-		    var replacerFunction = isCallable(replacer) ? replacer : undefined;
-		    var propertyList = replacerFunction ? undefined : getPropertyList(replacer);
-		    var keyPrefix = propertyList && getKeyPrefix(propertyList);
-		    var rawStrings = [];
-		    var openObjects = [];
-		    var parentOrdered = [];
-		    var currentOrdered;
-		    var marked = false;
-		    var root = true;
-
-		    var json = stringifyWithProperSymbolsConversion(text, function (key, value) {
-		      // some old implementations (like WebKit) could pass numbers as keys
-		      key = $String(key);
-
-		      if (propertyList) {
-		        if (key === END_MARK) {
-		          pop(openObjects);
-		          currentOrdered = pop(parentOrdered);
-		          return;
-		        }
-		        if (root) root = false;
-		        // the innermost reordered object already contains only keys of the property list and arrays are not
-		        // affected by it, the rest of objects (like objects with a fake `Symbol.toStringTag`) are filtered here
-		        else if (this !== currentOrdered && !isArray(this) && !includes(propertyList, key)) return;
-		      } else if (replacerFunction) value = call(replacerFunction, this, key, value);
-
-		      if (isRawJSONValue(value)) {
-		        if (NATIVE_RAW_JSON) return value;
-		        marked = true;
-		        return RAW_MARK + (push(rawStrings, value.rawJSON) - 1);
-		      }
-
-		      if (propertyList && isSerializedAsObject(value)) {
-		        // reordered objects are new each time, so cycles should be detected before the engine does it
-		        if (includes(openObjects, value)) throw new $TypeError('Converting circular structure to JSON');
-		        var ordered = createOrderedObject(value, propertyList, keyPrefix);
-		        push(openObjects, value);
-		        push(parentOrdered, currentOrdered);
-		        currentOrdered = ordered;
-		        if (keyPrefix) marked = true;
-		        return ordered;
-		      }
-
-		      return value;
-		    }, space);
-
-		    if (typeof json != 'string') return json;
-
-		    if (ILL_FORMED_UNICODE) json = replace(json, surrogates, fixIllFormedJSON);
-
-		    if (!marked) return json;
-
-		    var result = '';
-		    var length = json.length;
-
-		    for (var i = 0; i < length; i++) {
-		      var chr = charAt(json, i);
-		      if (chr === '"') {
-		        var end = parseJSONString(json, ++i).end - 1;
-		        var string = slice(json, i, end);
-		        if (slice(string, 0, RAW_MARK_LENGTH) === RAW_MARK) result += rawStrings[slice(string, RAW_MARK_LENGTH)];
-		        else if (slice(string, 0, KEY_MARK_LENGTH) === KEY_MARK) result += '"' + slice(string, KEY_MARK_LENGTH) + '"';
-		        else result += '"' + string + '"';
-		        i = end;
-		      } else result += chr;
-		    }
-
-		    return result;
-		  }
-		});
-		return es_json_stringify;
-	}
-
-	var es_object_getOwnPropertySymbols = {};
-
-	var hasRequiredEs_object_getOwnPropertySymbols;
-
-	function requireEs_object_getOwnPropertySymbols () {
-		if (hasRequiredEs_object_getOwnPropertySymbols) return es_object_getOwnPropertySymbols;
-		hasRequiredEs_object_getOwnPropertySymbols = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var NATIVE_SYMBOL = /*@__PURE__*/ requireSymbolConstructorDetection();
-		var fails = /*@__PURE__*/ requireFails();
-		var getOwnPropertySymbolsModule = /*@__PURE__*/ requireObjectGetOwnPropertySymbols();
-		var toObject = /*@__PURE__*/ requireToObject();
-
-		// V8 ~ Chrome 38 and 39 `Object.getOwnPropertySymbols` fails on primitives
-		// https://bugs.chromium.org/p/v8/issues/detail?id=3443
-		var FORCED = !NATIVE_SYMBOL || fails(function () { getOwnPropertySymbolsModule.f(1); });
-
-		// `Object.getOwnPropertySymbols` method
-		// https://tc39.es/ecma262/#sec-object.getownpropertysymbols
-		$({ target: 'Object', stat: true, forced: FORCED }, {
-		  getOwnPropertySymbols: function getOwnPropertySymbols(it) {
-		    var $getOwnPropertySymbols = getOwnPropertySymbolsModule.f;
-		    return $getOwnPropertySymbols ? $getOwnPropertySymbols(toObject(it)) : [];
-		  }
-		});
-		return es_object_getOwnPropertySymbols;
-	}
-
-	var hasRequiredEs_symbol;
-
-	function requireEs_symbol () {
-		if (hasRequiredEs_symbol) return es_symbol;
-		hasRequiredEs_symbol = 1;
-		// TODO: Remove this module from `core-js@4` since it's split to modules listed below
-		requireEs_symbol_constructor();
-		requireEs_symbol_for();
-		requireEs_symbol_keyFor();
-		requireEs_json_stringify();
-		requireEs_object_getOwnPropertySymbols();
-		return es_symbol;
-	}
-
-	var es_symbol_asyncDispose = {};
-
-	var hasRequiredEs_symbol_asyncDispose;
-
-	function requireEs_symbol_asyncDispose () {
-		if (hasRequiredEs_symbol_asyncDispose) return es_symbol_asyncDispose;
-		hasRequiredEs_symbol_asyncDispose = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.asyncDispose` well-known symbol
-		// https://github.com/tc39/proposal-async-explicit-resource-management
-		defineWellKnownSymbol('asyncDispose');
-		return es_symbol_asyncDispose;
-	}
-
-	var es_symbol_asyncIterator = {};
-
-	var hasRequiredEs_symbol_asyncIterator;
-
-	function requireEs_symbol_asyncIterator () {
-		if (hasRequiredEs_symbol_asyncIterator) return es_symbol_asyncIterator;
-		hasRequiredEs_symbol_asyncIterator = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.asyncIterator` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.asynciterator
-		defineWellKnownSymbol('asyncIterator');
-		return es_symbol_asyncIterator;
-	}
-
-	var es_symbol_dispose = {};
-
-	var hasRequiredEs_symbol_dispose;
-
-	function requireEs_symbol_dispose () {
-		if (hasRequiredEs_symbol_dispose) return es_symbol_dispose;
-		hasRequiredEs_symbol_dispose = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.dispose` well-known symbol
-		// https://github.com/tc39/proposal-explicit-resource-management
-		defineWellKnownSymbol('dispose');
-		return es_symbol_dispose;
-	}
-
-	var es_symbol_hasInstance = {};
-
-	var hasRequiredEs_symbol_hasInstance;
-
-	function requireEs_symbol_hasInstance () {
-		if (hasRequiredEs_symbol_hasInstance) return es_symbol_hasInstance;
-		hasRequiredEs_symbol_hasInstance = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.hasInstance` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.hasinstance
-		defineWellKnownSymbol('hasInstance');
-		return es_symbol_hasInstance;
-	}
-
-	var es_symbol_isConcatSpreadable = {};
-
-	var hasRequiredEs_symbol_isConcatSpreadable;
-
-	function requireEs_symbol_isConcatSpreadable () {
-		if (hasRequiredEs_symbol_isConcatSpreadable) return es_symbol_isConcatSpreadable;
-		hasRequiredEs_symbol_isConcatSpreadable = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.isConcatSpreadable` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.isconcatspreadable
-		defineWellKnownSymbol('isConcatSpreadable');
-		return es_symbol_isConcatSpreadable;
-	}
-
-	var es_symbol_iterator = {};
-
-	var hasRequiredEs_symbol_iterator;
-
-	function requireEs_symbol_iterator () {
-		if (hasRequiredEs_symbol_iterator) return es_symbol_iterator;
-		hasRequiredEs_symbol_iterator = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.iterator` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.iterator
-		defineWellKnownSymbol('iterator');
-		return es_symbol_iterator;
-	}
-
-	var es_symbol_match = {};
-
-	var hasRequiredEs_symbol_match;
-
-	function requireEs_symbol_match () {
-		if (hasRequiredEs_symbol_match) return es_symbol_match;
-		hasRequiredEs_symbol_match = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.match` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.match
-		defineWellKnownSymbol('match');
-		return es_symbol_match;
-	}
-
-	var es_symbol_matchAll = {};
-
-	var hasRequiredEs_symbol_matchAll;
-
-	function requireEs_symbol_matchAll () {
-		if (hasRequiredEs_symbol_matchAll) return es_symbol_matchAll;
-		hasRequiredEs_symbol_matchAll = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.matchAll` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.matchall
-		defineWellKnownSymbol('matchAll');
-		return es_symbol_matchAll;
-	}
-
-	var es_symbol_replace = {};
-
-	var hasRequiredEs_symbol_replace;
-
-	function requireEs_symbol_replace () {
-		if (hasRequiredEs_symbol_replace) return es_symbol_replace;
-		hasRequiredEs_symbol_replace = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.replace` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.replace
-		defineWellKnownSymbol('replace');
-		return es_symbol_replace;
-	}
-
-	var es_symbol_search = {};
-
-	var hasRequiredEs_symbol_search;
-
-	function requireEs_symbol_search () {
-		if (hasRequiredEs_symbol_search) return es_symbol_search;
-		hasRequiredEs_symbol_search = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.search` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.search
-		defineWellKnownSymbol('search');
-		return es_symbol_search;
-	}
-
-	var es_symbol_species = {};
-
-	var hasRequiredEs_symbol_species;
-
-	function requireEs_symbol_species () {
-		if (hasRequiredEs_symbol_species) return es_symbol_species;
-		hasRequiredEs_symbol_species = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.species` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.species
-		defineWellKnownSymbol('species');
-		return es_symbol_species;
-	}
-
-	var es_symbol_split = {};
-
-	var hasRequiredEs_symbol_split;
-
-	function requireEs_symbol_split () {
-		if (hasRequiredEs_symbol_split) return es_symbol_split;
-		hasRequiredEs_symbol_split = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.split` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.split
-		defineWellKnownSymbol('split');
-		return es_symbol_split;
-	}
-
-	var es_symbol_toPrimitive = {};
-
-	var hasRequiredEs_symbol_toPrimitive;
-
-	function requireEs_symbol_toPrimitive () {
-		if (hasRequiredEs_symbol_toPrimitive) return es_symbol_toPrimitive;
-		hasRequiredEs_symbol_toPrimitive = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-		var defineSymbolToPrimitive = /*@__PURE__*/ requireSymbolDefineToPrimitive();
-
-		// `Symbol.toPrimitive` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.toprimitive
-		defineWellKnownSymbol('toPrimitive');
-
-		// `Symbol.prototype[@@toPrimitive]` method
-		// https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
-		defineSymbolToPrimitive();
-		return es_symbol_toPrimitive;
-	}
-
-	var es_symbol_toStringTag = {};
-
-	var hasRequiredEs_symbol_toStringTag;
-
-	function requireEs_symbol_toStringTag () {
-		if (hasRequiredEs_symbol_toStringTag) return es_symbol_toStringTag;
-		hasRequiredEs_symbol_toStringTag = 1;
-		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-		var setToStringTag = /*@__PURE__*/ requireSetToStringTag();
-
-		// `Symbol.toStringTag` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.tostringtag
-		defineWellKnownSymbol('toStringTag');
-
-		// `Symbol.prototype[@@toStringTag]` property
-		// https://tc39.es/ecma262/#sec-symbol.prototype-@@tostringtag
-		setToStringTag(getBuiltIn('Symbol'), 'Symbol');
-		return es_symbol_toStringTag;
-	}
-
-	var es_symbol_unscopables = {};
-
-	var hasRequiredEs_symbol_unscopables;
-
-	function requireEs_symbol_unscopables () {
-		if (hasRequiredEs_symbol_unscopables) return es_symbol_unscopables;
-		hasRequiredEs_symbol_unscopables = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.unscopables` well-known symbol
-		// https://tc39.es/ecma262/#sec-symbol.unscopables
-		defineWellKnownSymbol('unscopables');
-		return es_symbol_unscopables;
-	}
-
-	var es_json_toStringTag = {};
-
-	var hasRequiredEs_json_toStringTag;
-
-	function requireEs_json_toStringTag () {
-		if (hasRequiredEs_json_toStringTag) return es_json_toStringTag;
-		hasRequiredEs_json_toStringTag = 1;
-		var globalThis = /*@__PURE__*/ requireGlobalThis();
-		var setToStringTag = /*@__PURE__*/ requireSetToStringTag();
-
-		// JSON[@@toStringTag] property
-		// https://tc39.es/ecma262/#sec-json-@@tostringtag
-		setToStringTag(globalThis.JSON, 'JSON', true);
-		return es_json_toStringTag;
-	}
-
-	var symbol$4;
-	var hasRequiredSymbol$4;
-
-	function requireSymbol$4 () {
-		if (hasRequiredSymbol$4) return symbol$4;
-		hasRequiredSymbol$4 = 1;
-		requireEs_array_concat();
-		requireEs_symbol();
-		requireEs_symbol_asyncDispose();
-		requireEs_symbol_asyncIterator();
-		requireEs_symbol_dispose();
-		requireEs_symbol_hasInstance();
-		requireEs_symbol_isConcatSpreadable();
-		requireEs_symbol_iterator();
-		requireEs_symbol_match();
-		requireEs_symbol_matchAll();
-		requireEs_symbol_replace();
-		requireEs_symbol_search();
-		requireEs_symbol_species();
-		requireEs_symbol_split();
-		requireEs_symbol_toPrimitive();
-		requireEs_symbol_toStringTag();
-		requireEs_symbol_unscopables();
-		requireEs_json_toStringTag();
-		var path = /*@__PURE__*/ requirePath();
-
-		symbol$4 = path.Symbol;
-		return symbol$4;
-	}
-
-	var web_domCollections_iterator = {};
-
-	var iterators;
-	var hasRequiredIterators;
-
-	function requireIterators () {
-		if (hasRequiredIterators) return iterators;
-		hasRequiredIterators = 1;
-		iterators = Object.create ? Object.create(null) : {};
-		return iterators;
-	}
-
-	var functionName;
-	var hasRequiredFunctionName;
-
-	function requireFunctionName () {
-		if (hasRequiredFunctionName) return functionName;
-		hasRequiredFunctionName = 1;
-		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-
-		var FunctionPrototype = Function.prototype;
-		// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
-		var getDescriptor = DESCRIPTORS && Object.getOwnPropertyDescriptor;
-
-		var EXISTS = hasOwn(FunctionPrototype, 'name');
-		// additional protection from minified / mangled / dropped function names
-		var PROPER = EXISTS && function something() { /* empty */ }.name === 'something';
-		var CONFIGURABLE = EXISTS && (!DESCRIPTORS || (DESCRIPTORS && getDescriptor(FunctionPrototype, 'name').configurable));
-
-		functionName = {
-		  EXISTS: EXISTS,
-		  PROPER: PROPER,
-		  CONFIGURABLE: CONFIGURABLE
-		};
-		return functionName;
-	}
-
-	var correctPrototypeGetter;
-	var hasRequiredCorrectPrototypeGetter;
-
-	function requireCorrectPrototypeGetter () {
-		if (hasRequiredCorrectPrototypeGetter) return correctPrototypeGetter;
-		hasRequiredCorrectPrototypeGetter = 1;
-		var fails = /*@__PURE__*/ requireFails();
-
-		correctPrototypeGetter = !fails(function () {
-		  function F() { /* empty */ }
-		  F.prototype.constructor = null;
-		  // eslint-disable-next-line es/no-object-getprototypeof -- required for testing
-		  return Object.getPrototypeOf(new F()) !== F.prototype;
-		});
-		return correctPrototypeGetter;
-	}
-
-	var objectGetPrototypeOf;
-	var hasRequiredObjectGetPrototypeOf;
-
-	function requireObjectGetPrototypeOf () {
-		if (hasRequiredObjectGetPrototypeOf) return objectGetPrototypeOf;
-		hasRequiredObjectGetPrototypeOf = 1;
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-		var isCallable = /*@__PURE__*/ requireIsCallable();
-		var toObject = /*@__PURE__*/ requireToObject();
-		var sharedKey = /*@__PURE__*/ requireSharedKey();
-		var CORRECT_PROTOTYPE_GETTER = /*@__PURE__*/ requireCorrectPrototypeGetter();
-
-		var IE_PROTO = sharedKey('IE_PROTO');
-		var $Object = Object;
-		var ObjectPrototype = $Object.prototype;
-
-		// `Object.getPrototypeOf` method
-		// https://tc39.es/ecma262/#sec-object.getprototypeof
-		// eslint-disable-next-line es/no-object-getprototypeof -- safe
-		objectGetPrototypeOf = CORRECT_PROTOTYPE_GETTER ? $Object.getPrototypeOf : function (O) {
-		  var object = toObject(O);
-		  if (hasOwn(object, IE_PROTO)) return object[IE_PROTO];
-		  var constructor = object.constructor;
-		  if (isCallable(constructor) && object instanceof constructor) {
-		    return constructor.prototype;
-		  } return object instanceof $Object ? ObjectPrototype : null;
-		};
-		return objectGetPrototypeOf;
-	}
-
-	var iteratorsCore;
-	var hasRequiredIteratorsCore;
-
-	function requireIteratorsCore () {
-		if (hasRequiredIteratorsCore) return iteratorsCore;
-		hasRequiredIteratorsCore = 1;
-		var fails = /*@__PURE__*/ requireFails();
-		var isCallable = /*@__PURE__*/ requireIsCallable();
-		var isObject = /*@__PURE__*/ requireIsObject();
-		var create = /*@__PURE__*/ requireObjectCreate();
-		var getPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
-		var defineBuiltIn = /*@__PURE__*/ requireDefineBuiltIn();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-		var IS_PURE = /*@__PURE__*/ requireIsPure();
-
-		var ITERATOR = wellKnownSymbol('iterator');
-		var BUGGY_SAFARI_ITERATORS = false;
-
-		// `%IteratorPrototype%` object
-		// https://tc39.es/ecma262/#sec-%iteratorprototype%-object
-		var IteratorPrototype, PrototypeOfArrayIteratorPrototype, arrayIterator;
-
-		/* eslint-disable es/no-array-prototype-keys -- safe */
-		if ([].keys) {
-		  arrayIterator = [].keys();
-		  // Safari 8 has buggy iterators w/o `next`
-		  if (!('next' in arrayIterator)) BUGGY_SAFARI_ITERATORS = true;
-		  else {
-		    PrototypeOfArrayIteratorPrototype = getPrototypeOf(getPrototypeOf(arrayIterator));
-		    if (PrototypeOfArrayIteratorPrototype !== Object.prototype) IteratorPrototype = PrototypeOfArrayIteratorPrototype;
-		  }
-		}
-
-		var NEW_ITERATOR_PROTOTYPE = !isObject(IteratorPrototype) || fails(function () {
-		  var test = {};
-		  // FF44- legacy iterators case
-		  return IteratorPrototype[ITERATOR].call(test) !== test;
-		});
-
-		if (NEW_ITERATOR_PROTOTYPE) IteratorPrototype = {};
-		else if (IS_PURE) IteratorPrototype = create(IteratorPrototype);
-
-		// `%IteratorPrototype%[@@iterator]()` method
-		// https://tc39.es/ecma262/#sec-%iteratorprototype%-@@iterator
-		if (!isCallable(IteratorPrototype[ITERATOR])) {
-		  defineBuiltIn(IteratorPrototype, ITERATOR, function () {
-		    return this;
-		  });
-		}
-
-		iteratorsCore = {
-		  IteratorPrototype: IteratorPrototype,
-		  BUGGY_SAFARI_ITERATORS: BUGGY_SAFARI_ITERATORS
-		};
-		return iteratorsCore;
-	}
-
-	var iteratorCreateConstructor;
-	var hasRequiredIteratorCreateConstructor;
-
-	function requireIteratorCreateConstructor () {
-		if (hasRequiredIteratorCreateConstructor) return iteratorCreateConstructor;
-		hasRequiredIteratorCreateConstructor = 1;
-		var IteratorPrototype = /*@__PURE__*/ requireIteratorsCore().IteratorPrototype;
-		var create = /*@__PURE__*/ requireObjectCreate();
-		var createPropertyDescriptor = /*@__PURE__*/ requireCreatePropertyDescriptor();
-		var setToStringTag = /*@__PURE__*/ requireSetToStringTag();
-		var Iterators = /*@__PURE__*/ requireIterators();
-
-		var returnThis = function () { return this; };
-
-		iteratorCreateConstructor = function (IteratorConstructor, NAME, next, ENUMERABLE_NEXT) {
-		  var TO_STRING_TAG = NAME + ' Iterator';
-		  IteratorConstructor.prototype = create(IteratorPrototype, { next: createPropertyDescriptor(+!ENUMERABLE_NEXT, next) });
-		  setToStringTag(IteratorConstructor, TO_STRING_TAG, false, true);
-		  Iterators[TO_STRING_TAG] = returnThis;
-		  return IteratorConstructor;
-		};
-		return iteratorCreateConstructor;
-	}
-
-	var functionUncurryThisAccessor;
-	var hasRequiredFunctionUncurryThisAccessor;
-
-	function requireFunctionUncurryThisAccessor () {
-		if (hasRequiredFunctionUncurryThisAccessor) return functionUncurryThisAccessor;
-		hasRequiredFunctionUncurryThisAccessor = 1;
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var aCallable = /*@__PURE__*/ requireACallable();
-
-		functionUncurryThisAccessor = function (object, key, method) {
-		  try {
-		    // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
-		    return uncurryThis(aCallable(Object.getOwnPropertyDescriptor(object, key)[method]));
-		  } catch (error) { /* empty */ }
-		};
-		return functionUncurryThisAccessor;
-	}
-
-	var isPossiblePrototype;
-	var hasRequiredIsPossiblePrototype;
-
-	function requireIsPossiblePrototype () {
-		if (hasRequiredIsPossiblePrototype) return isPossiblePrototype;
-		hasRequiredIsPossiblePrototype = 1;
-		var isObject = /*@__PURE__*/ requireIsObject();
-
-		isPossiblePrototype = function (argument) {
-		  return isObject(argument) || argument === null;
-		};
-		return isPossiblePrototype;
-	}
-
-	var aPossiblePrototype;
-	var hasRequiredAPossiblePrototype;
-
-	function requireAPossiblePrototype () {
-		if (hasRequiredAPossiblePrototype) return aPossiblePrototype;
-		hasRequiredAPossiblePrototype = 1;
-		var isPossiblePrototype = /*@__PURE__*/ requireIsPossiblePrototype();
-
-		var $String = String;
-		var $TypeError = TypeError;
-
-		aPossiblePrototype = function (argument) {
-		  if (isPossiblePrototype(argument)) return argument;
-		  throw new $TypeError("Can't set " + $String(argument) + ' as a prototype');
-		};
-		return aPossiblePrototype;
-	}
-
-	var objectSetPrototypeOf;
-	var hasRequiredObjectSetPrototypeOf;
-
-	function requireObjectSetPrototypeOf () {
-		if (hasRequiredObjectSetPrototypeOf) return objectSetPrototypeOf;
-		hasRequiredObjectSetPrototypeOf = 1;
-		/* eslint-disable no-proto -- safe */
-		var uncurryThisAccessor = /*@__PURE__*/ requireFunctionUncurryThisAccessor();
-		var isObject = /*@__PURE__*/ requireIsObject();
-		var requireObjectCoercible = /*@__PURE__*/ requireRequireObjectCoercible();
-		var aPossiblePrototype = /*@__PURE__*/ requireAPossiblePrototype();
-
-		// `Object.setPrototypeOf` method
-		// https://tc39.es/ecma262/#sec-object.setprototypeof
-		// Works with __proto__ only. Old v8 can't work with null proto objects.
-		// eslint-disable-next-line es/no-object-setprototypeof -- safe
-		objectSetPrototypeOf = Object.setPrototypeOf || ('__proto__' in {} ? function () {
-		  var CORRECT_SETTER = false;
-		  var test = {};
-		  var setter;
-		  try {
-		    setter = uncurryThisAccessor(Object.prototype, '__proto__', 'set');
-		    setter(test, []);
-		    CORRECT_SETTER = test instanceof Array;
-		  } catch (error) { /* empty */ }
-		  return function setPrototypeOf(O, proto) {
-		    requireObjectCoercible(O);
-		    aPossiblePrototype(proto);
-		    if (!isObject(O)) return O;
-		    if (CORRECT_SETTER) setter(O, proto);
-		    else O.__proto__ = proto;
-		    return O;
-		  };
-		}() : undefined);
-		return objectSetPrototypeOf;
-	}
-
-	var iteratorDefine;
-	var hasRequiredIteratorDefine;
-
-	function requireIteratorDefine () {
-		if (hasRequiredIteratorDefine) return iteratorDefine;
-		hasRequiredIteratorDefine = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var call = /*@__PURE__*/ requireFunctionCall();
-		var IS_PURE = /*@__PURE__*/ requireIsPure();
-		var FunctionName = /*@__PURE__*/ requireFunctionName();
-		var isCallable = /*@__PURE__*/ requireIsCallable();
-		var createIteratorConstructor = /*@__PURE__*/ requireIteratorCreateConstructor();
-		var getPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
-		var setPrototypeOf = /*@__PURE__*/ requireObjectSetPrototypeOf();
-		var setToStringTag = /*@__PURE__*/ requireSetToStringTag();
-		var createNonEnumerableProperty = /*@__PURE__*/ requireCreateNonEnumerableProperty();
-		var defineBuiltIn = /*@__PURE__*/ requireDefineBuiltIn();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-		var Iterators = /*@__PURE__*/ requireIterators();
-		var IteratorsCore = /*@__PURE__*/ requireIteratorsCore();
-
-		var PROPER_FUNCTION_NAME = FunctionName.PROPER;
-		var CONFIGURABLE_FUNCTION_NAME = FunctionName.CONFIGURABLE;
-		var IteratorPrototype = IteratorsCore.IteratorPrototype;
-		var BUGGY_SAFARI_ITERATORS = IteratorsCore.BUGGY_SAFARI_ITERATORS;
-		var ITERATOR = wellKnownSymbol('iterator');
-		var KEYS = 'keys';
-		var VALUES = 'values';
-		var ENTRIES = 'entries';
-
-		var returnThis = function () { return this; };
-
-		iteratorDefine = function (Iterable, NAME, IteratorConstructor, next, DEFAULT, IS_SET, FORCED) {
-		  createIteratorConstructor(IteratorConstructor, NAME, next);
-
-		  var getIterationMethod = function (KIND) {
-		    if (KIND === DEFAULT && defaultIterator) return defaultIterator;
-		    if (!BUGGY_SAFARI_ITERATORS && KIND && KIND in IterablePrototype) return IterablePrototype[KIND];
-
-		    switch (KIND) {
-		      case KEYS: return function keys() { return new IteratorConstructor(this, KIND); };
-		      case VALUES: return function values() { return new IteratorConstructor(this, KIND); };
-		      case ENTRIES: return function entries() { return new IteratorConstructor(this, KIND); };
-		    }
-
-		    return function () { return new IteratorConstructor(this); };
-		  };
-
-		  var TO_STRING_TAG = NAME + ' Iterator';
-		  var INCORRECT_VALUES_NAME = false;
-		  var IterablePrototype = Iterable.prototype;
-		  var nativeIterator = IterablePrototype[ITERATOR]
-		    || IterablePrototype['@@iterator']
-		    || DEFAULT && IterablePrototype[DEFAULT];
-		  var defaultIterator = !BUGGY_SAFARI_ITERATORS && nativeIterator || getIterationMethod(DEFAULT);
-		  var anyNativeIterator = NAME === 'Array' ? IterablePrototype.entries || nativeIterator : nativeIterator;
-		  var CurrentIteratorPrototype, methods, KEY;
-
-		  // fix native
-		  if (anyNativeIterator) {
-		    CurrentIteratorPrototype = getPrototypeOf(anyNativeIterator.call(new Iterable()));
-		    if (CurrentIteratorPrototype !== Object.prototype && CurrentIteratorPrototype.next) {
-		      if (!IS_PURE && getPrototypeOf(CurrentIteratorPrototype) !== IteratorPrototype) {
-		        if (setPrototypeOf) {
-		          setPrototypeOf(CurrentIteratorPrototype, IteratorPrototype);
-		        } else if (!isCallable(CurrentIteratorPrototype[ITERATOR])) {
-		          defineBuiltIn(CurrentIteratorPrototype, ITERATOR, returnThis);
-		        }
-		      }
-		      // Set @@toStringTag to native iterators
-		      setToStringTag(CurrentIteratorPrototype, TO_STRING_TAG, true, true);
-		      if (IS_PURE) Iterators[TO_STRING_TAG] = returnThis;
-		    }
-		  }
-
-		  // fix Array.prototype.{ values, @@iterator }.name in V8 / FF
-		  if (PROPER_FUNCTION_NAME && DEFAULT === VALUES && nativeIterator && nativeIterator.name !== VALUES) {
-		    if (!IS_PURE && CONFIGURABLE_FUNCTION_NAME) {
-		      createNonEnumerableProperty(IterablePrototype, 'name', VALUES);
-		    } else {
-		      INCORRECT_VALUES_NAME = true;
-		      defaultIterator = function values() { return call(nativeIterator, this); };
-		    }
-		  }
-
-		  // export additional methods
-		  if (DEFAULT) {
-		    methods = {
-		      values: getIterationMethod(VALUES),
-		      keys: IS_SET ? defaultIterator : getIterationMethod(KEYS),
-		      entries: getIterationMethod(ENTRIES)
-		    };
-		    if (FORCED) for (KEY in methods) {
-		      if (BUGGY_SAFARI_ITERATORS || INCORRECT_VALUES_NAME || !(KEY in IterablePrototype)) {
-		        defineBuiltIn(IterablePrototype, KEY, methods[KEY]);
-		      }
-		    } else $({ target: NAME, proto: true, forced: BUGGY_SAFARI_ITERATORS || INCORRECT_VALUES_NAME }, methods);
-		  }
-
-		  // define iterator
-		  if ((!IS_PURE || FORCED) && IterablePrototype[ITERATOR] !== defaultIterator) {
-		    defineBuiltIn(IterablePrototype, ITERATOR, defaultIterator, { name: DEFAULT });
-		  }
-		  Iterators[NAME] = defaultIterator;
-
-		  return methods;
-		};
-		return iteratorDefine;
-	}
-
-	var createIterResultObject;
-	var hasRequiredCreateIterResultObject;
-
-	function requireCreateIterResultObject () {
-		if (hasRequiredCreateIterResultObject) return createIterResultObject;
-		hasRequiredCreateIterResultObject = 1;
-		// `CreateIterResultObject` abstract operation
-		// https://tc39.es/ecma262/#sec-createiterresultobject
-		createIterResultObject = function (value, done) {
-		  return { value: value, done: done };
-		};
-		return createIterResultObject;
-	}
-
-	var es_array_iterator;
-	var hasRequiredEs_array_iterator;
-
-	function requireEs_array_iterator () {
-		if (hasRequiredEs_array_iterator) return es_array_iterator;
-		hasRequiredEs_array_iterator = 1;
-		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
-		var addToUnscopables = /*@__PURE__*/ requireAddToUnscopables();
-		var Iterators = /*@__PURE__*/ requireIterators();
-		var InternalStateModule = /*@__PURE__*/ requireInternalState();
-		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
-		var defineIterator = /*@__PURE__*/ requireIteratorDefine();
-		var createIterResultObject = /*@__PURE__*/ requireCreateIterResultObject();
-		var IS_PURE = /*@__PURE__*/ requireIsPure();
-		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-
-		var ARRAY_ITERATOR = 'Array Iterator';
-		var setInternalState = InternalStateModule.set;
-		var getInternalState = InternalStateModule.getterFor(ARRAY_ITERATOR);
-
-		// `Array.prototype.entries` method
-		// https://tc39.es/ecma262/#sec-array.prototype.entries
-		// `Array.prototype.keys` method
-		// https://tc39.es/ecma262/#sec-array.prototype.keys
-		// `Array.prototype.values` method
-		// https://tc39.es/ecma262/#sec-array.prototype.values
-		// `Array.prototype[@@iterator]` method
-		// https://tc39.es/ecma262/#sec-array.prototype-@@iterator
-		// `CreateArrayIterator` internal method
-		// https://tc39.es/ecma262/#sec-createarrayiterator
-		es_array_iterator = defineIterator(Array, 'Array', function (iterated, kind) {
-		  setInternalState(this, {
-		    type: ARRAY_ITERATOR,
-		    target: toIndexedObject(iterated), // target
-		    index: 0,                          // next index
-		    kind: kind                         // kind
-		  });
-		// `%ArrayIteratorPrototype%.next` method
-		// https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
-		}, function () {
-		  var state = getInternalState(this);
-		  var target = state.target;
-		  var index = state.index++;
-		  if (!target || index >= target.length) {
-		    state.target = null;
-		    return createIterResultObject(undefined, true);
-		  }
-		  switch (state.kind) {
-		    case 'keys': return createIterResultObject(index, false);
-		    case 'values': return createIterResultObject(target[index], false);
-		  } return createIterResultObject([index, target[index]], false);
-		}, 'values');
-
-		// argumentsList[@@iterator] is %ArrayProto_values%
-		// https://tc39.es/ecma262/#sec-createunmappedargumentsobject
-		// https://tc39.es/ecma262/#sec-createmappedargumentsobject
-		var values = Iterators.Arguments = Iterators.Array;
-
-		// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
-		addToUnscopables('keys');
-		addToUnscopables('values');
-		addToUnscopables('entries');
-
-		// V8 ~ Chrome 45- bug
-		if (!IS_PURE && DESCRIPTORS && values.name !== 'values') try {
-		  defineProperty(values, 'name', { value: 'values' });
-		} catch (error) { /* empty */ }
-		return es_array_iterator;
-	}
-
-	var domIterables;
-	var hasRequiredDomIterables;
-
-	function requireDomIterables () {
-		if (hasRequiredDomIterables) return domIterables;
-		hasRequiredDomIterables = 1;
-		// iterable DOM collections
-		// flag - `iterable` interface - 'entries', 'keys', 'values', 'forEach' methods
-		domIterables = {
-		  CSSRuleList: 0,
-		  CSSStyleDeclaration: 0,
-		  CSSValueList: 0,
-		  ClientRectList: 0,
-		  DOMRectList: 0,
-		  DOMStringList: 0,
-		  DOMTokenList: 1,
-		  DataTransferItemList: 0,
-		  FileList: 0,
-		  HTMLAllCollection: 0,
-		  HTMLCollection: 0,
-		  HTMLFormElement: 0,
-		  HTMLSelectElement: 0,
-		  MediaList: 0,
-		  MimeTypeArray: 0,
-		  NamedNodeMap: 0,
-		  NodeList: 1,
-		  PaintRequestList: 0,
-		  Plugin: 0,
-		  PluginArray: 0,
-		  SVGLengthList: 0,
-		  SVGNumberList: 0,
-		  SVGPathSegList: 0,
-		  SVGPointList: 0,
-		  SVGStringList: 0,
-		  SVGTransformList: 0,
-		  SourceBufferList: 0,
-		  StyleSheetList: 0,
-		  TextTrackCueList: 0,
-		  TextTrackList: 0,
-		  TouchList: 0
-		};
-		return domIterables;
-	}
-
-	var hasRequiredWeb_domCollections_iterator;
-
-	function requireWeb_domCollections_iterator () {
-		if (hasRequiredWeb_domCollections_iterator) return web_domCollections_iterator;
-		hasRequiredWeb_domCollections_iterator = 1;
-		requireEs_array_iterator();
-		var DOMIterables = /*@__PURE__*/ requireDomIterables();
-		var globalThis = /*@__PURE__*/ requireGlobalThis();
-		var setToStringTag = /*@__PURE__*/ requireSetToStringTag();
-		var Iterators = /*@__PURE__*/ requireIterators();
-
-		for (var COLLECTION_NAME in DOMIterables) {
-		  setToStringTag(globalThis[COLLECTION_NAME], COLLECTION_NAME);
-		  Iterators[COLLECTION_NAME] = Iterators.Array;
-		}
-		return web_domCollections_iterator;
-	}
-
-	var symbol$3;
-	var hasRequiredSymbol$3;
-
-	function requireSymbol$3 () {
-		if (hasRequiredSymbol$3) return symbol$3;
-		hasRequiredSymbol$3 = 1;
-		var parent = /*@__PURE__*/ requireSymbol$4();
-		requireWeb_domCollections_iterator();
-
-		symbol$3 = parent;
-		return symbol$3;
-	}
-
-	var esnext_function_metadata = {};
-
-	var hasRequiredEsnext_function_metadata;
-
-	function requireEsnext_function_metadata () {
-		if (hasRequiredEsnext_function_metadata) return esnext_function_metadata;
-		hasRequiredEsnext_function_metadata = 1;
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
-
-		var METADATA = wellKnownSymbol('metadata');
-		var FunctionPrototype = Function.prototype;
-
-		// Function.prototype[@@metadata]
-		// https://github.com/tc39/proposal-decorator-metadata
-		if (FunctionPrototype[METADATA] === undefined) {
-		  defineProperty(FunctionPrototype, METADATA, {
-		    value: null
-		  });
-		}
-		return esnext_function_metadata;
-	}
-
-	var esnext_symbol_asyncDispose = {};
-
-	var hasRequiredEsnext_symbol_asyncDispose;
-
-	function requireEsnext_symbol_asyncDispose () {
-		if (hasRequiredEsnext_symbol_asyncDispose) return esnext_symbol_asyncDispose;
-		hasRequiredEsnext_symbol_asyncDispose = 1;
-		// TODO: Remove from `core-js@4`
-		requireEs_symbol_asyncDispose();
-		return esnext_symbol_asyncDispose;
-	}
-
-	var esnext_symbol_dispose = {};
-
-	var hasRequiredEsnext_symbol_dispose;
-
-	function requireEsnext_symbol_dispose () {
-		if (hasRequiredEsnext_symbol_dispose) return esnext_symbol_dispose;
-		hasRequiredEsnext_symbol_dispose = 1;
-		// TODO: Remove from `core-js@4`
-		requireEs_symbol_dispose();
-		return esnext_symbol_dispose;
-	}
-
-	var esnext_symbol_metadata = {};
-
-	var hasRequiredEsnext_symbol_metadata;
-
-	function requireEsnext_symbol_metadata () {
-		if (hasRequiredEsnext_symbol_metadata) return esnext_symbol_metadata;
-		hasRequiredEsnext_symbol_metadata = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.metadata` well-known symbol
-		// https://github.com/tc39/proposal-decorators
-		defineWellKnownSymbol('metadata');
-		return esnext_symbol_metadata;
-	}
-
-	var symbol$2;
-	var hasRequiredSymbol$2;
-
-	function requireSymbol$2 () {
-		if (hasRequiredSymbol$2) return symbol$2;
-		hasRequiredSymbol$2 = 1;
-		var parent = /*@__PURE__*/ requireSymbol$3();
-
-		requireEsnext_function_metadata();
-		requireEsnext_symbol_asyncDispose();
-		requireEsnext_symbol_dispose();
-		requireEsnext_symbol_metadata();
-
-		symbol$2 = parent;
-		return symbol$2;
-	}
-
-	var esnext_symbol_isRegisteredSymbol = {};
-
-	var symbolIsRegistered;
-	var hasRequiredSymbolIsRegistered;
-
-	function requireSymbolIsRegistered () {
-		if (hasRequiredSymbolIsRegistered) return symbolIsRegistered;
-		hasRequiredSymbolIsRegistered = 1;
-		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-
-		var Symbol = getBuiltIn('Symbol');
-		var keyFor = Symbol.keyFor;
-		var thisSymbolValue = uncurryThis(Symbol.prototype.valueOf);
-
-		// `Symbol.isRegisteredSymbol` method
-		// https://tc39.es/proposal-symbol-predicates/#sec-symbol-isregisteredsymbol
-		symbolIsRegistered = Symbol.isRegisteredSymbol || function isRegisteredSymbol(value) {
-		  try {
-		    return keyFor(thisSymbolValue(value)) !== undefined;
-		  } catch (error) {
-		    return false;
-		  }
-		};
-		return symbolIsRegistered;
-	}
-
-	var hasRequiredEsnext_symbol_isRegisteredSymbol;
-
-	function requireEsnext_symbol_isRegisteredSymbol () {
-		if (hasRequiredEsnext_symbol_isRegisteredSymbol) return esnext_symbol_isRegisteredSymbol;
-		hasRequiredEsnext_symbol_isRegisteredSymbol = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var isRegisteredSymbol = /*@__PURE__*/ requireSymbolIsRegistered();
-
-		// `Symbol.isRegisteredSymbol` method
-		// https://tc39.es/proposal-symbol-predicates/#sec-symbol-isregisteredsymbol
-		$({ target: 'Symbol', stat: true }, {
-		  isRegisteredSymbol: isRegisteredSymbol
-		});
-		return esnext_symbol_isRegisteredSymbol;
-	}
-
-	var esnext_symbol_isWellKnownSymbol = {};
-
-	var symbolIsWellKnown;
-	var hasRequiredSymbolIsWellKnown;
-
-	function requireSymbolIsWellKnown () {
-		if (hasRequiredSymbolIsWellKnown) return symbolIsWellKnown;
-		hasRequiredSymbolIsWellKnown = 1;
-		var shared = /*@__PURE__*/ requireShared();
-		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var isSymbol = /*@__PURE__*/ requireIsSymbol();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-		var Symbol = getBuiltIn('Symbol');
-		var $isWellKnownSymbol = Symbol.isWellKnownSymbol;
-		var getOwnPropertyNames = getBuiltIn('Object', 'getOwnPropertyNames');
-		var thisSymbolValue = uncurryThis(Symbol.prototype.valueOf);
-		var WellKnownSymbolsStore = shared('wks');
-
-		for (var i = 0, symbolKeys = getOwnPropertyNames(Symbol), symbolKeysLength = symbolKeys.length; i < symbolKeysLength; i++) {
-		  // some old engines throws on access to some keys like `arguments` or `caller`
-		  try {
-		    var symbolKey = symbolKeys[i];
-		    if (isSymbol(Symbol[symbolKey])) wellKnownSymbol(symbolKey);
-		  } catch (error) { /* empty */ }
-		}
-
-		// `Symbol.isWellKnownSymbol` method
-		// https://tc39.es/proposal-symbol-predicates/#sec-symbol-iswellknownsymbol
-		// We should patch it for newly added well-known symbols. If it's not required, this module just will not be injected
-		symbolIsWellKnown = function isWellKnownSymbol(value) {
-		  if ($isWellKnownSymbol && $isWellKnownSymbol(value)) return true;
-		  try {
-		    var symbol = thisSymbolValue(value);
-		    for (var j = 0, keys = getOwnPropertyNames(WellKnownSymbolsStore), keysLength = keys.length; j < keysLength; j++) {
-		      // eslint-disable-next-line eqeqeq -- polyfilled symbols case
-		      if (WellKnownSymbolsStore[keys[j]] == symbol) return true;
-		    }
-		  } catch (error) { /* empty */ }
-		  return false;
-		};
-		return symbolIsWellKnown;
-	}
-
-	var hasRequiredEsnext_symbol_isWellKnownSymbol;
-
-	function requireEsnext_symbol_isWellKnownSymbol () {
-		if (hasRequiredEsnext_symbol_isWellKnownSymbol) return esnext_symbol_isWellKnownSymbol;
-		hasRequiredEsnext_symbol_isWellKnownSymbol = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var isWellKnownSymbol = /*@__PURE__*/ requireSymbolIsWellKnown();
-
-		// `Symbol.isWellKnownSymbol` method
-		// https://tc39.es/proposal-symbol-predicates/#sec-symbol-iswellknownsymbol
-		// We should patch it for newly added well-known symbols. If it's not required, this module just will not be injected
-		$({ target: 'Symbol', stat: true, forced: true }, {
-		  isWellKnownSymbol: isWellKnownSymbol
-		});
-		return esnext_symbol_isWellKnownSymbol;
-	}
-
-	var esnext_symbol_customMatcher = {};
-
-	var hasRequiredEsnext_symbol_customMatcher;
-
-	function requireEsnext_symbol_customMatcher () {
-		if (hasRequiredEsnext_symbol_customMatcher) return esnext_symbol_customMatcher;
-		hasRequiredEsnext_symbol_customMatcher = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.customMatcher` well-known symbol
-		// https://github.com/tc39/proposal-pattern-matching
-		defineWellKnownSymbol('customMatcher');
-		return esnext_symbol_customMatcher;
-	}
-
-	var esnext_symbol_observable = {};
-
-	var hasRequiredEsnext_symbol_observable;
-
-	function requireEsnext_symbol_observable () {
-		if (hasRequiredEsnext_symbol_observable) return esnext_symbol_observable;
-		hasRequiredEsnext_symbol_observable = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.observable` well-known symbol
-		// https://github.com/tc39/proposal-observable
-		defineWellKnownSymbol('observable');
-		return esnext_symbol_observable;
-	}
-
-	var esnext_symbol_isRegistered = {};
-
-	var hasRequiredEsnext_symbol_isRegistered;
-
-	function requireEsnext_symbol_isRegistered () {
-		if (hasRequiredEsnext_symbol_isRegistered) return esnext_symbol_isRegistered;
-		hasRequiredEsnext_symbol_isRegistered = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var isRegisteredSymbol = /*@__PURE__*/ requireSymbolIsRegistered();
-
-		// `Symbol.isRegistered` method
-		// obsolete version of https://tc39.es/proposal-symbol-predicates/#sec-symbol-isregisteredsymbol
-		$({ target: 'Symbol', stat: true, name: 'isRegisteredSymbol' }, {
-		  isRegistered: isRegisteredSymbol
-		});
-		return esnext_symbol_isRegistered;
-	}
-
-	var esnext_symbol_isWellKnown = {};
-
-	var hasRequiredEsnext_symbol_isWellKnown;
-
-	function requireEsnext_symbol_isWellKnown () {
-		if (hasRequiredEsnext_symbol_isWellKnown) return esnext_symbol_isWellKnown;
-		hasRequiredEsnext_symbol_isWellKnown = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var isWellKnownSymbol = /*@__PURE__*/ requireSymbolIsWellKnown();
-
-		// `Symbol.isWellKnown` method
-		// obsolete version of https://tc39.es/proposal-symbol-predicates/#sec-symbol-iswellknownsymbol
-		// We should patch it for newly added well-known symbols. If it's not required, this module just will not be injected
-		$({ target: 'Symbol', stat: true, name: 'isWellKnownSymbol', forced: true }, {
-		  isWellKnown: isWellKnownSymbol
-		});
-		return esnext_symbol_isWellKnown;
-	}
-
-	var esnext_symbol_matcher = {};
-
-	var hasRequiredEsnext_symbol_matcher;
-
-	function requireEsnext_symbol_matcher () {
-		if (hasRequiredEsnext_symbol_matcher) return esnext_symbol_matcher;
-		hasRequiredEsnext_symbol_matcher = 1;
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.matcher` well-known symbol
-		// https://github.com/tc39/proposal-pattern-matching
-		defineWellKnownSymbol('matcher');
-		return esnext_symbol_matcher;
-	}
-
-	var esnext_symbol_metadataKey = {};
-
-	var hasRequiredEsnext_symbol_metadataKey;
-
-	function requireEsnext_symbol_metadataKey () {
-		if (hasRequiredEsnext_symbol_metadataKey) return esnext_symbol_metadataKey;
-		hasRequiredEsnext_symbol_metadataKey = 1;
-		// TODO: Remove from `core-js@4`
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.metadataKey` well-known symbol
-		// https://github.com/tc39/proposal-decorator-metadata
-		defineWellKnownSymbol('metadataKey');
-		return esnext_symbol_metadataKey;
-	}
-
-	var esnext_symbol_patternMatch = {};
-
-	var hasRequiredEsnext_symbol_patternMatch;
-
-	function requireEsnext_symbol_patternMatch () {
-		if (hasRequiredEsnext_symbol_patternMatch) return esnext_symbol_patternMatch;
-		hasRequiredEsnext_symbol_patternMatch = 1;
-		// TODO: remove from `core-js@4`
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		// `Symbol.patternMatch` well-known symbol
-		// https://github.com/tc39/proposal-pattern-matching
-		defineWellKnownSymbol('patternMatch');
-		return esnext_symbol_patternMatch;
-	}
-
-	var esnext_symbol_replaceAll = {};
-
-	var hasRequiredEsnext_symbol_replaceAll;
-
-	function requireEsnext_symbol_replaceAll () {
-		if (hasRequiredEsnext_symbol_replaceAll) return esnext_symbol_replaceAll;
-		hasRequiredEsnext_symbol_replaceAll = 1;
-		// TODO: remove from `core-js@4`
-		var defineWellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbolDefine();
-
-		defineWellKnownSymbol('replaceAll');
-		return esnext_symbol_replaceAll;
-	}
-
-	var symbol$1;
-	var hasRequiredSymbol$1;
-
-	function requireSymbol$1 () {
-		if (hasRequiredSymbol$1) return symbol$1;
-		hasRequiredSymbol$1 = 1;
-		var parent = /*@__PURE__*/ requireSymbol$2();
-		requireEsnext_symbol_isRegisteredSymbol();
-		requireEsnext_symbol_isWellKnownSymbol();
-		requireEsnext_symbol_customMatcher();
-		requireEsnext_symbol_observable();
-		// TODO: Remove from `core-js@4`
-		requireEsnext_symbol_isRegistered();
-		requireEsnext_symbol_isWellKnown();
-		requireEsnext_symbol_matcher();
-		requireEsnext_symbol_metadataKey();
-		requireEsnext_symbol_patternMatch();
-		requireEsnext_symbol_replaceAll();
-
-		symbol$1 = parent;
-		return symbol$1;
-	}
-
-	var symbol;
-	var hasRequiredSymbol;
-
-	function requireSymbol () {
-		if (hasRequiredSymbol) return symbol;
-		hasRequiredSymbol = 1;
-		symbol = /*@__PURE__*/ requireSymbol$1();
-		return symbol;
-	}
-
-	var symbolExports = /*@__PURE__*/ requireSymbol();
-	var _Symbol = /*@__PURE__*/getDefaultExportFromCjs(symbolExports);
-
-	var es_string_iterator = {};
-
-	var stringMultibyte;
-	var hasRequiredStringMultibyte;
-
-	function requireStringMultibyte () {
-		if (hasRequiredStringMultibyte) return stringMultibyte;
-		hasRequiredStringMultibyte = 1;
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var toIntegerOrInfinity = /*@__PURE__*/ requireToIntegerOrInfinity();
-		var toString = /*@__PURE__*/ requireToString();
-		var requireObjectCoercible = /*@__PURE__*/ requireRequireObjectCoercible();
-
-		var charAt = uncurryThis(''.charAt);
-		var charCodeAt = uncurryThis(''.charCodeAt);
-		var stringSlice = uncurryThis(''.slice);
-
-		var createMethod = function (CONVERT_TO_STRING) {
-		  return function ($this, pos) {
-		    var S = toString(requireObjectCoercible($this));
-		    var position = toIntegerOrInfinity(pos);
-		    var size = S.length;
-		    var first, second;
-		    if (position < 0 || position >= size) return CONVERT_TO_STRING ? '' : undefined;
-		    first = charCodeAt(S, position);
-		    return first < 0xD800 || first > 0xDBFF || position + 1 === size
-		      || (second = charCodeAt(S, position + 1)) < 0xDC00 || second > 0xDFFF
-		        ? CONVERT_TO_STRING
-		          ? charAt(S, position)
-		          : first
-		        : CONVERT_TO_STRING
-		          ? stringSlice(S, position, position + 2)
-		          : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
-		  };
-		};
-
-		stringMultibyte = {
-		  // `String.prototype.codePointAt` method
-		  // https://tc39.es/ecma262/#sec-string.prototype.codepointat
-		  codeAt: createMethod(false),
-		  // `String.prototype.at` method
-		  // https://github.com/mathiasbynens/String.prototype.at
-		  charAt: createMethod(true)
-		};
-		return stringMultibyte;
-	}
-
-	var hasRequiredEs_string_iterator;
-
-	function requireEs_string_iterator () {
-		if (hasRequiredEs_string_iterator) return es_string_iterator;
-		hasRequiredEs_string_iterator = 1;
-		var charAt = /*@__PURE__*/ requireStringMultibyte().charAt;
-		var toString = /*@__PURE__*/ requireToString();
-		var InternalStateModule = /*@__PURE__*/ requireInternalState();
-		var defineIterator = /*@__PURE__*/ requireIteratorDefine();
-		var createIterResultObject = /*@__PURE__*/ requireCreateIterResultObject();
-
-		var STRING_ITERATOR = 'String Iterator';
-		var setInternalState = InternalStateModule.set;
-		var getInternalState = InternalStateModule.getterFor(STRING_ITERATOR);
-
-		// `String.prototype[@@iterator]` method
-		// https://tc39.es/ecma262/#sec-string.prototype-@@iterator
-		defineIterator(String, 'String', function (iterated) {
-		  setInternalState(this, {
-		    type: STRING_ITERATOR,
-		    string: toString(iterated),
-		    index: 0
-		  });
-		// `%StringIteratorPrototype%.next` method
-		// https://tc39.es/ecma262/#sec-%stringiteratorprototype%.next
-		}, function next() {
-		  var state = getInternalState(this);
-		  var string = state.string;
-		  var index = state.index;
-		  var point;
-		  if (index >= string.length) return createIterResultObject(undefined, true);
-		  point = charAt(string, index);
-		  state.index += point.length;
-		  return createIterResultObject(point, false);
-		});
-		return es_string_iterator;
-	}
-
-	var getInternalIterator;
-	var hasRequiredGetInternalIterator;
-
-	function requireGetInternalIterator () {
-		if (hasRequiredGetInternalIterator) return getInternalIterator;
-		hasRequiredGetInternalIterator = 1;
-		var classof = /*@__PURE__*/ requireClassof();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-		var Iterators = /*@__PURE__*/ requireIterators();
-
-		getInternalIterator = function (it) {
-		  var klass = classof(it);
-		  if (klass === 'Arguments') klass = 'Array';
-		  return hasOwn(Iterators, klass) ? Iterators[klass] : undefined;
-		};
-		return getInternalIterator;
-	}
-
-	var getIteratorMethod$4;
-	var hasRequiredGetIteratorMethod$5;
-
-	function requireGetIteratorMethod$5 () {
-		if (hasRequiredGetIteratorMethod$5) return getIteratorMethod$4;
-		hasRequiredGetIteratorMethod$5 = 1;
-		var getInternalIterator = /*@__PURE__*/ requireGetInternalIterator();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-		var ITERATOR = wellKnownSymbol('iterator');
-
-		getIteratorMethod$4 = function (it) {
-		  return it[ITERATOR] || it['@@iterator'] || getInternalIterator(it);
-		};
-		return getIteratorMethod$4;
-	}
-
-	var getIteratorMethod_1;
-	var hasRequiredGetIteratorMethod$4;
-
-	function requireGetIteratorMethod$4 () {
-		if (hasRequiredGetIteratorMethod$4) return getIteratorMethod_1;
-		hasRequiredGetIteratorMethod$4 = 1;
-		requireEs_array_iterator();
-		requireEs_string_iterator();
-		var getIteratorMethod = /*@__PURE__*/ requireGetIteratorMethod$5();
-
-		getIteratorMethod_1 = getIteratorMethod;
-		return getIteratorMethod_1;
-	}
-
-	var getIteratorMethod$3;
-	var hasRequiredGetIteratorMethod$3;
-
-	function requireGetIteratorMethod$3 () {
-		if (hasRequiredGetIteratorMethod$3) return getIteratorMethod$3;
-		hasRequiredGetIteratorMethod$3 = 1;
-		var parent = /*@__PURE__*/ requireGetIteratorMethod$4();
-		requireWeb_domCollections_iterator();
-
-		getIteratorMethod$3 = parent;
-		return getIteratorMethod$3;
-	}
-
-	var getIteratorMethod$2;
-	var hasRequiredGetIteratorMethod$2;
-
-	function requireGetIteratorMethod$2 () {
-		if (hasRequiredGetIteratorMethod$2) return getIteratorMethod$2;
-		hasRequiredGetIteratorMethod$2 = 1;
-		var parent = /*@__PURE__*/ requireGetIteratorMethod$3();
-
-		getIteratorMethod$2 = parent;
-		return getIteratorMethod$2;
-	}
-
-	var getIteratorMethod$1;
-	var hasRequiredGetIteratorMethod$1;
-
-	function requireGetIteratorMethod$1 () {
-		if (hasRequiredGetIteratorMethod$1) return getIteratorMethod$1;
-		hasRequiredGetIteratorMethod$1 = 1;
-		var parent = /*@__PURE__*/ requireGetIteratorMethod$2();
-
-		getIteratorMethod$1 = parent;
-		return getIteratorMethod$1;
-	}
-
-	var getIteratorMethod;
-	var hasRequiredGetIteratorMethod;
-
-	function requireGetIteratorMethod () {
-		if (hasRequiredGetIteratorMethod) return getIteratorMethod;
-		hasRequiredGetIteratorMethod = 1;
-		getIteratorMethod = /*@__PURE__*/ requireGetIteratorMethod$1();
-		return getIteratorMethod;
-	}
-
-	var getIteratorMethodExports = /*@__PURE__*/ requireGetIteratorMethod();
-	var _getIteratorMethod = /*@__PURE__*/getDefaultExportFromCjs(getIteratorMethodExports);
-
-	var es_array_push = {};
-
-	var hasRequiredEs_array_push;
-
-	function requireEs_array_push () {
-		if (hasRequiredEs_array_push) return es_array_push;
-		hasRequiredEs_array_push = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var toObject = /*@__PURE__*/ requireToObject();
-		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
-		var setArrayLength = /*@__PURE__*/ requireArraySetLength();
-		var doesNotExceedSafeInteger = /*@__PURE__*/ requireDoesNotExceedSafeInteger();
-		var fails = /*@__PURE__*/ requireFails();
-
-		var INCORRECT_TO_LENGTH = fails(function () {
-		  return [].push.call({ length: 0x100000000 }, 1) !== 4294967297;
-		});
-
-		// V8 <= 121 and Safari <= 15.4; FF < 23 throws InternalError
-		// https://bugs.chromium.org/p/v8/issues/detail?id=12681
-		var properErrorOnNonWritableLength = function () {
-		  try {
-		    // eslint-disable-next-line es/no-object-defineproperty -- safe
-		    Object.defineProperty([], 'length', { writable: false }).push();
-		  } catch (error) {
-		    return error instanceof TypeError;
-		  }
-		};
-
-		var FORCED = INCORRECT_TO_LENGTH || !properErrorOnNonWritableLength();
-
-		// `Array.prototype.push` method
-		// https://tc39.es/ecma262/#sec-array.prototype.push
-		$({ target: 'Array', proto: true, arity: 1, forced: FORCED }, {
-		  // eslint-disable-next-line no-unused-vars -- required for `.length`
-		  push: function push(item) {
-		    var O = toObject(this);
-		    var len = lengthOfArrayLike(O);
-		    var argCount = arguments.length;
-		    doesNotExceedSafeInteger(len + argCount);
-		    for (var i = 0; i < argCount; i++) {
-		      O[len] = arguments[i];
-		      len++;
-		    }
-		    setArrayLength(O, len);
-		    return len;
-		  }
-		});
-		return es_array_push;
-	}
-
-	var push$5;
-	var hasRequiredPush$5;
-
-	function requirePush$5 () {
-		if (hasRequiredPush$5) return push$5;
-		hasRequiredPush$5 = 1;
-		requireEs_array_push();
-		var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
-
-		push$5 = getBuiltInPrototypeMethod('Array', 'push');
-		return push$5;
-	}
-
-	var push$4;
-	var hasRequiredPush$4;
-
-	function requirePush$4 () {
-		if (hasRequiredPush$4) return push$4;
-		hasRequiredPush$4 = 1;
-		var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
-		var method = /*@__PURE__*/ requirePush$5();
-
-		var ArrayPrototype = Array.prototype;
-
-		push$4 = function (it) {
-		  var own = it.push;
-		  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.push) ? method : own;
-		};
-		return push$4;
-	}
-
-	var push$3;
-	var hasRequiredPush$3;
-
-	function requirePush$3 () {
-		if (hasRequiredPush$3) return push$3;
-		hasRequiredPush$3 = 1;
-		var parent = /*@__PURE__*/ requirePush$4();
-
-		push$3 = parent;
-		return push$3;
-	}
-
-	var push$2;
-	var hasRequiredPush$2;
-
-	function requirePush$2 () {
-		if (hasRequiredPush$2) return push$2;
-		hasRequiredPush$2 = 1;
-		var parent = /*@__PURE__*/ requirePush$3();
-
-		push$2 = parent;
-		return push$2;
-	}
-
-	var push$1;
-	var hasRequiredPush$1;
-
-	function requirePush$1 () {
-		if (hasRequiredPush$1) return push$1;
-		hasRequiredPush$1 = 1;
-		var parent = /*@__PURE__*/ requirePush$2();
-
-		push$1 = parent;
-		return push$1;
-	}
-
-	var push;
-	var hasRequiredPush;
-
-	function requirePush () {
-		if (hasRequiredPush) return push;
-		hasRequiredPush = 1;
-		push = /*@__PURE__*/ requirePush$1();
-		return push;
-	}
-
-	var pushExports = /*@__PURE__*/ requirePush();
-	var _pushInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(pushExports);
-
-	function _iterableToArrayLimit(r, l) {
-	  var t = null == r ? null : "undefined" != typeof _Symbol && _getIteratorMethod(r) || r["@@iterator"];
-	  if (null != t) {
-	    var e,
-	      n,
-	      i,
-	      u,
-	      a = [],
-	      f = true,
-	      o = false;
-	    try {
-	      if (i = (t = t.call(r)).next, 0 === l) {
-	        if (Object(t) !== t) return;
-	        f = !1;
-	      } else for (; !(f = (e = i.call(t)).done) && (_pushInstanceProperty(a).call(a, e.value), a.length !== l); f = !0);
-	    } catch (r) {
-	      o = true, n = r;
-	    } finally {
-	      try {
-	        if (!f && null != t["return"] && (u = t["return"](), Object(u) !== u)) return;
-	      } finally {
-	        if (o) throw n;
-	      }
-	    }
-	    return a;
-	  }
-	}
-
-	var es_array_slice = {};
-
-	var hasRequiredEs_array_slice;
-
-	function requireEs_array_slice () {
-		if (hasRequiredEs_array_slice) return es_array_slice;
-		hasRequiredEs_array_slice = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var isArray = /*@__PURE__*/ requireIsArray$6();
-		var isConstructor = /*@__PURE__*/ requireIsConstructor();
-		var isObject = /*@__PURE__*/ requireIsObject();
-		var toAbsoluteIndex = /*@__PURE__*/ requireToAbsoluteIndex();
-		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
-		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
-		var createProperty = /*@__PURE__*/ requireCreateProperty();
-		var setArrayLength = /*@__PURE__*/ requireArraySetLength();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-		var arrayMethodHasSpeciesSupport = /*@__PURE__*/ requireArrayMethodHasSpeciesSupport();
-		var nativeSlice = /*@__PURE__*/ requireArraySlice();
-
-		var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('slice');
-
-		var SPECIES = wellKnownSymbol('species');
-		var $Array = Array;
-		var max = Math.max;
-
-		// `Array.prototype.slice` method
-		// https://tc39.es/ecma262/#sec-array.prototype.slice
-		// fallback for not array-like ES3 strings and DOM objects
-		$({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT }, {
-		  slice: function slice(start, end) {
-		    var O = toIndexedObject(this);
-		    var length = lengthOfArrayLike(O);
-		    var k = toAbsoluteIndex(start, length);
-		    var fin = toAbsoluteIndex(end === undefined ? length : end, length);
-		    // inline `ArraySpeciesCreate` for usage native `Array#slice` where it's possible
-		    var Constructor, result, n;
-		    if (isArray(O)) {
-		      Constructor = O.constructor;
-		      // cross-realm fallback
-		      if (isConstructor(Constructor) && (Constructor === $Array || isArray(Constructor.prototype))) {
-		        Constructor = undefined;
-		      } else if (isObject(Constructor)) {
-		        Constructor = Constructor[SPECIES];
-		        if (Constructor === null) Constructor = undefined;
-		      }
-		      if (Constructor === $Array || Constructor === undefined) {
-		        return nativeSlice(O, k, fin);
-		      }
-		    }
-		    result = new (Constructor === undefined ? $Array : Constructor)(max(fin - k, 0));
-		    for (n = 0; k < fin; k++, n++) if (k in O) createProperty(result, n, O[k]);
-		    setArrayLength(result, n);
-		    return result;
-		  }
-		});
-		return es_array_slice;
-	}
-
-	var slice$6;
-	var hasRequiredSlice$6;
-
-	function requireSlice$6 () {
-		if (hasRequiredSlice$6) return slice$6;
-		hasRequiredSlice$6 = 1;
-		requireEs_array_slice();
-		var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
-
-		slice$6 = getBuiltInPrototypeMethod('Array', 'slice');
-		return slice$6;
-	}
-
-	var slice$5;
-	var hasRequiredSlice$5;
-
-	function requireSlice$5 () {
-		if (hasRequiredSlice$5) return slice$5;
-		hasRequiredSlice$5 = 1;
-		var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
-		var method = /*@__PURE__*/ requireSlice$6();
-
-		var ArrayPrototype = Array.prototype;
-
-		slice$5 = function (it) {
-		  var own = it.slice;
-		  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.slice) ? method : own;
-		};
-		return slice$5;
-	}
-
-	var slice$4;
-	var hasRequiredSlice$4;
-
-	function requireSlice$4 () {
-		if (hasRequiredSlice$4) return slice$4;
-		hasRequiredSlice$4 = 1;
-		var parent = /*@__PURE__*/ requireSlice$5();
-
-		slice$4 = parent;
-		return slice$4;
-	}
-
-	var slice$3;
-	var hasRequiredSlice$3;
-
-	function requireSlice$3 () {
-		if (hasRequiredSlice$3) return slice$3;
-		hasRequiredSlice$3 = 1;
-		var parent = /*@__PURE__*/ requireSlice$4();
-
-		slice$3 = parent;
-		return slice$3;
-	}
-
-	var slice$2;
-	var hasRequiredSlice$2;
-
-	function requireSlice$2 () {
-		if (hasRequiredSlice$2) return slice$2;
-		hasRequiredSlice$2 = 1;
-		var parent = /*@__PURE__*/ requireSlice$3();
-
-		slice$2 = parent;
-		return slice$2;
-	}
-
-	var slice$1;
-	var hasRequiredSlice$1;
-
-	function requireSlice$1 () {
-		if (hasRequiredSlice$1) return slice$1;
-		hasRequiredSlice$1 = 1;
-		slice$1 = /*@__PURE__*/ requireSlice$2();
-		return slice$1;
-	}
-
-	var sliceExports$1 = /*@__PURE__*/ requireSlice$1();
-	var _sliceInstanceProperty$1 = /*@__PURE__*/getDefaultExportFromCjs(sliceExports$1);
-
-	var es_array_from = {};
-
-	var iteratorClose;
-	var hasRequiredIteratorClose;
-
-	function requireIteratorClose () {
-		if (hasRequiredIteratorClose) return iteratorClose;
-		hasRequiredIteratorClose = 1;
-		var call = /*@__PURE__*/ requireFunctionCall();
-		var anObject = /*@__PURE__*/ requireAnObject();
-		var getMethod = /*@__PURE__*/ requireGetMethod();
-
-		iteratorClose = function (iterator, kind, value) {
-		  var innerResult, innerError;
-		  anObject(iterator);
-		  try {
-		    innerResult = getMethod(iterator, 'return');
-		    if (!innerResult) {
-		      if (kind === 'throw') throw value;
-		      return value;
-		    }
-		    innerResult = call(innerResult, iterator);
-		  } catch (error) {
-		    innerError = true;
-		    innerResult = error;
-		  }
-		  if (kind === 'throw') throw value;
-		  if (innerError) throw innerResult;
-		  anObject(innerResult);
-		  return value;
-		};
-		return iteratorClose;
-	}
-
-	var callWithSafeIterationClosing;
-	var hasRequiredCallWithSafeIterationClosing;
-
-	function requireCallWithSafeIterationClosing () {
-		if (hasRequiredCallWithSafeIterationClosing) return callWithSafeIterationClosing;
-		hasRequiredCallWithSafeIterationClosing = 1;
-		var anObject = /*@__PURE__*/ requireAnObject();
-		var iteratorClose = /*@__PURE__*/ requireIteratorClose();
-
-		// call something on iterator step with safe closing on error
-		callWithSafeIterationClosing = function (iterator, fn, value, ENTRIES) {
-		  try {
-		    return ENTRIES ? fn(anObject(value)[0], value[1]) : fn(value);
-		  } catch (error) {
-		    iteratorClose(iterator, 'throw', error);
-		  }
-		};
-		return callWithSafeIterationClosing;
-	}
-
-	var isArrayIteratorMethod;
-	var hasRequiredIsArrayIteratorMethod;
-
-	function requireIsArrayIteratorMethod () {
-		if (hasRequiredIsArrayIteratorMethod) return isArrayIteratorMethod;
-		hasRequiredIsArrayIteratorMethod = 1;
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-		var Iterators = /*@__PURE__*/ requireIterators();
-
-		var ITERATOR = wellKnownSymbol('iterator');
-		var ArrayPrototype = Array.prototype;
-
-		// check on default Array iterator
-		isArrayIteratorMethod = function (it) {
-		  return it !== undefined && (Iterators.Array === it || ArrayPrototype[ITERATOR] === it);
-		};
-		return isArrayIteratorMethod;
-	}
-
-	var getIteratorMethodInternal;
-	var hasRequiredGetIteratorMethodInternal;
-
-	function requireGetIteratorMethodInternal () {
-		if (hasRequiredGetIteratorMethodInternal) return getIteratorMethodInternal;
-		hasRequiredGetIteratorMethodInternal = 1;
-		var getMethod = /*@__PURE__*/ requireGetMethod();
-		var isNullOrUndefined = /*@__PURE__*/ requireIsNullOrUndefined();
-		var getInternalIterator = /*@__PURE__*/ requireGetInternalIterator();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-		var ITERATOR = wellKnownSymbol('iterator');
-
-		getIteratorMethodInternal = function (it) {
-		  if (!isNullOrUndefined(it)) return getMethod(it, ITERATOR)
-		    || getMethod(it, '@@iterator')
-		    || getInternalIterator(it);
-		};
-		return getIteratorMethodInternal;
-	}
-
-	var getIteratorInternal;
-	var hasRequiredGetIteratorInternal;
-
-	function requireGetIteratorInternal () {
-		if (hasRequiredGetIteratorInternal) return getIteratorInternal;
-		hasRequiredGetIteratorInternal = 1;
-		var call = /*@__PURE__*/ requireFunctionCall();
-		var isCallable = /*@__PURE__*/ requireIsCallable();
-		var anObject = /*@__PURE__*/ requireAnObject();
-		var tryToString = /*@__PURE__*/ requireTryToString();
-		var getIteratorMethod = /*@__PURE__*/ requireGetIteratorMethodInternal();
-
-		var $TypeError = TypeError;
-
-		getIteratorInternal = function (argument, usingIterator) {
-		  var iteratorMethod = arguments.length < 2 ? getIteratorMethod(argument) : usingIterator;
-		  if (isCallable(iteratorMethod)) return anObject(call(iteratorMethod, argument));
-		  throw new $TypeError(tryToString(argument) + ' is not iterable');
-		};
-		return getIteratorInternal;
-	}
-
-	var arrayFrom;
-	var hasRequiredArrayFrom;
-
-	function requireArrayFrom () {
-		if (hasRequiredArrayFrom) return arrayFrom;
-		hasRequiredArrayFrom = 1;
-		var bind = /*@__PURE__*/ requireFunctionBindContext();
-		var call = /*@__PURE__*/ requireFunctionCall();
-		var toObject = /*@__PURE__*/ requireToObject();
-		var callWithSafeIterationClosing = /*@__PURE__*/ requireCallWithSafeIterationClosing();
-		var isArrayIteratorMethod = /*@__PURE__*/ requireIsArrayIteratorMethod();
-		var isConstructor = /*@__PURE__*/ requireIsConstructor();
-		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
-		var createProperty = /*@__PURE__*/ requireCreateProperty();
-		var setArrayLength = /*@__PURE__*/ requireArraySetLength();
-		var getIterator = /*@__PURE__*/ requireGetIteratorInternal();
-		var getIteratorMethod = /*@__PURE__*/ requireGetIteratorMethodInternal();
-		var iteratorClose = /*@__PURE__*/ requireIteratorClose();
-		var doesNotExceedSafeInteger = /*@__PURE__*/ requireDoesNotExceedSafeInteger();
-
-		var $Array = Array;
-
-		// `Array.from` method implementation
-		// https://tc39.es/ecma262/#sec-array.from
-		arrayFrom = function from(arrayLike /* , mapfn = undefined, thisArg = undefined */) {
-		  var IS_CONSTRUCTOR = isConstructor(this);
-		  var argumentsLength = arguments.length;
-		  var mapfn = argumentsLength > 1 ? arguments[1] : undefined;
-		  var mapping = mapfn !== undefined;
-		  if (mapping) mapfn = bind(mapfn, argumentsLength > 2 ? arguments[2] : undefined);
-		  var O = toObject(arrayLike);
-		  var iteratorMethod = getIteratorMethod(O);
-		  var index = 0;
-		  var length, result, step, iterator, next, value;
-		  // if the target is not iterable or it's an array with the default iterator - use a simple case
-		  if (iteratorMethod && !(this === $Array && isArrayIteratorMethod(iteratorMethod))) {
-		    result = IS_CONSTRUCTOR ? new this() : [];
-		    iterator = getIterator(O, iteratorMethod);
-		    next = iterator.next;
-		    for (;!(step = call(next, iterator)).done; index++) {
-		      try {
-		        doesNotExceedSafeInteger(index);
-		      } catch (error) {
-		        iteratorClose(iterator, 'throw', error);
-		      }
-		      value = mapping ? callWithSafeIterationClosing(iterator, mapfn, [step.value, index], true) : step.value;
-		      try {
-		        createProperty(result, index, value);
-		      } catch (error) {
-		        iteratorClose(iterator, 'throw', error);
-		      }
-		    }
-		  } else {
-		    length = lengthOfArrayLike(O);
-		    result = IS_CONSTRUCTOR ? new this(length) : $Array(length);
-		    for (;length > index; index++) {
-		      value = mapping ? mapfn(O[index], index) : O[index];
-		      createProperty(result, index, value);
-		    }
-		  }
-		  setArrayLength(result, index);
-		  return result;
-		};
-		return arrayFrom;
-	}
-
-	var checkCorrectnessOfIteration;
-	var hasRequiredCheckCorrectnessOfIteration;
-
-	function requireCheckCorrectnessOfIteration () {
-		if (hasRequiredCheckCorrectnessOfIteration) return checkCorrectnessOfIteration;
-		hasRequiredCheckCorrectnessOfIteration = 1;
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-		var ITERATOR = wellKnownSymbol('iterator');
-		var SAFE_CLOSING = false;
-
-		try {
-		  var called = 0;
-		  var iteratorWithReturn = {
-		    next: function () {
-		      return { done: !!called++ };
-		    },
-		    'return': function () {
-		      SAFE_CLOSING = true;
-		    }
-		  };
-		  // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
-		  iteratorWithReturn[ITERATOR] = function () {
-		    return this;
-		  };
-		  // eslint-disable-next-line es/no-array-from, no-throw-literal -- required for testing
-		  Array.from(iteratorWithReturn, function () { throw 2; });
-		} catch (error) { /* empty */ }
-
-		checkCorrectnessOfIteration = function (exec, SKIP_CLOSING) {
-		  try {
-		    if (!SKIP_CLOSING && !SAFE_CLOSING) return false;
-		  } catch (error) { return false; } // workaround of old WebKit + `eval` bug
-		  var ITERATION_SUPPORT = false;
-		  try {
-		    var object = {};
-		    // eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
-		    object[ITERATOR] = function () {
-		      return {
-		        next: function () {
-		          return { done: ITERATION_SUPPORT = true };
-		        }
-		      };
-		    };
-		    exec(object);
-		  } catch (error) { /* empty */ }
-		  return ITERATION_SUPPORT;
-		};
-		return checkCorrectnessOfIteration;
-	}
-
-	var hasRequiredEs_array_from;
-
-	function requireEs_array_from () {
-		if (hasRequiredEs_array_from) return es_array_from;
-		hasRequiredEs_array_from = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var from = /*@__PURE__*/ requireArrayFrom();
-		var checkCorrectnessOfIteration = /*@__PURE__*/ requireCheckCorrectnessOfIteration();
-
-		var INCORRECT_ITERATION = !checkCorrectnessOfIteration(function (iterable) {
-		  // eslint-disable-next-line es/no-array-from -- required for testing
-		  Array.from(iterable);
-		});
-
-		// `Array.from` method
-		// https://tc39.es/ecma262/#sec-array.from
-		$({ target: 'Array', stat: true, forced: INCORRECT_ITERATION }, {
-		  from: from
-		});
-		return es_array_from;
-	}
-
-	var from$4;
-	var hasRequiredFrom$4;
-
-	function requireFrom$4 () {
-		if (hasRequiredFrom$4) return from$4;
-		hasRequiredFrom$4 = 1;
-		requireEs_string_iterator();
-		requireEs_array_from();
-		var path = /*@__PURE__*/ requirePath();
-
-		from$4 = path.Array.from;
-		return from$4;
-	}
-
-	var from$3;
-	var hasRequiredFrom$3;
-
-	function requireFrom$3 () {
-		if (hasRequiredFrom$3) return from$3;
-		hasRequiredFrom$3 = 1;
-		var parent = /*@__PURE__*/ requireFrom$4();
-
-		from$3 = parent;
-		return from$3;
-	}
-
-	var from$2;
-	var hasRequiredFrom$2;
-
-	function requireFrom$2 () {
-		if (hasRequiredFrom$2) return from$2;
-		hasRequiredFrom$2 = 1;
-		var parent = /*@__PURE__*/ requireFrom$3();
-
-		from$2 = parent;
-		return from$2;
-	}
-
-	var from$1;
-	var hasRequiredFrom$1;
-
-	function requireFrom$1 () {
-		if (hasRequiredFrom$1) return from$1;
-		hasRequiredFrom$1 = 1;
-		var parent = /*@__PURE__*/ requireFrom$2();
-
-		from$1 = parent;
-		return from$1;
-	}
-
-	var from;
-	var hasRequiredFrom;
-
-	function requireFrom () {
-		if (hasRequiredFrom) return from;
-		hasRequiredFrom = 1;
-		from = /*@__PURE__*/ requireFrom$1();
-		return from;
-	}
-
-	var fromExports = /*@__PURE__*/ requireFrom();
-	var _Array$from = /*@__PURE__*/getDefaultExportFromCjs(fromExports);
-
-	function _arrayLikeToArray(r, a) {
-	  (null == a || a > r.length) && (a = r.length);
-	  for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
-	  return n;
-	}
-
-	function _unsupportedIterableToArray(r, a) {
-	  if (r) {
-	    var _context;
-	    if ("string" == typeof r) return _arrayLikeToArray(r, a);
-	    var t = _sliceInstanceProperty$1(_context = {}.toString.call(r)).call(_context, 8, -1);
-	    return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? _Array$from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0;
-	  }
-	}
-
-	function _nonIterableRest() {
-	  throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-	}
-
-	function _slicedToArray(r, e) {
-	  return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest();
-	}
-
-	var concat$3;
-	var hasRequiredConcat$3;
-
-	function requireConcat$3 () {
-		if (hasRequiredConcat$3) return concat$3;
-		hasRequiredConcat$3 = 1;
-		requireEs_array_concat();
-		var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
-
-		concat$3 = getBuiltInPrototypeMethod('Array', 'concat');
-		return concat$3;
-	}
-
-	var concat$2;
-	var hasRequiredConcat$2;
-
-	function requireConcat$2 () {
-		if (hasRequiredConcat$2) return concat$2;
-		hasRequiredConcat$2 = 1;
-		var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
-		var method = /*@__PURE__*/ requireConcat$3();
-
-		var ArrayPrototype = Array.prototype;
-
-		concat$2 = function (it) {
-		  var own = it.concat;
-		  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.concat) ? method : own;
-		};
-		return concat$2;
-	}
-
-	var concat$1;
-	var hasRequiredConcat$1;
-
-	function requireConcat$1 () {
-		if (hasRequiredConcat$1) return concat$1;
-		hasRequiredConcat$1 = 1;
-		var parent = /*@__PURE__*/ requireConcat$2();
-
-		concat$1 = parent;
-		return concat$1;
-	}
-
-	var concat;
-	var hasRequiredConcat;
-
-	function requireConcat () {
-		if (hasRequiredConcat) return concat;
-		hasRequiredConcat = 1;
-		concat = /*@__PURE__*/ requireConcat$1();
-		return concat;
-	}
-
-	var concatExports = requireConcat();
-	var _concatInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(concatExports);
-
 	/**
 	 * Normalizes language code into the format used internally.
 	 * @param locales - All the available locales.
@@ -15301,10 +12883,7 @@
 	 */
 	function normalizeLanguageCode(locales, rawCode) {
 	  try {
-	    const _rawCode$split = rawCode.split(/[-_ /]/, 2),
-	      _rawCode$split2 = _slicedToArray(_rawCode$split, 2),
-	      rawLanguage = _rawCode$split2[0],
-	      rawCountry = _rawCode$split2[1];
+	    const [rawLanguage, rawCountry] = rawCode.split(/[-_ /]/, 2);
 	    const language = rawLanguage != null ? rawLanguage.toLowerCase() : null;
 	    const country = rawCountry != null ? rawCountry.toUpperCase() : null;
 	    if (language && country) {
@@ -15312,8 +12891,7 @@
 	      if (Object.prototype.hasOwnProperty.call(locales, code)) {
 	        return code;
 	      } else {
-	        var _context;
-	        console.warn(_concatInstanceProperty(_context = "Unknown variant ".concat(country, " of language ")).call(_context, language, "."));
+	        console.warn(`Unknown variant ${country} of language ${language}.`);
 	      }
 	    }
 	    if (language) {
@@ -15321,14 +12899,14 @@
 	      if (Object.prototype.hasOwnProperty.call(locales, code)) {
 	        return code;
 	      } else {
-	        console.warn("Unknown language ".concat(language));
+	        console.warn(`Unknown language ${language}`);
 	      }
 	    }
-	    console.warn("Unknown locale ".concat(rawCode, ", falling back to English."));
+	    console.warn(`Unknown locale ${rawCode}, falling back to English.`);
 	    return "en";
 	  } catch (error) {
 	    console.error(error);
-	    console.warn("Unexpected error while normalizing locale ".concat(rawCode, ", falling back to English."));
+	    console.warn(`Unexpected error while normalizing locale ${rawCode}, falling back to English.`);
 	    return "en";
 	  }
 	}
@@ -15540,35 +13118,6 @@
 
 	var web_setInterval = {};
 
-	var environment;
-	var hasRequiredEnvironment;
-
-	function requireEnvironment () {
-		if (hasRequiredEnvironment) return environment;
-		hasRequiredEnvironment = 1;
-		/* global Bun, Deno -- detection */
-		var globalThis = /*@__PURE__*/ requireGlobalThis();
-		var userAgent = /*@__PURE__*/ requireEnvironmentUserAgent();
-		var classof = /*@__PURE__*/ requireClassofRaw();
-
-		var userAgentStartsWith = function (string) {
-		  return userAgent.slice(0, string.length) === string;
-		};
-
-		environment = (function () {
-		  if (userAgentStartsWith('Bun/')) return 'BUN';
-		  if (userAgentStartsWith('Cloudflare-Workers')) return 'CLOUDFLARE';
-		  if (userAgentStartsWith('Deno/')) return 'DENO';
-		  if (userAgentStartsWith('Node.js/')) return 'NODE';
-		  if (globalThis.Bun && typeof Bun.version == 'string') return 'BUN';
-		  if (globalThis.Deno && typeof Deno.version == 'object') return 'DENO';
-		  if (classof(globalThis.process) === 'process') return 'NODE';
-		  if (globalThis.window && globalThis.document) return 'BROWSER';
-		  return 'REST';
-		})();
-		return environment;
-	}
-
 	var validateArgumentsLength;
 	var hasRequiredValidateArgumentsLength;
 
@@ -15600,8 +13149,11 @@
 
 		var Function = globalThis.Function;
 		// dirty IE9- and Bun 0.3.0- checks
-		var WRAP = /MSIE .\./.test(USER_AGENT) || ENVIRONMENT === 'BUN' && (function () {
-		  var version = globalThis.Bun.version.split('.');
+		// The environment can be detected by a user agent in a context without the global of this runtime, like a `vm` context
+		var Bun = ENVIRONMENT === 'BUN' && globalThis.Bun;
+		var bunVersion = Bun && Bun.version;
+		var WRAP = /MSIE .\./.test(USER_AGENT) || typeof bunVersion == 'string' && (function () {
+		  var version = bunVersion.split('.');
 		  return version.length < 3 || version[0] === '0' && (version[1] < 3 || version[1] === '3' && version[2] === '0');
 		})();
 
@@ -15799,7 +13351,9 @@
 	            this.body.emitter.emit("_requestRedraw");
 	          }
 	        });
-	        const frame = this.frame;
+	        const {
+	          frame
+	        } = this;
 	        observer.observe(frame);
 	        this._cleanupCallbacks.push(() => {
 	          observer.unobserve(frame);
@@ -16433,8 +13987,9 @@
 	        }
 	      }
 	      if (this.dragging === false || this.dragging === true && this.options.hideNodesOnDrag === false) {
-	        const _this$_drawNodes = this._drawNodes(ctx, hidden),
-	          drawExternalLabels = _this$_drawNodes.drawExternalLabels;
+	        const {
+	          drawExternalLabels
+	        } = this._drawNodes(ctx, hidden);
 	        drawLater.drawExternalLabels = drawExternalLabels;
 	      }
 
@@ -16636,6 +14191,7 @@
 		if (hasRequiredEs_object_keys) return es_object_keys;
 		hasRequiredEs_object_keys = 1;
 		var $ = /*@__PURE__*/ require_export();
+		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
 		var toObject = /*@__PURE__*/ requireToObject();
 		var nativeKeys = /*@__PURE__*/ requireObjectKeys();
 		var fails = /*@__PURE__*/ requireFails();
@@ -16644,7 +14200,8 @@
 
 		// `Object.keys` method
 		// https://tc39.es/ecma262/#sec-object.keys
-		$({ target: 'Object', stat: true, forced: FAILS_ON_PRIMITIVES }, {
+		// Without descriptors, force our wrapper so a pre-existing `Object.keys` does not expose this copy's enumerable hidden keys.
+		$({ target: 'Object', stat: true, forced: !DESCRIPTORS || FAILS_ON_PRIMITIVES }, {
 		  keys: function keys(it) {
 		    return nativeKeys(toObject(it));
 		  }
@@ -16699,7 +14256,7 @@
 		hasRequiredEs_array_reverse = 1;
 		var $ = /*@__PURE__*/ require_export();
 		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var isArray = /*@__PURE__*/ requireIsArray$6();
+		var isArray = /*@__PURE__*/ requireIsArray$3();
 
 		var nativeReverse = uncurryThis([].reverse);
 		var test = [1, 2];
@@ -16975,17 +14532,20 @@
 		var toString = /*@__PURE__*/ requireToString();
 		var whitespaces = /*@__PURE__*/ requireWhitespaces();
 
-		var replace = uncurryThis(''.replace);
-		var ltrim = RegExp('^[' + whitespaces + ']+');
-		var rtrim = RegExp('(^|[^' + whitespaces + '])[' + whitespaces + ']+$');
+		var charAt = uncurryThis(''.charAt);
+		var indexOf = uncurryThis(''.indexOf);
+		var stringSlice = uncurryThis(''.slice);
 
 		// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
 		var createMethod = function (TYPE) {
 		  return function ($this) {
 		    var string = toString(requireObjectCoercible($this));
-		    if (TYPE & 1) string = replace(string, ltrim, '');
-		    if (TYPE & 2) string = replace(string, rtrim, '$1');
-		    return string;
+		    var start = 0;
+		    var end = string.length;
+		    // without regular expressions since they change legacy static properties like `RegExp.$1`
+		    if (TYPE & 1) while (start < end && indexOf(whitespaces, charAt(string, start)) !== -1) start++;
+		    if (TYPE & 2) while (start < end && indexOf(whitespaces, charAt(string, end - 1)) !== -1) end--;
+		    return stringSlice(string, start, end);
 		  };
 		};
 
@@ -17013,7 +14573,7 @@
 		var fails = /*@__PURE__*/ requireFails();
 		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
 		var toString = /*@__PURE__*/ requireToString();
-		var trim = /*@__PURE__*/ requireStringTrim().trim;
+		var trimStart = /*@__PURE__*/ requireStringTrim().start;
 		var whitespaces = /*@__PURE__*/ requireWhitespaces();
 
 		var charAt = uncurryThis(''.charAt);
@@ -17021,14 +14581,17 @@
 		var Symbol = globalThis.Symbol;
 		var ITERATOR = Symbol && Symbol.iterator;
 		var FORCED = 1 / $parseFloat(whitespaces + '-0') !== -Infinity
+		  // Chrome 58-, Edge 14-, FF51-, IE, Safari 7.1-12.0 and Rhino 1.7 on Java 8 skip U+180E as a whitespace
+		  || $parseFloat('\u180E1') === 1
 		  // MS Edge 18- broken with boxed symbols
 		  || (ITERATOR && !fails(function () { $parseFloat(Object(ITERATOR)); }));
 
 		// `parseFloat` method
 		// https://tc39.es/ecma262/#sec-parsefloat-string
 		numberParseFloat = FORCED ? function parseFloat(string) {
-		  var trimmedString = trim(toString(string));
-		  var result = $parseFloat(trimmedString);
+		  var trimmedString = trimStart(toString(string));
+		  // a number can't start with a non-ASCII character, but native methods can skip U+0085 and U+180E as whitespaces
+		  var result = $parseFloat(trimmedString > '~' ? '' : trimmedString);
 		  return result === 0 && charAt(trimmedString, 0) === '-' ? -0 : result;
 		} : $parseFloat;
 		return numberParseFloat;
@@ -17161,7 +14724,7 @@
 	var _isFiniteExports = require_isFinite();
 	var _Number$isFinite = /*@__PURE__*/getDefaultExportFromCjs(_isFiniteExports);
 
-	var es_date_toJson = {};
+	var es_date_toIsoString = {};
 
 	var stringRepeat;
 	var hasRequiredStringRepeat;
@@ -17203,7 +14766,7 @@
 
 		var repeat = uncurryThis($repeat);
 		var stringSlice = uncurryThis(''.slice);
-		var ceil = Math.ceil;
+		var floor = Math.floor;
 
 		// `String.prototype.{ padStart, padEnd }` methods implementation
 		var createMethod = function (IS_END) {
@@ -17216,8 +14779,8 @@
 		    var fillLen, stringFiller;
 		    if (fillStr === '') return S;
 		    fillLen = intMaxLength - stringLength;
-		    stringFiller = repeat(fillStr, ceil(fillLen / fillStr.length));
-		    if (stringFiller.length > fillLen) stringFiller = stringSlice(stringFiller, 0, fillLen);
+		    // without an extra copy of the filler since it could exceed the maximum string length
+		    stringFiller = repeat(fillStr, floor(fillLen / fillStr.length)) + stringSlice(fillStr, 0, fillLen % fillStr.length);
 		    return IS_END ? S + stringFiller : stringFiller + S;
 		  };
 		};
@@ -17282,6 +14845,25 @@
 		return dateToIsoString;
 	}
 
+	var hasRequiredEs_date_toIsoString;
+
+	function requireEs_date_toIsoString () {
+		if (hasRequiredEs_date_toIsoString) return es_date_toIsoString;
+		hasRequiredEs_date_toIsoString = 1;
+		var $ = /*@__PURE__*/ require_export();
+		var toISOString = /*@__PURE__*/ requireDateToIsoString();
+
+		// `Date.prototype.toISOString` method
+		// https://tc39.es/ecma262/#sec-date.prototype.toisostring
+		// PhantomJS / old WebKit has a broken implementations
+		$({ target: 'Date', proto: true, forced: Date.prototype.toISOString !== toISOString }, {
+		  toISOString: toISOString
+		});
+		return es_date_toIsoString;
+	}
+
+	var es_date_toJson = {};
+
 	var hasRequiredEs_date_toJson;
 
 	function requireEs_date_toJson () {
@@ -17290,10 +14872,12 @@
 		var $ = /*@__PURE__*/ require_export();
 		var call = /*@__PURE__*/ requireFunctionCall();
 		var toObject = /*@__PURE__*/ requireToObject();
-		var toPrimitive = /*@__PURE__*/ requireToPrimitive$5();
+		var toPrimitive = /*@__PURE__*/ requireToPrimitive();
 		var toISOString = /*@__PURE__*/ requireDateToIsoString();
 		var classof = /*@__PURE__*/ requireClassofRaw();
 		var fails = /*@__PURE__*/ requireFails();
+
+		var $isFinite = isFinite;
 
 		var FORCED = fails(function () {
 		  return new Date(NaN).toJSON() !== null
@@ -17307,11 +14891,441 @@
 		  toJSON: function toJSON(key) {
 		    var O = toObject(this);
 		    var pv = toPrimitive(O, 'number');
-		    return typeof pv == 'number' && !isFinite(pv) ? null :
+		    return typeof pv == 'number' && !$isFinite(pv) ? null :
 		      (!('toISOString' in O) && classof(O) === 'Date') ? call(toISOString, O) : O.toISOString();
 		  }
 		});
 		return es_date_toJson;
+	}
+
+	var es_json_stringify = {};
+
+	var weakMapBasicDetection;
+	var hasRequiredWeakMapBasicDetection;
+
+	function requireWeakMapBasicDetection () {
+		if (hasRequiredWeakMapBasicDetection) return weakMapBasicDetection;
+		hasRequiredWeakMapBasicDetection = 1;
+		var globalThis = /*@__PURE__*/ requireGlobalThis();
+		var isCallable = /*@__PURE__*/ requireIsCallable();
+
+		var WeakMap = globalThis.WeakMap;
+
+		weakMapBasicDetection = isCallable(WeakMap) && /native code/.test(String(WeakMap));
+		return weakMapBasicDetection;
+	}
+
+	var internalState;
+	var hasRequiredInternalState;
+
+	function requireInternalState () {
+		if (hasRequiredInternalState) return internalState;
+		hasRequiredInternalState = 1;
+		var NATIVE_WEAK_MAP = /*@__PURE__*/ requireWeakMapBasicDetection();
+		var globalThis = /*@__PURE__*/ requireGlobalThis();
+		var isObject = /*@__PURE__*/ requireIsObject();
+		var createNonEnumerableProperty = /*@__PURE__*/ requireCreateNonEnumerableProperty();
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+		var shared = /*@__PURE__*/ requireSharedStore();
+		var sharedKey = /*@__PURE__*/ requireSharedKey();
+		var hiddenKeys = /*@__PURE__*/ requireHiddenKeys();
+
+		var OBJECT_ALREADY_INITIALIZED = 'Object already initialized';
+		var TypeError = globalThis.TypeError;
+		var WeakMap = globalThis.WeakMap;
+		var set, get, has;
+
+		var enforce = function (it) {
+		  return has(it) ? get(it) : set(it, {});
+		};
+
+		var getterFor = function (TYPE) {
+		  return function (it) {
+		    var state;
+		    if (!isObject(it) || (state = get(it)).type !== TYPE) {
+		      throw new TypeError('Incompatible receiver, ' + TYPE + ' required');
+		    } return state;
+		  };
+		};
+
+		if (NATIVE_WEAK_MAP || shared.state) {
+		  var store = shared.state || (shared.state = new WeakMap());
+		  /* eslint-disable no-self-assign -- prototype methods protection */
+		  store.get = store.get;
+		  store.has = store.has;
+		  store.set = store.set;
+		  /* eslint-enable no-self-assign -- prototype methods protection */
+		  set = function (it, metadata) {
+		    if (store.has(it)) throw new TypeError(OBJECT_ALREADY_INITIALIZED);
+		    metadata.facade = it;
+		    store.set(it, metadata);
+		    return metadata;
+		  };
+		  get = function (it) {
+		    return store.get(it) || {};
+		  };
+		  has = function (it) {
+		    return store.has(it);
+		  };
+		} else {
+		  var STATE = sharedKey('state');
+		  hiddenKeys[STATE] = true;
+		  set = function (it, metadata) {
+		    if (hasOwn(it, STATE)) throw new TypeError(OBJECT_ALREADY_INITIALIZED);
+		    metadata.facade = it;
+		    createNonEnumerableProperty(it, STATE, metadata);
+		    return metadata;
+		  };
+		  get = function (it) {
+		    return hasOwn(it, STATE) ? it[STATE] : {};
+		  };
+		  has = function (it) {
+		    return hasOwn(it, STATE);
+		  };
+		}
+
+		internalState = {
+		  set: set,
+		  get: get,
+		  has: has,
+		  enforce: enforce,
+		  getterFor: getterFor
+		};
+		return internalState;
+	}
+
+	var nativeRawJson;
+	var hasRequiredNativeRawJson;
+
+	function requireNativeRawJson () {
+		if (hasRequiredNativeRawJson) return nativeRawJson;
+		hasRequiredNativeRawJson = 1;
+		/* eslint-disable es/no-json -- safe */
+		var fails = /*@__PURE__*/ requireFails();
+		var enforceInternalState = /*@__PURE__*/ requireInternalState().enforce;
+
+		nativeRawJson = !fails(function () {
+		  var unsafeInt = '9007199254740993';
+		  // eslint-disable-next-line es/no-json-rawjson -- feature detection
+		  var raw = JSON.rawJSON(unsafeInt);
+		  // eslint-disable-next-line es/no-json-israwjson -- feature detection
+		  if (!JSON.isRawJSON(raw) || JSON.stringify(raw) !== unsafeInt) return true;
+		  // JavaScriptCore in Bun 1.1.43 - 1.2.2 frees the structure of raw JSON objects on a GC that finds no such object alive,
+		  // the next raw JSON object is broken or crashes the engine, https://bugs.webkit.org/show_bug.cgi?id=286154
+		  // so the checked object stays alive in the state of `JSON`
+		  enforceInternalState(JSON).raw = raw;
+		});
+		return nativeRawJson;
+	}
+
+	var isRawJson;
+	var hasRequiredIsRawJson;
+
+	function requireIsRawJson () {
+		if (hasRequiredIsRawJson) return isRawJson;
+		hasRequiredIsRawJson = 1;
+		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
+		var isObject = /*@__PURE__*/ requireIsObject();
+		var getInternalState = /*@__PURE__*/ requireInternalState().get;
+		var NATIVE_RAW_JSON = /*@__PURE__*/ requireNativeRawJson();
+
+		// only a native `JSON.isRawJSON` sees the internal slot of native raw JSON objects
+		isRawJson = NATIVE_RAW_JSON ? getBuiltIn('JSON', 'isRawJSON') : function isRawJSON(O) {
+		  if (!isObject(O)) return false;
+		  var state = getInternalState(O);
+		  return !!state && state.type === 'RawJSON';
+		};
+		return isRawJson;
+	}
+
+	var thisNumberValue;
+	var hasRequiredThisNumberValue;
+
+	function requireThisNumberValue () {
+		if (hasRequiredThisNumberValue) return thisNumberValue;
+		hasRequiredThisNumberValue = 1;
+		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
+
+		// `thisNumberValue` abstract operation
+		// https://tc39.es/ecma262/#sec-thisnumbervalue
+		thisNumberValue = uncurryThis(1.1.valueOf);
+		return thisNumberValue;
+	}
+
+	var hasRequiredEs_json_stringify;
+
+	function requireEs_json_stringify () {
+		if (hasRequiredEs_json_stringify) return es_json_stringify;
+		hasRequiredEs_json_stringify = 1;
+		var $ = /*@__PURE__*/ require_export();
+		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
+		var call = /*@__PURE__*/ requireFunctionCall();
+		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
+		var fails = /*@__PURE__*/ requireFails();
+		var isArray = /*@__PURE__*/ requireIsArray$3();
+		var isCallable = /*@__PURE__*/ requireIsCallable();
+		var isObject = /*@__PURE__*/ requireIsObject();
+		var create = /*@__PURE__*/ requireObjectCreate();
+		var isRawJSON = /*@__PURE__*/ requireIsRawJson();
+		var isSymbol = /*@__PURE__*/ requireIsSymbol();
+		var classof = /*@__PURE__*/ requireClassofRaw();
+		var thisNumberValue = /*@__PURE__*/ requireThisNumberValue();
+		var includes = /*@__PURE__*/ requireArrayIncludes().includes;
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+		var toString = /*@__PURE__*/ requireToString();
+		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
+		var uid = /*@__PURE__*/ requireUid();
+		var NATIVE_SYMBOL = /*@__PURE__*/ requireSymbolConstructorDetection();
+		var NATIVE_RAW_JSON = /*@__PURE__*/ requireNativeRawJson();
+
+		var $String = String;
+		var $TypeError = TypeError;
+		var $stringify = getBuiltIn('JSON', 'stringify');
+		var $BigInt = getBuiltIn('BigInt');
+		var stringValueOf = uncurryThis(''.valueOf);
+		var booleanValueOf = uncurryThis(true.valueOf);
+		var bigIntValueOf = $BigInt && uncurryThis($BigInt.prototype.valueOf);
+		var exec = uncurryThis(/./.exec);
+		var charAt = uncurryThis(''.charAt);
+		var charCodeAt = uncurryThis(''.charCodeAt);
+		var replace = uncurryThis(''.replace);
+		var slice = uncurryThis(''.slice);
+		var split = uncurryThis(''.split);
+		var stringIndexOf = uncurryThis(''.indexOf);
+		var join = uncurryThis([].join);
+		var push = uncurryThis([].push);
+		var pop = uncurryThis([].pop);
+		var numberToString = uncurryThis(1.1.toString);
+
+		var surrogate = /[\uD800-\uDFFF]/;
+		var surrogates = /[\uD800-\uDFFF]/g;
+		var leadingSurrogates = /^[\uD800-\uDBFF]$/;
+		var trailingSurrogates = /^[\uDC00-\uDFFF]$/;
+		var digits = /^\d+$/;
+
+		// a placeholder of a raw JSON value
+		var RAW_MARK = uid();
+		// a prefix of keys of a reordered object, see `createOrderedObject`
+		var KEY_MARK = uid();
+		// the last key of a reordered object, marks the end of its serialization
+		var END_MARK = uid();
+
+		var WRONG_SYMBOLS_CONVERSION = !NATIVE_SYMBOL || fails(function () {
+		  var symbol = getBuiltIn('Symbol')('stringify detection');
+		  // MS Edge converts symbol values to JSON as {}
+		  return $stringify([symbol]) !== '[null]'
+		    // WebKit converts symbol values to JSON as null
+		    || $stringify({ a: symbol }) !== '{}'
+		    // V8 throws on boxed symbols
+		    || $stringify(Object(symbol)) !== '{}';
+		});
+
+		// https://github.com/tc39/proposal-well-formed-stringify
+		var ILL_FORMED_UNICODE = fails(function () {
+		  return $stringify('\uDF06\uD834') !== '"\\udf06\\ud834"'
+		    || $stringify('\uDEAD') !== '"\\udead"';
+		});
+
+		var stringifyWithProperSymbolsConversion = WRONG_SYMBOLS_CONVERSION ? function (it, replacer, space) {
+		  return $stringify(it, function (key, value) {
+		    var replaced = call(replacer, this, key, value);
+		    if (!isSymbol(replaced)) return replaced;
+		  }, space);
+		} : $stringify;
+
+		var fixIllFormedJSON = function (match, offset, string) {
+		  var prev = charAt(string, offset - 1);
+		  var next = charAt(string, offset + 1);
+		  if (
+		    (exec(leadingSurrogates, match) && !exec(trailingSurrogates, next)) ||
+		    (exec(trailingSurrogates, match) && !exec(leadingSurrogates, prev))
+		  ) {
+		    return '\\u' + numberToString(charCodeAt(match, 0), 16);
+		  } return match;
+		};
+
+		// `PropertyList` of `JSON.stringify`
+		// https://tc39.es/ecma262/#sec-json.stringify
+		var getPropertyList = function (replacer) {
+		  if (!isArray(replacer)) return;
+		  var rawLength = lengthOfArrayLike(replacer);
+		  var propertyList = [];
+		  // A null-prototype set keeps deduplication linear. Prefix keys since Safari <= 5.1 reports
+		  // `__proto__` as own before insertion, while Chrome < 28 and NodeJS 0.10 ignore the assignment of `true`.
+		  var addedKeys = create(null);
+		  for (var i = 0; i < rawLength; i++) {
+		    var element = replacer[i];
+		    var key;
+		    if (typeof element == 'string') key = element;
+		    else if (typeof element == 'number' || classof(element) === 'Number' || classof(element) === 'String') key = toString(element);
+		    else continue;
+		    var addedKey = '$' + key;
+		    if (!hasOwn(addedKeys, addedKey)) {
+		      addedKeys[addedKey] = true;
+		      push(propertyList, key);
+		    }
+		  }
+		  return propertyList;
+		};
+
+		// values with such an internal slot are unwrapped by `SerializeJSONProperty` instead of being serialized as objects
+		var hasInternalSlot = function (valueOf, it) {
+		  try {
+		    valueOf(it);
+		    return true;
+		  } catch (error) {
+		    return false;
+		  }
+		};
+
+		// the slot check is expensive, so it's performed only for the kind reported by the value itself -
+		// a value lying about its kind via `Symbol.toStringTag` is serialized as an ordinary object
+		var isBoxedPrimitive = function (it) {
+		  var kind = classof(it);
+		  return (kind === 'Number' && hasInternalSlot(thisNumberValue, it))
+		    || (kind === 'String' && hasInternalSlot(stringValueOf, it))
+		    || (kind === 'Boolean' && hasInternalSlot(booleanValueOf, it))
+		    || (!!bigIntValueOf && kind === 'BigInt' && hasInternalSlot(bigIntValueOf, it));
+		};
+
+		// only objects serialized by `SerializeJSONObject` are affected by the property list
+		var isSerializedAsObject = function (it) {
+		  if (!isObject(it) || isCallable(it) || isArray(it)) return false;
+		  try {
+		    // polyfilled symbols are objects, but they should be serialized as symbols
+		    return !isBoxedPrimitive(it) && !isSymbol(it);
+		  // `classof` reads `Symbol.toStringTag` and `isSymbol` could read the prototype, so a proxy could throw -
+		  // it has no internal slots and it's not a symbol anyway
+		  } catch (error) {
+		    return true;
+		  }
+		};
+
+		// the engine unwraps it in the same order as it would read the original property,
+		// so the property is read lazily and `toJSON` is called once and with the original key
+		var createElementHolder = function (holder, key) {
+		  return {
+		    toJSON: function () {
+		      var element = holder[key];
+		      if (isObject(element) || typeof element == 'bigint') {
+		        var elementToJSON = element.toJSON;
+		        if (isCallable(elementToJSON)) element = call(elementToJSON, element, key);
+		      } return element;
+		    }
+		  };
+		};
+
+		// own keys of objects are sorted - integer-like keys are moved to the beginning, and some old engines
+		// skip the own `__proto__` key of a null prototype object in the enumeration (like Firefox < 39)
+		// or treat it as the prototype setter, so such keys should be marked and restored in the serialized string
+		var getKeyPrefix = function (propertyList) {
+		  for (var i = 0, length = propertyList.length; i < length; i++) {
+		    var key = propertyList[i];
+		    if (key === '__proto__' || exec(digits, key)) return KEY_MARK;
+		  } return '';
+		};
+
+		// `SerializeJSONObject` iterates the property list, so the value is replaced with an object with keys in this order
+		var createOrderedObject = function (value, propertyList, keyPrefix) {
+		  // keys are not marked if the property list has neither integer-like keys nor `__proto__`,
+		  // so `Object.prototype` with a setter or a non-writable property should not intercept the assignment
+		  var ordered = create(null);
+		  for (var i = 0, length = propertyList.length; i < length; i++) {
+		    var key = propertyList[i];
+		    ordered[keyPrefix + key] = createElementHolder(value, key);
+		  }
+		  ordered[END_MARK] = null;
+		  return ordered;
+		};
+
+		// `JSON.stringify` method
+		// https://tc39.es/ecma262/#sec-json.stringify
+		// https://github.com/tc39/proposal-json-parse-with-source
+		if ($stringify) $({ target: 'JSON', stat: true, arity: 3, forced: WRONG_SYMBOLS_CONVERSION || ILL_FORMED_UNICODE || !NATIVE_RAW_JSON }, {
+		  stringify: function stringify(text, replacer, space) {
+		    var replacerFunction = isCallable(replacer) ? replacer : undefined;
+		    var propertyList = replacerFunction ? undefined : getPropertyList(replacer);
+		    var keyPrefix = propertyList && getKeyPrefix(propertyList);
+		    var rawStrings = [];
+		    var openObjects = [];
+		    var marked = false;
+		    var root = true;
+		    var rootValue;
+		    var gap;
+
+		    // lone surrogates are fixed below in the whole result, so a gap with them is replaced by a control char,
+		    // which is escaped everywhere else, and put back after the fix; a boxed string is converted only here
+		    if (ILL_FORMED_UNICODE) {
+		      if (isObject(space) && hasInternalSlot(stringValueOf, space)) space = $String(space);
+		      if (typeof space == 'string' && exec(surrogate, space)) {
+		        gap = slice(space, 0, 10);
+		        space = '\u0001';
+		      }
+		    }
+
+		    var json = stringifyWithProperSymbolsConversion(text, function (key, value) {
+		      // some old implementations (like WebKit) could pass numbers as keys
+		      key = $String(key);
+
+		      if (propertyList) {
+		        if (key === END_MARK) {
+		          pop(openObjects);
+		          return;
+		        }
+		        // only host objects with an unusual `typeof` could be serialized as objects without reordering,
+		        // like `document.all` in IE11
+		        if (typeof this != 'object' && !includes(propertyList, key)) return;
+		      } else if (replacerFunction) value = call(replacerFunction, this, key, value);
+
+		      if (root) {
+		        root = false;
+		        rootValue = value;
+		      }
+
+		      if (isRawJSON(value)) {
+		        if (NATIVE_RAW_JSON) return value;
+		        marked = true;
+		        return RAW_MARK + (push(rawStrings, value.rawJSON) - 1);
+		      }
+
+		      if (propertyList && isSerializedAsObject(value)) {
+		        // reordered objects are new each time, so cycles should be detected before the engine does it
+		        if (includes(openObjects, value)) throw new $TypeError('Converting circular structure to JSON');
+		        var ordered = createOrderedObject(value, propertyList, keyPrefix);
+		        push(openObjects, value);
+		        if (keyPrefix) marked = true;
+		        return ordered;
+		      }
+
+		      return value;
+		    }, space);
+
+		    // IE8 returns a string instead of `undefined` when the root, after `toJSON` and the replacer, is not serializable
+		    if (rootValue === undefined || isSymbol(rootValue) || isCallable(rootValue)) return;
+
+		    if (typeof json != 'string') return json;
+
+		    if (ILL_FORMED_UNICODE) {
+		      json = replace(json, surrogates, fixIllFormedJSON);
+		      if (gap) json = join(split(json, '\u0001'), gap);
+		    }
+
+		    if (!marked) return json;
+
+		    // marks are unique and the serialization doesn't escape them, so they are found as substrings -
+		    // the result is not parsed since the gap could contain anything, quotes included
+		    var parts = split(join(split(json, KEY_MARK), ''), '"' + RAW_MARK);
+		    var result = parts[0];
+
+		    for (var i = 1, length = parts.length; i < length; i++) {
+		      var end = stringIndexOf(parts[i], '"');
+		      result += rawStrings[slice(parts[i], 0, end)] + slice(parts[i], end + 1);
+		    }
+
+		    return result;
+		  }
+		});
+		return es_json_stringify;
 	}
 
 	var stringify$2;
@@ -17320,6 +15334,7 @@
 	function requireStringify$2 () {
 		if (hasRequiredStringify$2) return stringify$2;
 		hasRequiredStringify$2 = 1;
+		requireEs_date_toIsoString();
 		requireEs_date_toJson();
 		requireEs_json_stringify();
 		var path = /*@__PURE__*/ requirePath();
@@ -17360,617 +15375,182 @@
 	var stringifyExports = requireStringify();
 	var _JSON$stringify = /*@__PURE__*/getDefaultExportFromCjs(stringifyExports);
 
-	var defineProperty$5 = {exports: {}};
+	var es_array_slice = {};
 
-	var es_object_defineProperty = {};
+	var hasRequiredEs_array_slice;
 
-	var hasRequiredEs_object_defineProperty;
-
-	function requireEs_object_defineProperty () {
-		if (hasRequiredEs_object_defineProperty) return es_object_defineProperty;
-		hasRequiredEs_object_defineProperty = 1;
+	function requireEs_array_slice () {
+		if (hasRequiredEs_array_slice) return es_array_slice;
+		hasRequiredEs_array_slice = 1;
 		var $ = /*@__PURE__*/ require_export();
-		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
-
-		// `Object.defineProperty` method
-		// https://tc39.es/ecma262/#sec-object.defineproperty
-		// eslint-disable-next-line es/no-object-defineproperty -- safe
-		$({ target: 'Object', stat: true, forced: Object.defineProperty !== defineProperty, sham: !DESCRIPTORS }, {
-		  defineProperty: defineProperty
-		});
-		return es_object_defineProperty;
-	}
-
-	var hasRequiredDefineProperty$5;
-
-	function requireDefineProperty$5 () {
-		if (hasRequiredDefineProperty$5) return defineProperty$5.exports;
-		hasRequiredDefineProperty$5 = 1;
-		requireEs_object_defineProperty();
-		var path = /*@__PURE__*/ requirePath();
-
-		var Object = path.Object;
-
-		var $defineProperty = defineProperty$5.exports = function defineProperty(it, key, desc) {
-		  return Object.defineProperty(it, key, desc);
-		};
-
-		if (Object.defineProperty.sham) $defineProperty.sham = true;
-		return defineProperty$5.exports;
-	}
-
-	var defineProperty$4;
-	var hasRequiredDefineProperty$4;
-
-	function requireDefineProperty$4 () {
-		if (hasRequiredDefineProperty$4) return defineProperty$4;
-		hasRequiredDefineProperty$4 = 1;
-		var parent = /*@__PURE__*/ requireDefineProperty$5();
-
-		defineProperty$4 = parent;
-		return defineProperty$4;
-	}
-
-	var defineProperty$3;
-	var hasRequiredDefineProperty$3;
-
-	function requireDefineProperty$3 () {
-		if (hasRequiredDefineProperty$3) return defineProperty$3;
-		hasRequiredDefineProperty$3 = 1;
-		var parent = /*@__PURE__*/ requireDefineProperty$4();
-
-		defineProperty$3 = parent;
-		return defineProperty$3;
-	}
-
-	var defineProperty$2;
-	var hasRequiredDefineProperty$2;
-
-	function requireDefineProperty$2 () {
-		if (hasRequiredDefineProperty$2) return defineProperty$2;
-		hasRequiredDefineProperty$2 = 1;
-		var parent = /*@__PURE__*/ requireDefineProperty$3();
-
-		defineProperty$2 = parent;
-		return defineProperty$2;
-	}
-
-	var defineProperty$1;
-	var hasRequiredDefineProperty$1;
-
-	function requireDefineProperty$1 () {
-		if (hasRequiredDefineProperty$1) return defineProperty$1;
-		hasRequiredDefineProperty$1 = 1;
-		defineProperty$1 = /*@__PURE__*/ requireDefineProperty$2();
-		return defineProperty$1;
-	}
-
-	var definePropertyExports$1 = /*@__PURE__*/ requireDefineProperty$1();
-	var _Object$defineProperty$1 = /*@__PURE__*/getDefaultExportFromCjs(definePropertyExports$1);
-
-	var iterator$4;
-	var hasRequiredIterator$4;
-
-	function requireIterator$4 () {
-		if (hasRequiredIterator$4) return iterator$4;
-		hasRequiredIterator$4 = 1;
-		requireEs_array_iterator();
-		requireEs_string_iterator();
-		requireEs_symbol_iterator();
-		var WrappedWellKnownSymbolModule = /*@__PURE__*/ requireWellKnownSymbolWrapped();
-
-		iterator$4 = WrappedWellKnownSymbolModule.f('iterator');
-		return iterator$4;
-	}
-
-	var iterator$3;
-	var hasRequiredIterator$3;
-
-	function requireIterator$3 () {
-		if (hasRequiredIterator$3) return iterator$3;
-		hasRequiredIterator$3 = 1;
-		var parent = /*@__PURE__*/ requireIterator$4();
-		requireWeb_domCollections_iterator();
-
-		iterator$3 = parent;
-		return iterator$3;
-	}
-
-	var iterator$2;
-	var hasRequiredIterator$2;
-
-	function requireIterator$2 () {
-		if (hasRequiredIterator$2) return iterator$2;
-		hasRequiredIterator$2 = 1;
-		var parent = /*@__PURE__*/ requireIterator$3();
-
-		iterator$2 = parent;
-		return iterator$2;
-	}
-
-	var iterator$1;
-	var hasRequiredIterator$1;
-
-	function requireIterator$1 () {
-		if (hasRequiredIterator$1) return iterator$1;
-		hasRequiredIterator$1 = 1;
-		var parent = /*@__PURE__*/ requireIterator$2();
-
-		iterator$1 = parent;
-		return iterator$1;
-	}
-
-	var iterator;
-	var hasRequiredIterator;
-
-	function requireIterator () {
-		if (hasRequiredIterator) return iterator;
-		hasRequiredIterator = 1;
-		iterator = /*@__PURE__*/ requireIterator$1();
-		return iterator;
-	}
-
-	var iteratorExports = /*@__PURE__*/ requireIterator();
-	var _Symbol$iterator = /*@__PURE__*/getDefaultExportFromCjs(iteratorExports);
-
-	function _typeof(o) {
-	  "@babel/helpers - typeof";
-
-	  return _typeof = "function" == typeof _Symbol && "symbol" == typeof _Symbol$iterator ? function (o) {
-	    return typeof o;
-	  } : function (o) {
-	    return o && "function" == typeof _Symbol && o.constructor === _Symbol && o !== _Symbol.prototype ? "symbol" : typeof o;
-	  }, _typeof(o);
-	}
-
-	var toPrimitive$5;
-	var hasRequiredToPrimitive$4;
-
-	function requireToPrimitive$4 () {
-		if (hasRequiredToPrimitive$4) return toPrimitive$5;
-		hasRequiredToPrimitive$4 = 1;
-		requireEs_symbol_toPrimitive();
-		var WrappedWellKnownSymbolModule = /*@__PURE__*/ requireWellKnownSymbolWrapped();
-
-		toPrimitive$5 = WrappedWellKnownSymbolModule.f('toPrimitive');
-		return toPrimitive$5;
-	}
-
-	var toPrimitive$4;
-	var hasRequiredToPrimitive$3;
-
-	function requireToPrimitive$3 () {
-		if (hasRequiredToPrimitive$3) return toPrimitive$4;
-		hasRequiredToPrimitive$3 = 1;
-		var parent = /*@__PURE__*/ requireToPrimitive$4();
-
-		toPrimitive$4 = parent;
-		return toPrimitive$4;
-	}
-
-	var toPrimitive$3;
-	var hasRequiredToPrimitive$2;
-
-	function requireToPrimitive$2 () {
-		if (hasRequiredToPrimitive$2) return toPrimitive$3;
-		hasRequiredToPrimitive$2 = 1;
-		var parent = /*@__PURE__*/ requireToPrimitive$3();
-
-		toPrimitive$3 = parent;
-		return toPrimitive$3;
-	}
-
-	var toPrimitive$2;
-	var hasRequiredToPrimitive$1;
-
-	function requireToPrimitive$1 () {
-		if (hasRequiredToPrimitive$1) return toPrimitive$2;
-		hasRequiredToPrimitive$1 = 1;
-		var parent = /*@__PURE__*/ requireToPrimitive$2();
-
-		toPrimitive$2 = parent;
-		return toPrimitive$2;
-	}
-
-	var toPrimitive$1;
-	var hasRequiredToPrimitive;
-
-	function requireToPrimitive () {
-		if (hasRequiredToPrimitive) return toPrimitive$1;
-		hasRequiredToPrimitive = 1;
-		toPrimitive$1 = /*@__PURE__*/ requireToPrimitive$1();
-		return toPrimitive$1;
-	}
-
-	var toPrimitiveExports = /*@__PURE__*/ requireToPrimitive();
-	var _Symbol$toPrimitive = /*@__PURE__*/getDefaultExportFromCjs(toPrimitiveExports);
-
-	function toPrimitive(t, e) {
-	  if ("object" != _typeof(t) || !t) return t;
-	  var r;
-	  if ("undefined" != typeof _Symbol && void 0 !== (r = t[_Symbol$toPrimitive])) {
-	    var i = r.call(t, e);
-	    if ("object" != _typeof(i)) return i;
-	    throw new TypeError("@@toPrimitive must return a primitive value.");
-	  }
-	  return ("string" === e ? String : Number)(t);
-	}
-
-	function toPropertyKey(t) {
-	  var i = toPrimitive(t, "string");
-	  return "symbol" == _typeof(i) ? i : i + "";
-	}
-
-	function _defineProperty(e, r, t) {
-	  return (r = toPropertyKey(r)) in e ? _Object$defineProperty$1(e, r, {
-	    value: t,
-	    enumerable: true,
-	    configurable: true,
-	    writable: true
-	  }) : e[r] = t, e;
-	}
-
-	var getOwnPropertySymbols$2;
-	var hasRequiredGetOwnPropertySymbols$2;
-
-	function requireGetOwnPropertySymbols$2 () {
-		if (hasRequiredGetOwnPropertySymbols$2) return getOwnPropertySymbols$2;
-		hasRequiredGetOwnPropertySymbols$2 = 1;
-		requireEs_symbol();
-		var path = /*@__PURE__*/ requirePath();
-
-		getOwnPropertySymbols$2 = path.Object.getOwnPropertySymbols;
-		return getOwnPropertySymbols$2;
-	}
-
-	var getOwnPropertySymbols$1;
-	var hasRequiredGetOwnPropertySymbols$1;
-
-	function requireGetOwnPropertySymbols$1 () {
-		if (hasRequiredGetOwnPropertySymbols$1) return getOwnPropertySymbols$1;
-		hasRequiredGetOwnPropertySymbols$1 = 1;
-		var parent = /*@__PURE__*/ requireGetOwnPropertySymbols$2();
-
-		getOwnPropertySymbols$1 = parent;
-		return getOwnPropertySymbols$1;
-	}
-
-	var getOwnPropertySymbols;
-	var hasRequiredGetOwnPropertySymbols;
-
-	function requireGetOwnPropertySymbols () {
-		if (hasRequiredGetOwnPropertySymbols) return getOwnPropertySymbols;
-		hasRequiredGetOwnPropertySymbols = 1;
-		getOwnPropertySymbols = /*@__PURE__*/ requireGetOwnPropertySymbols$1();
-		return getOwnPropertySymbols;
-	}
-
-	var getOwnPropertySymbolsExports = requireGetOwnPropertySymbols();
-	var _Object$getOwnPropertySymbols = /*@__PURE__*/getDefaultExportFromCjs(getOwnPropertySymbolsExports);
-
-	var es_array_filter = {};
-
-	var hasRequiredEs_array_filter;
-
-	function requireEs_array_filter () {
-		if (hasRequiredEs_array_filter) return es_array_filter;
-		hasRequiredEs_array_filter = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var $filter = /*@__PURE__*/ requireArrayIteration().filter;
-		var arrayMethodHasSpeciesSupport = /*@__PURE__*/ requireArrayMethodHasSpeciesSupport();
-
-		var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('filter');
-
-		// `Array.prototype.filter` method
-		// https://tc39.es/ecma262/#sec-array.prototype.filter
-		// with adding support of @@species
-		$({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT }, {
-		  filter: function filter(callbackfn /* , thisArg */) {
-		    return $filter(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
-		  }
-		});
-		return es_array_filter;
-	}
-
-	var filter$3;
-	var hasRequiredFilter$3;
-
-	function requireFilter$3 () {
-		if (hasRequiredFilter$3) return filter$3;
-		hasRequiredFilter$3 = 1;
-		requireEs_array_filter();
-		var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
-
-		filter$3 = getBuiltInPrototypeMethod('Array', 'filter');
-		return filter$3;
-	}
-
-	var filter$2;
-	var hasRequiredFilter$2;
-
-	function requireFilter$2 () {
-		if (hasRequiredFilter$2) return filter$2;
-		hasRequiredFilter$2 = 1;
-		var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
-		var method = /*@__PURE__*/ requireFilter$3();
-
-		var ArrayPrototype = Array.prototype;
-
-		filter$2 = function (it) {
-		  var own = it.filter;
-		  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.filter) ? method : own;
-		};
-		return filter$2;
-	}
-
-	var filter$1;
-	var hasRequiredFilter$1;
-
-	function requireFilter$1 () {
-		if (hasRequiredFilter$1) return filter$1;
-		hasRequiredFilter$1 = 1;
-		var parent = /*@__PURE__*/ requireFilter$2();
-
-		filter$1 = parent;
-		return filter$1;
-	}
-
-	var filter;
-	var hasRequiredFilter;
-
-	function requireFilter () {
-		if (hasRequiredFilter) return filter;
-		hasRequiredFilter = 1;
-		filter = /*@__PURE__*/ requireFilter$1();
-		return filter;
-	}
-
-	var filterExports = requireFilter();
-	var _filterInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(filterExports);
-
-	var getOwnPropertyDescriptor$2 = {exports: {}};
-
-	var es_object_getOwnPropertyDescriptor = {};
-
-	var hasRequiredEs_object_getOwnPropertyDescriptor;
-
-	function requireEs_object_getOwnPropertyDescriptor () {
-		if (hasRequiredEs_object_getOwnPropertyDescriptor) return es_object_getOwnPropertyDescriptor;
-		hasRequiredEs_object_getOwnPropertyDescriptor = 1;
-		var $ = /*@__PURE__*/ require_export();
+		var globalThis = /*@__PURE__*/ requireGlobalThis();
 		var fails = /*@__PURE__*/ requireFails();
+		var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+		var isArray = /*@__PURE__*/ requireIsArray$3();
+		var toAbsoluteIndex = /*@__PURE__*/ requireToAbsoluteIndex();
+		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
 		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
-		var nativeGetOwnPropertyDescriptor = /*@__PURE__*/ requireObjectGetOwnPropertyDescriptor().f;
-		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-
-		var FORCED = !DESCRIPTORS || fails(function () { nativeGetOwnPropertyDescriptor(1); });
-
-		// `Object.getOwnPropertyDescriptor` method
-		// https://tc39.es/ecma262/#sec-object.getownpropertydescriptor
-		$({ target: 'Object', stat: true, forced: FORCED, sham: !DESCRIPTORS }, {
-		  getOwnPropertyDescriptor: function getOwnPropertyDescriptor(it, key) {
-		    return nativeGetOwnPropertyDescriptor(toIndexedObject(it), key);
-		  }
-		});
-		return es_object_getOwnPropertyDescriptor;
-	}
-
-	var hasRequiredGetOwnPropertyDescriptor$2;
-
-	function requireGetOwnPropertyDescriptor$2 () {
-		if (hasRequiredGetOwnPropertyDescriptor$2) return getOwnPropertyDescriptor$2.exports;
-		hasRequiredGetOwnPropertyDescriptor$2 = 1;
-		requireEs_object_getOwnPropertyDescriptor();
-		var path = /*@__PURE__*/ requirePath();
-
-		var Object = path.Object;
-
-		var $getOwnPropertyDescriptor = getOwnPropertyDescriptor$2.exports = function getOwnPropertyDescriptor(it, key) {
-		  return Object.getOwnPropertyDescriptor(it, key);
-		};
-
-		if (Object.getOwnPropertyDescriptor.sham) $getOwnPropertyDescriptor.sham = true;
-		return getOwnPropertyDescriptor$2.exports;
-	}
-
-	var getOwnPropertyDescriptor$1;
-	var hasRequiredGetOwnPropertyDescriptor$1;
-
-	function requireGetOwnPropertyDescriptor$1 () {
-		if (hasRequiredGetOwnPropertyDescriptor$1) return getOwnPropertyDescriptor$1;
-		hasRequiredGetOwnPropertyDescriptor$1 = 1;
-		var parent = /*@__PURE__*/ requireGetOwnPropertyDescriptor$2();
-
-		getOwnPropertyDescriptor$1 = parent;
-		return getOwnPropertyDescriptor$1;
-	}
-
-	var getOwnPropertyDescriptor;
-	var hasRequiredGetOwnPropertyDescriptor;
-
-	function requireGetOwnPropertyDescriptor () {
-		if (hasRequiredGetOwnPropertyDescriptor) return getOwnPropertyDescriptor;
-		hasRequiredGetOwnPropertyDescriptor = 1;
-		getOwnPropertyDescriptor = /*@__PURE__*/ requireGetOwnPropertyDescriptor$1();
-		return getOwnPropertyDescriptor;
-	}
-
-	var getOwnPropertyDescriptorExports = requireGetOwnPropertyDescriptor();
-	var _Object$getOwnPropertyDescriptor = /*@__PURE__*/getDefaultExportFromCjs(getOwnPropertyDescriptorExports);
-
-	var es_object_getOwnPropertyDescriptors = {};
-
-	var ownKeys$4;
-	var hasRequiredOwnKeys;
-
-	function requireOwnKeys () {
-		if (hasRequiredOwnKeys) return ownKeys$4;
-		hasRequiredOwnKeys = 1;
-		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var getOwnPropertyNamesModule = /*@__PURE__*/ requireObjectGetOwnPropertyNames();
-		var getOwnPropertySymbolsModule = /*@__PURE__*/ requireObjectGetOwnPropertySymbols();
-		var anObject = /*@__PURE__*/ requireAnObject();
-
-		var concat = uncurryThis([].concat);
-
-		// all object keys, includes non-enumerable and symbols
-		ownKeys$4 = getBuiltIn('Reflect', 'ownKeys') || function ownKeys(it) {
-		  var keys = getOwnPropertyNamesModule.f(anObject(it));
-		  var getOwnPropertySymbols = getOwnPropertySymbolsModule.f;
-		  return getOwnPropertySymbols ? concat(keys, getOwnPropertySymbols(it)) : keys;
-		};
-		return ownKeys$4;
-	}
-
-	var hasRequiredEs_object_getOwnPropertyDescriptors;
-
-	function requireEs_object_getOwnPropertyDescriptors () {
-		if (hasRequiredEs_object_getOwnPropertyDescriptors) return es_object_getOwnPropertyDescriptors;
-		hasRequiredEs_object_getOwnPropertyDescriptors = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-		var ownKeys = /*@__PURE__*/ requireOwnKeys();
-		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
-		var getOwnPropertyDescriptorModule = /*@__PURE__*/ requireObjectGetOwnPropertyDescriptor();
 		var createProperty = /*@__PURE__*/ requireCreateProperty();
+		var getOwnPropertyNames = /*@__PURE__*/ requireObjectGetOwnPropertyNames().f;
+		var getPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
+		var setPrototypeOf = /*@__PURE__*/ requireObjectSetPrototypeOf();
+		var setArrayLength = /*@__PURE__*/ requireArraySetLength();
+		var arraySpeciesConstructor = /*@__PURE__*/ requireArraySpeciesConstructor();
+		var arrayMethodHasSpeciesSupport = /*@__PURE__*/ requireArrayMethodHasSpeciesSupport();
+		var arrayMethodSetsPositiveLength = /*@__PURE__*/ requireArrayMethodSetsPositiveLength();
+		var mayTruncateToNegativeZero = /*@__PURE__*/ requireMayTruncateToNegativeZero();
+		var nativeSlice = /*@__PURE__*/ requireArraySlice();
+		var V8_VERSION = /*@__PURE__*/ requireEnvironmentV8Version();
+		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
 
-		// `Object.getOwnPropertyDescriptors` method
-		// https://tc39.es/ecma262/#sec-object.getownpropertydescriptors
-		$({ target: 'Object', stat: true, sham: !DESCRIPTORS }, {
-		  getOwnPropertyDescriptors: function getOwnPropertyDescriptors(object) {
-		    var O = toIndexedObject(object);
-		    var getOwnPropertyDescriptor = getOwnPropertyDescriptorModule.f;
-		    var keys = ownKeys(O);
-		    var result = {};
-		    var index = 0;
-		    var key, descriptor;
-		    while (keys.length > index) {
-		      descriptor = getOwnPropertyDescriptor(O, key = keys[index++]);
-		      if (descriptor !== undefined) createProperty(result, key, descriptor);
+		// V8 3.15 - 3.29 can assign elements through inherited setters. Earlier versions can invoke
+		// accessors just by listing the names on Object.prototype. In NodeJS, environment-v8-version returns 1 for V8 3.x.
+		// https://github.com/v8/v8/commit/af824eab8f7910e75bb38ce915deb514e62a0be7
+		var versions = V8_VERSION === 1 && globalThis.process && globalThis.process.versions;
+		var CHECK_PROTOTYPES = V8_VERSION >= 25 && V8_VERSION < 40 || versions && /^3\.(?:1[5-9]|2\d)\./.test(versions.v8);
+		var ObjectPrototype = Object.prototype;
+		var $Array = Array;
+		var ArrayPrototype = $Array.prototype;
+		var SPECIES = wellKnownSymbol('species');
+		var max = Math.max;
+		var NO_PROXY = typeof globalThis.Proxy != 'function';
+
+		var isSimpleBound = function (value) {
+		  var type = typeof value;
+		  return value === undefined || value === null || type === 'number' || type === 'string' || type === 'boolean';
+		};
+
+		var HAS_SPECIES_SUPPORT = !CHECK_PROTOTYPES && arrayMethodHasSpeciesSupport('slice');
+
+		// An end that truncates to -0 is kept as -0: V8 5.1 - 6.3 set it as the `length` of the result,
+		// V8 6.4 - 8.1 pass it to the species constructor while elements follow the start.
+		// https://github.com/v8/v8/commit/b590679496e829fd2f88ba4494072f0196c979de
+		// https://issues.chromium.org/issues/42200281
+		var NEGATIVE_ZERO_END = HAS_SPECIES_SUPPORT && !arrayMethodSetsPositiveLength([].slice, [0, -0]);
+
+		// V8 5.1 - 6.3 skip writing the `length` of a species result when the end falls before the start, ChakraCore - of any
+		// empty one, so it fails the probe above too.
+		// https://github.com/v8/v8/commit/b590679496e829fd2f88ba4494072f0196c979de
+		// https://github.com/chakra-core/ChakraCore/blob/a75335bb5ab3905236902b2aede192ab64eed9df/lib/Runtime/Library/JavascriptArray.cpp#L6451-L6455
+		var SKIPS_EMPTY_LENGTH = HAS_SPECIES_SUPPORT && !arrayMethodSetsPositiveLength([].slice, [1, 0]);
+
+		// ChakraCore copies only up to the current length, so when the bounds conversion or the species lookup shrinks an array
+		// with indices on its own prototype, the inherited elements of the dropped range are lost
+		// https://github.com/chakra-core/ChakraCore/blob/a75335bb5ab3905236902b2aede192ab64eed9df/lib/Runtime/Library/JavascriptArray.cpp#L11318
+		var LOSES_INHERITED_ELEMENTS = HAS_SPECIES_SUPPORT && !!setPrototypeOf && fails(function () {
+		  var array = setPrototypeOf([0, 0], setPrototypeOf({ 1: 1 }, ArrayPrototype));
+		  var start = { valueOf: function () {
+		    array.length = 1;
+		    return 0;
+		  } };
+		  return nativeSlice(array, start)[1] !== 1;
+		});
+
+		// ChakraCore truncates the start of an array-like to 32 bits and does not read index 2 ** 32 - 1, which is not an
+		// array index; Firefox < 55 clamps array-like `length` to 32 bits and Safari < 14 converts it to a 32-bit unsigned integer
+		// https://github.com/chakra-core/ChakraCore/blob/a75335bb5ab3905236902b2aede192ab64eed9df/lib/Runtime/Library/JavascriptArray.cpp#L6445-L6446
+		// https://bugzilla.mozilla.org/show_bug.cgi?id=924058
+		// https://bugs.webkit.org/show_bug.cgi?id=211205
+		var LOSES_LARGE_INDICES = HAS_SPECIES_SUPPORT && fails(function () {
+		  var result = nativeSlice({ length: 4294967298, 4294967295: 1, 4294967296: 2 }, 4294967295);
+		  return result[0] !== 1 || result[1] !== 2;
+		});
+
+		var FORCED = !HAS_SPECIES_SUPPORT || NEGATIVE_ZERO_END || SKIPS_EMPTY_LENGTH || LOSES_INHERITED_ELEMENTS || LOSES_LARGE_INDICES;
+
+		// `Array.prototype.slice` method
+		// https://tc39.es/ecma262/#sec-array.prototype.slice
+		// fallback for not array-like ES3 strings and DOM objects
+		$({ target: 'Array', proto: true, forced: FORCED }, {
+		  slice: function slice(start, end) {
+		    var Species;
+		    // only an array with another prototype or an own `constructor` gets another species (unless `Array.prototype` or
+		    // `Array` is changed), so only there the native may keep -0 or skip writing `length`; the check calls no
+		    // `constructor` getter, a proxy sees its traps; ChakraCore loses inherited elements only of an array with another
+		    // prototype, large indices - of a non-array
+		    if (HAS_SPECIES_SUPPORT
+		      && !((SKIPS_EMPTY_LENGTH || NEGATIVE_ZERO_END && mayTruncateToNegativeZero(end)) && isArray(this)
+		        && (hasOwn(this, 'constructor') || getPrototypeOf(this) !== ArrayPrototype))
+		      && (!LOSES_INHERITED_ELEMENTS || !isArray(this) || getPrototypeOf(this) === ArrayPrototype)
+		      && (!LOSES_LARGE_INDICES || isArray(this))) {
+		      return nativeSlice(this, start, end);
 		    }
+		    // fast path for plain arrays on engines without proper `@@species` support (e.g. Hermes, Rhino, legacy engines);
+		    // primitive bounds cannot shrink the array, and branching on `end === undefined` avoids IE <= 8 treating it as 0
+		    // Rhino 1.7.13 throws a Java exception in Array.isArray on an undefined receiver
+		    if (!CHECK_PROTOTYPES && !HAS_SPECIES_SUPPORT && this !== undefined && isArray(this)
+		      && isSimpleBound(start) && isSimpleBound(end)
+		      && ArrayPrototype.constructor === $Array
+		      && !hasOwn(this, 'constructor') && getPrototypeOf(this) === ArrayPrototype
+		      && ((Species = $Array[SPECIES]) === $Array || Species === undefined || Species === null)) {
+		      return end === undefined ? nativeSlice(this, start) : nativeSlice(this, start, end);
+		    }
+		    var O = toIndexedObject(this);
+		    var length = lengthOfArrayLike(O);
+		    var k = toAbsoluteIndex(start, length);
+		    var fin = end === undefined ? length : toAbsoluteIndex(end, length);
+		    var Constructor = Species !== undefined ? Species : arraySpeciesConstructor(O);
+		    // Bound or species conversion may have shortened the source.
+		    // Keep sparse arrays fast. Old V8 lists indices first. Check after both conversions, which may add setters.
+		    if ((NO_PROXY || CHECK_PROTOTYPES) && Constructor === $Array && isArray(O) && fin <= O.length
+		      && (!CHECK_PROTOTYPES || !ArrayPrototype.length && getPrototypeOf(ArrayPrototype) === ObjectPrototype
+		        && !(getOwnPropertyNames(ObjectPrototype)[0] >= 0))) {
+		      return nativeSlice(O, k, fin);
+		    }
+		    var result = new Constructor(max(fin - k, 0));
+		    var n;
+		    for (n = 0; k < fin; k++, n++) if (hasIndex(O, k)) createProperty(result, n, O[k]);
+		    setArrayLength(result, n);
 		    return result;
 		  }
 		});
-		return es_object_getOwnPropertyDescriptors;
+		return es_array_slice;
 	}
 
-	var getOwnPropertyDescriptors$2;
-	var hasRequiredGetOwnPropertyDescriptors$2;
+	var slice$3;
+	var hasRequiredSlice$3;
 
-	function requireGetOwnPropertyDescriptors$2 () {
-		if (hasRequiredGetOwnPropertyDescriptors$2) return getOwnPropertyDescriptors$2;
-		hasRequiredGetOwnPropertyDescriptors$2 = 1;
-		requireEs_object_getOwnPropertyDescriptors();
-		var path = /*@__PURE__*/ requirePath();
+	function requireSlice$3 () {
+		if (hasRequiredSlice$3) return slice$3;
+		hasRequiredSlice$3 = 1;
+		requireEs_array_slice();
+		requireEs_array_species();
+		var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
 
-		getOwnPropertyDescriptors$2 = path.Object.getOwnPropertyDescriptors;
-		return getOwnPropertyDescriptors$2;
+		slice$3 = getBuiltInPrototypeMethod('Array', 'slice');
+		return slice$3;
 	}
 
-	var getOwnPropertyDescriptors$1;
-	var hasRequiredGetOwnPropertyDescriptors$1;
+	var slice$2;
+	var hasRequiredSlice$2;
 
-	function requireGetOwnPropertyDescriptors$1 () {
-		if (hasRequiredGetOwnPropertyDescriptors$1) return getOwnPropertyDescriptors$1;
-		hasRequiredGetOwnPropertyDescriptors$1 = 1;
-		var parent = /*@__PURE__*/ requireGetOwnPropertyDescriptors$2();
+	function requireSlice$2 () {
+		if (hasRequiredSlice$2) return slice$2;
+		hasRequiredSlice$2 = 1;
+		var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
+		var method = /*@__PURE__*/ requireSlice$3();
 
-		getOwnPropertyDescriptors$1 = parent;
-		return getOwnPropertyDescriptors$1;
-	}
+		var ArrayPrototype = Array.prototype;
 
-	var getOwnPropertyDescriptors;
-	var hasRequiredGetOwnPropertyDescriptors;
-
-	function requireGetOwnPropertyDescriptors () {
-		if (hasRequiredGetOwnPropertyDescriptors) return getOwnPropertyDescriptors;
-		hasRequiredGetOwnPropertyDescriptors = 1;
-		getOwnPropertyDescriptors = /*@__PURE__*/ requireGetOwnPropertyDescriptors$1();
-		return getOwnPropertyDescriptors;
-	}
-
-	var getOwnPropertyDescriptorsExports = requireGetOwnPropertyDescriptors();
-	var _Object$getOwnPropertyDescriptors = /*@__PURE__*/getDefaultExportFromCjs(getOwnPropertyDescriptorsExports);
-
-	var defineProperties$2 = {exports: {}};
-
-	var es_object_defineProperties = {};
-
-	var hasRequiredEs_object_defineProperties;
-
-	function requireEs_object_defineProperties () {
-		if (hasRequiredEs_object_defineProperties) return es_object_defineProperties;
-		hasRequiredEs_object_defineProperties = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-		var defineProperties = /*@__PURE__*/ requireObjectDefineProperties().f;
-
-		// `Object.defineProperties` method
-		// https://tc39.es/ecma262/#sec-object.defineproperties
-		// eslint-disable-next-line es/no-object-defineproperties -- safe
-		$({ target: 'Object', stat: true, forced: Object.defineProperties !== defineProperties, sham: !DESCRIPTORS }, {
-		  defineProperties: defineProperties
-		});
-		return es_object_defineProperties;
-	}
-
-	var hasRequiredDefineProperties$2;
-
-	function requireDefineProperties$2 () {
-		if (hasRequiredDefineProperties$2) return defineProperties$2.exports;
-		hasRequiredDefineProperties$2 = 1;
-		requireEs_object_defineProperties();
-		var path = /*@__PURE__*/ requirePath();
-
-		var Object = path.Object;
-
-		var $defineProperties = defineProperties$2.exports = function defineProperties(T, D) {
-		  return Object.defineProperties(T, D);
+		slice$2 = function (it) {
+		  var own = it.slice;
+		  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.slice) ? method : own;
 		};
-
-		if (Object.defineProperties.sham) $defineProperties.sham = true;
-		return defineProperties$2.exports;
+		return slice$2;
 	}
 
-	var defineProperties$1;
-	var hasRequiredDefineProperties$1;
+	var slice$1;
+	var hasRequiredSlice$1;
 
-	function requireDefineProperties$1 () {
-		if (hasRequiredDefineProperties$1) return defineProperties$1;
-		hasRequiredDefineProperties$1 = 1;
-		var parent = /*@__PURE__*/ requireDefineProperties$2();
+	function requireSlice$1 () {
+		if (hasRequiredSlice$1) return slice$1;
+		hasRequiredSlice$1 = 1;
+		var parent = /*@__PURE__*/ requireSlice$2();
 
-		defineProperties$1 = parent;
-		return defineProperties$1;
+		slice$1 = parent;
+		return slice$1;
 	}
-
-	var defineProperties;
-	var hasRequiredDefineProperties;
-
-	function requireDefineProperties () {
-		if (hasRequiredDefineProperties) return defineProperties;
-		hasRequiredDefineProperties = 1;
-		defineProperties = /*@__PURE__*/ requireDefineProperties$1();
-		return defineProperties;
-	}
-
-	var definePropertiesExports = requireDefineProperties();
-	var _Object$defineProperties = /*@__PURE__*/getDefaultExportFromCjs(definePropertiesExports);
-
-	var defineProperty;
-	var hasRequiredDefineProperty;
-
-	function requireDefineProperty () {
-		if (hasRequiredDefineProperty) return defineProperty;
-		hasRequiredDefineProperty = 1;
-		defineProperty = /*@__PURE__*/ requireDefineProperty$4();
-		return defineProperty;
-	}
-
-	var definePropertyExports = requireDefineProperty();
-	var _Object$defineProperty = /*@__PURE__*/getDefaultExportFromCjs(definePropertyExports);
 
 	var slice;
 	var hasRequiredSlice;
@@ -17978,7 +15558,7 @@
 	function requireSlice () {
 		if (hasRequiredSlice) return slice;
 		hasRequiredSlice = 1;
-		slice = /*@__PURE__*/ requireSlice$4();
+		slice = /*@__PURE__*/ requireSlice$1();
 		return slice;
 	}
 
@@ -17999,9 +15579,12 @@
 		var abs = Math.abs;
 		var sqrt = Math.sqrt;
 
-		// Chrome 77 bug
-		// https://bugs.chromium.org/p/v8/issues/detail?id=9546
-		var FORCED = !!$hypot && $hypot(Infinity, NaN) !== Infinity;
+		var FORCED = !!$hypot && (
+		  // Chrome 77 bug: https://issues.chromium.org/issues/42212727
+		  $hypot(Infinity, NaN) !== Infinity
+		  // Rhino < 1.9.2 bug, Infinity on big arguments and 0 on tiny ones: https://github.com/mozilla/rhino/pull/2522
+		  || $hypot(1e300) === Infinity
+		);
 
 		// `Math.hypot` method
 		// https://tc39.es/ecma262/#sec-math.hypot
@@ -18079,11 +15662,27 @@
 		var toObject = /*@__PURE__*/ requireToObject();
 		var toAbsoluteIndex = /*@__PURE__*/ requireToAbsoluteIndex();
 		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
+		var fails = /*@__PURE__*/ requireFails();
+
+		// eslint-disable-next-line es/no-array-prototype-fill -- safe
+		var nativeFill = [].fill;
+
+		// the native method on an array-like with a non-writable element
+		var fillLocked = function (length) {
+		  return function () {
+		    // eslint-disable-next-line es/no-object-defineproperty -- safe
+		    nativeFill.call(Object.defineProperty({ length: length }, 0, { writable: false }));
+		  };
+		};
+
+		// V8 ~ Chrome 45-47 reads the length of array-likes with `ToUint32` instead of `ToLength`
+		// a negative length is tried only if the method stops on a non-writable element,
+		// otherwise an engine with such a bug would write 2 ** 32 elements
+		var CORRECT_NATIVE = nativeFill && fails(fillLocked(1)) && !fails(fillLocked(-1));
 
 		// `Array.prototype.fill` method implementation
 		// https://tc39.es/ecma262/#sec-array.prototype.fill
-		// eslint-disable-next-line es/no-array-prototype-fill -- fallback included
-		arrayFill = [].fill || function fill(value /* , start = 0, end = @length */) {
+		arrayFill = CORRECT_NATIVE ? nativeFill : function fill(value /* , start = 0, end = @length */) {
 		  var O = toObject(this);
 		  var length = lengthOfArrayLike(O);
 		  var argumentsLength = arguments.length;
@@ -18107,11 +15706,12 @@
 
 		// `Array.prototype.fill` method
 		// https://tc39.es/ecma262/#sec-array.prototype.fill
-		$({ target: 'Array', proto: true }, {
+		// eslint-disable-next-line es/no-array-prototype-fill -- safe
+		$({ target: 'Array', proto: true, forced: [].fill !== fill }, {
 		  fill: fill
 		});
 
-		// https://tc39.es/ecma262/#sec-array.prototype-@@unscopables
+		// https://tc39.es/ecma262/#sec-array.prototype-%symbol.unscopables%
 		addToUnscopables('fill');
 		return es_array_fill;
 	}
@@ -18326,7 +15926,7 @@
 	   * @param arrowData - The data determining the result of the transformation.
 	   */
 	  static transform(points, arrowData) {
-	    if (!_Array$isArray$1(points)) {
+	    if (!_Array$isArray(points)) {
 	      points = [points];
 	    }
 	    const x = arrowData.point.x;
@@ -18758,12 +16358,21 @@
 	  }
 	}
 
-	function ownKeys$3(e, r) { var t = _Object$keys(e); if (_Object$getOwnPropertySymbols) { var o = _Object$getOwnPropertySymbols(e); r && (o = _filterInstanceProperty(o).call(o, function (r) { return _Object$getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
-	function _objectSpread$3(e) { for (var r = 1; r < arguments.length; r++) { var _context2, _context3; var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? _forEachInstanceProperty(_context2 = ownKeys$3(Object(t), true)).call(_context2, function (r) { _defineProperty(e, r, t[r]); }) : _Object$getOwnPropertyDescriptors ? _Object$defineProperties(e, _Object$getOwnPropertyDescriptors(t)) : _forEachInstanceProperty(_context3 = ownKeys$3(Object(t))).call(_context3, function (r) { _Object$defineProperty(e, r, _Object$getOwnPropertyDescriptor(t, r)); }); } return e; }
 	/**
 	 * The Base Class for all edges.
 	 */
 	class EdgeBase {
+	  // Initialized in setOptions
+
+	  // Initialized in setOptions
+
+	  color = {};
+	  colorDirty = true;
+	  // Initialized in setOptions
+
+	  // Initialized in setOptions
+	  hoverWidth = 1.5;
+	  selectionWidth = 2;
 	  /**
 	   * Create a new instance.
 	   * @param options - The options object of given edge.
@@ -18771,13 +16380,6 @@
 	   * @param labelModule - Label module.
 	   */
 	  constructor(options, body, labelModule) {
-	    // Initialized in setOptions
-	    // Initialized in setOptions
-	    _defineProperty(this, "color", {});
-	    _defineProperty(this, "colorDirty", true);
-	    // Initialized in setOptions
-	    _defineProperty(this, "hoverWidth", 1.5);
-	    _defineProperty(this, "selectionWidth", 2);
 	    this._body = body;
 	    this._labelModule = labelModule;
 	    this.setOptions(options);
@@ -18828,11 +16430,7 @@
 	      // draw line
 	      this._line(ctx, values, viaNode, fromPoint, toPoint);
 	    } else {
-	      const _this$_getCircleData = this._getCircleData(ctx),
-	        _this$_getCircleData2 = _slicedToArray(_this$_getCircleData, 3),
-	        x = _this$_getCircleData2[0],
-	        y = _this$_getCircleData2[1],
-	        radius = _this$_getCircleData2[2];
+	      const [x, y, radius] = this._getCircleData(ctx);
 	      this._circle(ctx, values, x, y, radius);
 	    }
 	  }
@@ -18846,7 +16444,7 @@
 	   */
 	  _drawDashedLine(ctx, values, viaNode, _fromPoint, _toPoint) {
 	    ctx.lineCap = "round";
-	    const pattern = _Array$isArray$1(values.dashes) ? values.dashes : [5, 5];
+	    const pattern = _Array$isArray(values.dashes) ? values.dashes : [5, 5];
 	    // only firefox and chrome support this method, else we use the legacy one.
 	    if (ctx.setLineDash !== undefined) {
 	      ctx.save();
@@ -18858,11 +16456,7 @@
 	        // draw line
 	        this._line(ctx, values, viaNode);
 	      } else {
-	        const _this$_getCircleData3 = this._getCircleData(ctx),
-	          _this$_getCircleData4 = _slicedToArray(_this$_getCircleData3, 3),
-	          x = _this$_getCircleData4[0],
-	          y = _this$_getCircleData4[1],
-	          radius = _this$_getCircleData4[2];
+	        const [x, y, radius] = this._getCircleData(ctx);
 	        this._circle(ctx, values, x, y, radius);
 	      }
 	      // restore the dash settings.
@@ -18875,11 +16469,7 @@
 	        // draw line
 	        drawDashedLine(ctx, this.from.x, this.from.y, this.to.x, this.to.y, pattern);
 	      } else {
-	        const _this$_getCircleData5 = this._getCircleData(ctx),
-	          _this$_getCircleData6 = _slicedToArray(_this$_getCircleData5, 3),
-	          x = _this$_getCircleData6[0],
-	          y = _this$_getCircleData6[1],
-	          radius = _this$_getCircleData6[2];
+	        const [x, y, radius] = this._getCircleData(ctx);
 	        this._circle(ctx, values, x, y, radius);
 	      }
 	      // draw shadow if enabled
@@ -18912,10 +16502,7 @@
 	      };
 	    } else {
 	      var _context;
-	      const _this$_getCircleData$ = _sliceInstanceProperty(_context = this._getCircleData(ctx)).call(_context, 0, 2),
-	        _this$_getCircleData$2 = _slicedToArray(_this$_getCircleData$, 2),
-	        x = _this$_getCircleData$2[0],
-	        y = _this$_getCircleData$2[1];
+	      const [x, y] = _sliceInstanceProperty(_context = this._getCircleData(ctx)).call(_context, 0, 2);
 	      return {
 	        from: this._findBorderPositionCircle(this.from, ctx, {
 	          x,
@@ -19019,9 +16606,10 @@
 	      }
 	      ++iteration;
 	    } while (low <= high && iteration < maxIterations);
-	    return _objectSpread$3(_objectSpread$3({}, pos), {}, {
+	    return {
+	      ...pos,
 	      t: middle
-	    });
+	    };
 	  }
 	  /**
 	   * Get the line width of the edge. Depends on width and whether one of the connected nodes is selected.
@@ -19129,11 +16717,7 @@
 	    if (this.from != this.to) {
 	      return this._getDistanceToEdge(x1, y1, x2, y2, x3, y3);
 	    } else {
-	      const _this$_getCircleData7 = this._getCircleData(undefined),
-	        _this$_getCircleData8 = _slicedToArray(_this$_getCircleData7, 3),
-	        x = _this$_getCircleData8[0],
-	        y = _this$_getCircleData8[1],
-	        radius = _this$_getCircleData8[2];
+	      const [x, y, radius] = this._getCircleData(undefined);
 	      const dx = x - x3;
 	      const dy = y - y3;
 	      return Math.abs(Math.sqrt(dx * dx + dy * dy) - radius);
@@ -19228,11 +16812,7 @@
 	      }
 	    } else {
 	      // draw circle
-	      const _this$_getCircleData9 = this._getCircleData(ctx),
-	        _this$_getCircleData0 = _slicedToArray(_this$_getCircleData9, 3),
-	        x = _this$_getCircleData0[0],
-	        y = _this$_getCircleData0[1],
-	        radius = _this$_getCircleData0[2];
+	      const [x, y, radius] = this._getCircleData(ctx);
 	      if (position === "from") {
 	        const low = this.options.selfReference.angle;
 	        const high = this.options.selfReference.angle + Math.PI;
@@ -19350,7 +16930,7 @@
 	  setStrokeDashed(ctx, dashes) {
 	    if (dashes !== false) {
 	      if (ctx.setLineDash !== undefined) {
-	        const pattern = _Array$isArray$1(dashes) ? dashes : [5, 5];
+	        const pattern = _Array$isArray(dashes) ? dashes : [5, 5];
 	        ctx.setLineDash(pattern);
 	      } else {
 	        console.warn("setLineDash is not supported in this browser. The dashed stroke cannot be used.");
@@ -19365,8 +16945,6 @@
 	  }
 	}
 
-	function ownKeys$2(e, r) { var t = _Object$keys(e); if (_Object$getOwnPropertySymbols) { var o = _Object$getOwnPropertySymbols(e); r && (o = _filterInstanceProperty(o).call(o, function (r) { return _Object$getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
-	function _objectSpread$2(e) { for (var r = 1; r < arguments.length; r++) { var _context, _context2; var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? _forEachInstanceProperty(_context = ownKeys$2(Object(t), true)).call(_context, function (r) { _defineProperty(e, r, t[r]); }) : _Object$getOwnPropertyDescriptors ? _Object$defineProperties(e, _Object$getOwnPropertyDescriptors(t)) : _forEachInstanceProperty(_context2 = ownKeys$2(Object(t))).call(_context2, function (r) { _Object$defineProperty(e, r, _Object$getOwnPropertyDescriptor(t, r)); }); } return e; }
 	/**
 	 * The Base Class for all Bezier edges.
 	 * Bezier curves are used to model smooth gradual curves in paths between nodes.
@@ -19426,9 +17004,10 @@
 	      }
 	      ++iteration;
 	    } while (low <= high && iteration < maxIterations);
-	    return _objectSpread$2(_objectSpread$2({}, pos), {}, {
+	    return {
+	      ...pos,
 	      t: middle
-	    });
+	    };
 	  }
 	  /**
 	   * Calculate the distance between a point (x3,y3) and a line segment from (x1,y1) to (x2,y2).
@@ -19506,6 +17085,8 @@
 	 * @augments BezierEdgeBase
 	 */
 	class BezierEdgeDynamic extends BezierEdgeBase {
+	  // @ts-expect-error constructor → super → super → setOptions → setupSupportNode
+	  via = this.via;
 	  /**
 	   * Create a new instance.
 	   * @param options - The options object of given edge.
@@ -19515,8 +17096,6 @@
 	  constructor(options, body, labelModule) {
 	    //this.via = undefined; // Here for completeness but not allowed to defined before super() is invoked.
 	    super(options, body, labelModule); // --> this calls the setOptions below
-	    // @ts-expect-error constructor → super → super → setOptions → setupSupportNode
-	    _defineProperty(this, "via", this.via);
 	    this._boundFunction = () => {
 	      this.positionBezierNode();
 	    };
@@ -19629,11 +17208,7 @@
 	  getPoint(position) {
 	    let viaNode = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : this.via;
 	    if (this.from === this.to) {
-	      const _this$_getCircleData = this._getCircleData(),
-	        _this$_getCircleData2 = _slicedToArray(_this$_getCircleData, 3),
-	        cx = _this$_getCircleData2[0],
-	        cy = _this$_getCircleData2[1],
-	        cr = _this$_getCircleData2[2];
+	      const [cx, cy, cr] = this._getCircleData();
 	      const a = 2 * Math.PI * (1 - position);
 	      return {
 	        x: cx + cr * Math.sin(a),
@@ -19927,19 +17502,13 @@
 	  }
 	  /** @inheritDoc */
 	  _getDistanceToEdge(x1, y1, x2, y2, x3, y3) {
-	    let _ref = arguments.length > 6 && arguments[6] !== undefined ? arguments[6] : this._getViaCoordinates(),
-	      _ref2 = _slicedToArray(_ref, 2),
-	      via1 = _ref2[0],
-	      via2 = _ref2[1];
+	    let [via1, via2] = arguments.length > 6 && arguments[6] !== undefined ? arguments[6] : this._getViaCoordinates();
 	    // x3,y3 is the point
 	    return this._getDistanceToBezierEdge2(x1, y1, x2, y2, x3, y3, via1, via2);
 	  }
 	  /** @inheritDoc */
 	  getPoint(position) {
-	    let _ref3 = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : this._getViaCoordinates(),
-	      _ref4 = _slicedToArray(_ref3, 2),
-	      via1 = _ref4[0],
-	      via2 = _ref4[1];
+	    let [via1, via2] = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : this._getViaCoordinates();
 	    const t = position;
 	    const vec = [Math.pow(1 - t, 3), 3 * t * Math.pow(1 - t, 2), 3 * Math.pow(t, 2) * (1 - t), Math.pow(t, 3)];
 	    const x = vec[0] * this.fromPoint.x + vec[1] * via1.x + vec[2] * via2.x + vec[3] * this.toPoint.x;
@@ -20002,6 +17571,446 @@
 	    // x3,y3 is the point
 	    return this._getDistanceToLine(x1, y1, x2, y2, x3, y3);
 	  }
+	}
+
+	var web_domCollections_iterator = {};
+
+	var iterators;
+	var hasRequiredIterators;
+
+	function requireIterators () {
+		if (hasRequiredIterators) return iterators;
+		hasRequiredIterators = 1;
+		iterators = Object.create ? Object.create(null) : {};
+		return iterators;
+	}
+
+	var functionName;
+	var hasRequiredFunctionName;
+
+	function requireFunctionName () {
+		if (hasRequiredFunctionName) return functionName;
+		hasRequiredFunctionName = 1;
+		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+
+		var FunctionPrototype = Function.prototype;
+		// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+		var getDescriptor = DESCRIPTORS && Object.getOwnPropertyDescriptor;
+
+		var EXISTS = hasOwn(FunctionPrototype, 'name');
+		// additional protection from minified / mangled / dropped function names
+		var PROPER = EXISTS && function something() { /* empty */ }.name === 'something';
+		var CONFIGURABLE = EXISTS && (!DESCRIPTORS || (DESCRIPTORS && getDescriptor(FunctionPrototype, 'name').configurable));
+
+		functionName = {
+		  EXISTS: EXISTS,
+		  PROPER: PROPER,
+		  CONFIGURABLE: CONFIGURABLE
+		};
+		return functionName;
+	}
+
+	var iteratorsCore;
+	var hasRequiredIteratorsCore;
+
+	function requireIteratorsCore () {
+		if (hasRequiredIteratorsCore) return iteratorsCore;
+		hasRequiredIteratorsCore = 1;
+		var fails = /*@__PURE__*/ requireFails();
+		var isCallable = /*@__PURE__*/ requireIsCallable();
+		var isObject = /*@__PURE__*/ requireIsObject();
+		var create = /*@__PURE__*/ requireObjectCreate();
+		var getPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
+		var defineBuiltIn = /*@__PURE__*/ requireDefineBuiltIn();
+		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+		var IS_PURE = /*@__PURE__*/ requireIsPure();
+
+		var ITERATOR = wellKnownSymbol('iterator');
+		var BUGGY_SAFARI_ITERATORS = false;
+
+		// `%IteratorPrototype%` object
+		// https://tc39.es/ecma262/#sec-%iterator.prototype%-object
+		var IteratorPrototype, PrototypeOfArrayIteratorPrototype, arrayIterator;
+
+		/* eslint-disable es/no-array-prototype-keys -- safe */
+		if ([].keys) {
+		  arrayIterator = [].keys();
+		  // Safari 8 has buggy iterators w/o `next`
+		  if (!('next' in arrayIterator)) BUGGY_SAFARI_ITERATORS = true;
+		  else {
+		    PrototypeOfArrayIteratorPrototype = getPrototypeOf(getPrototypeOf(arrayIterator));
+		    if (PrototypeOfArrayIteratorPrototype !== Object.prototype) IteratorPrototype = PrototypeOfArrayIteratorPrototype;
+		  }
+		}
+
+		var NEW_ITERATOR_PROTOTYPE = !isObject(IteratorPrototype) || fails(function () {
+		  var test = {};
+		  // FF44- legacy iterators case
+		  return IteratorPrototype[ITERATOR].call(test) !== test;
+		});
+
+		if (NEW_ITERATOR_PROTOTYPE) IteratorPrototype = {};
+		else if (IS_PURE) IteratorPrototype = create(IteratorPrototype);
+
+		// `%IteratorPrototype%[@@iterator]()` method
+		// https://tc39.es/ecma262/#sec-iterator.prototype-%symbol.iterator%
+		if (!isCallable(IteratorPrototype[ITERATOR])) {
+		  defineBuiltIn(IteratorPrototype, ITERATOR, function () {
+		    return this;
+		  });
+		}
+
+		iteratorsCore = {
+		  IteratorPrototype: IteratorPrototype,
+		  BUGGY_SAFARI_ITERATORS: BUGGY_SAFARI_ITERATORS
+		};
+		return iteratorsCore;
+	}
+
+	var makeBuiltIn;
+	var hasRequiredMakeBuiltIn;
+
+	function requireMakeBuiltIn () {
+		if (hasRequiredMakeBuiltIn) return makeBuiltIn;
+		hasRequiredMakeBuiltIn = 1;
+		makeBuiltIn = function (value) {
+		  return value;
+		};
+		return makeBuiltIn;
+	}
+
+	var objectToString;
+	var hasRequiredObjectToString;
+
+	function requireObjectToString () {
+		if (hasRequiredObjectToString) return objectToString;
+		hasRequiredObjectToString = 1;
+		var TO_STRING_TAG_SUPPORT = /*@__PURE__*/ requireToStringTagSupport();
+		var classof = /*@__PURE__*/ requireClassof();
+
+		// `Object.prototype.toString` method implementation
+		// https://tc39.es/ecma262/#sec-object.prototype.tostring
+		objectToString = TO_STRING_TAG_SUPPORT ? {}.toString : function toString() {
+		  return '[object ' + classof(this) + ']';
+		};
+		return objectToString;
+	}
+
+	var setToStringTag;
+	var hasRequiredSetToStringTag;
+
+	function requireSetToStringTag () {
+		if (hasRequiredSetToStringTag) return setToStringTag;
+		hasRequiredSetToStringTag = 1;
+		var TO_STRING_TAG_SUPPORT = /*@__PURE__*/ requireToStringTagSupport();
+		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
+		var createNonEnumerableProperty = /*@__PURE__*/ requireCreateNonEnumerableProperty();
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+		var toString = /*@__PURE__*/ requireObjectToString();
+		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+
+		var TO_STRING_TAG = wellKnownSymbol('toStringTag');
+
+		setToStringTag = function (it, TAG, STATIC, SET_METHOD) {
+		  var target = STATIC ? it : it && it.prototype;
+		  if (target) {
+		    if (!hasOwn(target, TO_STRING_TAG)) {
+		      defineProperty(target, TO_STRING_TAG, { configurable: true, value: TAG });
+		    }
+		    if (SET_METHOD && !TO_STRING_TAG_SUPPORT) {
+		      createNonEnumerableProperty(target, 'toString', toString);
+		    }
+		  }
+		};
+		return setToStringTag;
+	}
+
+	var iteratorCreateConstructor;
+	var hasRequiredIteratorCreateConstructor;
+
+	function requireIteratorCreateConstructor () {
+		if (hasRequiredIteratorCreateConstructor) return iteratorCreateConstructor;
+		hasRequiredIteratorCreateConstructor = 1;
+		var IteratorPrototype = /*@__PURE__*/ requireIteratorsCore().IteratorPrototype;
+		var create = /*@__PURE__*/ requireObjectCreate();
+		var createPropertyDescriptor = /*@__PURE__*/ requireCreatePropertyDescriptor();
+		var makeBuiltIn = /*@__PURE__*/ requireMakeBuiltIn();
+		var setToStringTag = /*@__PURE__*/ requireSetToStringTag();
+		var Iterators = /*@__PURE__*/ requireIterators();
+
+		var returnThis = function () { return this; };
+
+		iteratorCreateConstructor = function (IteratorConstructor, NAME, next, ENUMERABLE_NEXT, TO_STRING_TAG) {
+		  TO_STRING_TAG = TO_STRING_TAG || NAME + ' Iterator';
+		  IteratorConstructor.prototype = create(IteratorPrototype, {
+		    next: createPropertyDescriptor(+!ENUMERABLE_NEXT, makeBuiltIn(next, 'next'))
+		  });
+		  setToStringTag(IteratorConstructor, TO_STRING_TAG, false, true);
+		  Iterators[TO_STRING_TAG] = returnThis;
+		  return IteratorConstructor;
+		};
+		return iteratorCreateConstructor;
+	}
+
+	var iteratorDefine;
+	var hasRequiredIteratorDefine;
+
+	function requireIteratorDefine () {
+		if (hasRequiredIteratorDefine) return iteratorDefine;
+		hasRequiredIteratorDefine = 1;
+		var $ = /*@__PURE__*/ require_export();
+		var call = /*@__PURE__*/ requireFunctionCall();
+		var IS_PURE = /*@__PURE__*/ requireIsPure();
+		var FunctionName = /*@__PURE__*/ requireFunctionName();
+		var isCallable = /*@__PURE__*/ requireIsCallable();
+		var createIteratorConstructor = /*@__PURE__*/ requireIteratorCreateConstructor();
+		var getPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
+		var setPrototypeOf = /*@__PURE__*/ requireObjectSetPrototypeOf();
+		var setToStringTag = /*@__PURE__*/ requireSetToStringTag();
+		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
+		var defineBuiltIn = /*@__PURE__*/ requireDefineBuiltIn();
+		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+		var Iterators = /*@__PURE__*/ requireIterators();
+		var IteratorsCore = /*@__PURE__*/ requireIteratorsCore();
+
+		var PROPER_FUNCTION_NAME = FunctionName.PROPER;
+		var CONFIGURABLE_FUNCTION_NAME = FunctionName.CONFIGURABLE;
+		var IteratorPrototype = IteratorsCore.IteratorPrototype;
+		var BUGGY_SAFARI_ITERATORS = IteratorsCore.BUGGY_SAFARI_ITERATORS;
+		var ITERATOR = wellKnownSymbol('iterator');
+		var KEYS = 'keys';
+		var VALUES = 'values';
+		var ENTRIES = 'entries';
+
+		var returnThis = function () { return this; };
+
+		iteratorDefine = function (Iterable, NAME, IteratorConstructor, next, DEFAULT, IS_SET, FORCED) {
+		  createIteratorConstructor(IteratorConstructor, NAME, next);
+
+		  var getIterationMethod = function (KIND) {
+		    if (KIND === DEFAULT && defaultIterator) return defaultIterator;
+		    if (!BUGGY_SAFARI_ITERATORS && KIND && KIND in IterablePrototype) return IterablePrototype[KIND];
+
+		    switch (KIND) {
+		      case KEYS: return function keys() { return new IteratorConstructor(this, KIND); };
+		      case VALUES: return function values() { return new IteratorConstructor(this, KIND); };
+		      case ENTRIES: return function entries() { return new IteratorConstructor(this, KIND); };
+		    }
+
+		    return function () { return new IteratorConstructor(this); };
+		  };
+
+		  var TO_STRING_TAG = NAME + ' Iterator';
+		  var INCORRECT_VALUES_NAME = false;
+		  var IterablePrototype = Iterable.prototype;
+		  var nativeIterator = IterablePrototype[ITERATOR]
+		    || IterablePrototype['@@iterator']
+		    || DEFAULT && IterablePrototype[DEFAULT];
+		  var defaultIterator = !BUGGY_SAFARI_ITERATORS && nativeIterator || getIterationMethod(DEFAULT);
+		  var anyNativeIterator = NAME === 'Array' ? IterablePrototype.entries || nativeIterator : nativeIterator;
+		  var CurrentIteratorPrototype, methods, KEY;
+
+		  // fix native
+		  if (anyNativeIterator) {
+		    CurrentIteratorPrototype = getPrototypeOf(anyNativeIterator.call(new Iterable()));
+		    if (CurrentIteratorPrototype !== Object.prototype && CurrentIteratorPrototype.next) {
+		      if (!IS_PURE && getPrototypeOf(CurrentIteratorPrototype) !== IteratorPrototype) {
+		        if (setPrototypeOf) {
+		          setPrototypeOf(CurrentIteratorPrototype, IteratorPrototype);
+		        } else if (!isCallable(CurrentIteratorPrototype[ITERATOR])) {
+		          defineBuiltIn(CurrentIteratorPrototype, ITERATOR, returnThis);
+		        }
+		      }
+		      // Set @@toStringTag to native iterators
+		      setToStringTag(CurrentIteratorPrototype, TO_STRING_TAG, true, true);
+		      if (IS_PURE) Iterators[TO_STRING_TAG] = returnThis;
+		    }
+		  }
+
+		  // fix Array.prototype.{ values, @@iterator }.name in V8 / FF
+		  if (PROPER_FUNCTION_NAME && DEFAULT === VALUES && nativeIterator && nativeIterator.name !== VALUES) {
+		    if (!IS_PURE && CONFIGURABLE_FUNCTION_NAME) {
+		      try {
+		        defineProperty(nativeIterator, 'name', { value: VALUES });
+		      } catch (error) { /* empty */ }
+		    }
+		    if (IS_PURE || nativeIterator.name !== VALUES) {
+		      INCORRECT_VALUES_NAME = true;
+		      defaultIterator = function values() { return call(nativeIterator, this); };
+		    }
+		  }
+
+		  // export additional methods
+		  if (DEFAULT) {
+		    methods = {
+		      values: getIterationMethod(VALUES),
+		      keys: IS_SET ? defaultIterator : getIterationMethod(KEYS),
+		      entries: getIterationMethod(ENTRIES)
+		    };
+		    if (FORCED) for (KEY in methods) {
+		      if (BUGGY_SAFARI_ITERATORS || INCORRECT_VALUES_NAME || !(KEY in IterablePrototype)) {
+		        defineBuiltIn(IterablePrototype, KEY, methods[KEY]);
+		      }
+		    } else $({ target: NAME, proto: true, forced: BUGGY_SAFARI_ITERATORS || INCORRECT_VALUES_NAME }, methods);
+		  }
+
+		  // define iterator
+		  if ((!IS_PURE || FORCED) && IterablePrototype[ITERATOR] !== defaultIterator) {
+		    defineBuiltIn(IterablePrototype, ITERATOR, defaultIterator, { name: DEFAULT });
+		  }
+		  Iterators[NAME] = defaultIterator;
+
+		  return methods;
+		};
+		return iteratorDefine;
+	}
+
+	var createIterResultObject;
+	var hasRequiredCreateIterResultObject;
+
+	function requireCreateIterResultObject () {
+		if (hasRequiredCreateIterResultObject) return createIterResultObject;
+		hasRequiredCreateIterResultObject = 1;
+		// `CreateIterResultObject` abstract operation
+		// https://tc39.es/ecma262/#sec-createiterresultobject
+		createIterResultObject = function (value, done) {
+		  return { value: value, done: done };
+		};
+		return createIterResultObject;
+	}
+
+	var es_array_iterator;
+	var hasRequiredEs_array_iterator;
+
+	function requireEs_array_iterator () {
+		if (hasRequiredEs_array_iterator) return es_array_iterator;
+		hasRequiredEs_array_iterator = 1;
+		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
+		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
+		var addToUnscopables = /*@__PURE__*/ requireAddToUnscopables();
+		var Iterators = /*@__PURE__*/ requireIterators();
+		var InternalStateModule = /*@__PURE__*/ requireInternalState();
+		var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
+		var defineIterator = /*@__PURE__*/ requireIteratorDefine();
+		var createIterResultObject = /*@__PURE__*/ requireCreateIterResultObject();
+		var IS_PURE = /*@__PURE__*/ requireIsPure();
+		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+
+		var ARRAY_ITERATOR = 'Array Iterator';
+		var setInternalState = InternalStateModule.set;
+		var getInternalState = InternalStateModule.getterFor(ARRAY_ITERATOR);
+
+		// `Array.prototype.entries` method
+		// https://tc39.es/ecma262/#sec-array.prototype.entries
+		// `Array.prototype.keys` method
+		// https://tc39.es/ecma262/#sec-array.prototype.keys
+		// `Array.prototype.values` method
+		// https://tc39.es/ecma262/#sec-array.prototype.values
+		// `Array.prototype[@@iterator]` method
+		// https://tc39.es/ecma262/#sec-array.prototype-%symbol.iterator%
+		// `CreateArrayIterator` internal method
+		// https://tc39.es/ecma262/#sec-createarrayiterator
+		es_array_iterator = defineIterator(Array, 'Array', function (iterated, kind) {
+		  setInternalState(this, {
+		    type: ARRAY_ITERATOR,
+		    target: toIndexedObject(iterated), // target
+		    index: 0,                          // next index
+		    kind: kind                         // kind
+		  });
+		// `%ArrayIteratorPrototype%.next` method
+		// https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
+		}, function next() {
+		  var state = getInternalState(this);
+		  var target = state.target;
+		  var index = state.index;
+		  if (!target || index >= lengthOfArrayLike(target)) {
+		    state.target = null;
+		    return createIterResultObject(undefined, true);
+		  }
+		  state.index = index + 1;
+		  switch (state.kind) {
+		    case 'keys': return createIterResultObject(index, false);
+		    case 'values': return createIterResultObject(target[index], false);
+		  } return createIterResultObject([index, target[index]], false);
+		}, 'values');
+
+		var values = Iterators.Array;
+
+		// https://tc39.es/ecma262/#sec-array.prototype-%symbol.unscopables%
+		addToUnscopables('keys');
+		addToUnscopables('values');
+		addToUnscopables('entries');
+
+		// V8 ~ Chrome 45- bug
+		if (!IS_PURE && DESCRIPTORS && values.name !== 'values') try {
+		  defineProperty(values, 'name', { value: 'values' });
+		} catch (error) { /* empty */ }
+		return es_array_iterator;
+	}
+
+	var domIterables;
+	var hasRequiredDomIterables;
+
+	function requireDomIterables () {
+		if (hasRequiredDomIterables) return domIterables;
+		hasRequiredDomIterables = 1;
+		// iterable DOM collections
+		// flag - `iterable` interface - 'entries', 'keys', 'values', 'forEach' methods
+		domIterables = {
+		  AudioTrackList: 0,
+		  CSSRuleList: 0,
+		  CSSStyleDeclaration: 0,
+		  CSSValueList: 0,
+		  ClientRectList: 0,
+		  DOMRectList: 0,
+		  DOMStringList: 0,
+		  DOMTokenList: 1,
+		  DataTransferItemList: 0,
+		  FileList: 0,
+		  HTMLAllCollection: 0,
+		  HTMLCollection: 0,
+		  HTMLFormElement: 0,
+		  HTMLSelectElement: 0,
+		  MediaList: 0,
+		  MimeTypeArray: 0,
+		  NamedNodeMap: 0,
+		  NodeList: 1,
+		  PaintRequestList: 0,
+		  Plugin: 0,
+		  PluginArray: 0,
+		  SVGLengthList: 0,
+		  SVGNumberList: 0,
+		  SVGPathSegList: 0,
+		  SVGPointList: 0,
+		  SVGStringList: 0,
+		  SVGTransformList: 0,
+		  SourceBufferList: 0,
+		  StyleSheetList: 0,
+		  TextTrackCueList: 0,
+		  TextTrackList: 0,
+		  TouchList: 0,
+		  VideoTrackList: 0
+		};
+		return domIterables;
+	}
+
+	var hasRequiredWeb_domCollections_iterator;
+
+	function requireWeb_domCollections_iterator () {
+		if (hasRequiredWeb_domCollections_iterator) return web_domCollections_iterator;
+		hasRequiredWeb_domCollections_iterator = 1;
+		requireEs_array_iterator();
+		var DOMIterables = /*@__PURE__*/ requireDomIterables();
+		var globalThis = /*@__PURE__*/ requireGlobalThis();
+		var setToStringTag = /*@__PURE__*/ requireSetToStringTag();
+		var Iterators = /*@__PURE__*/ requireIterators();
+
+		for (var COLLECTION_NAME in DOMIterables) {
+		  setToStringTag(globalThis[COLLECTION_NAME], COLLECTION_NAME);
+		  Iterators[COLLECTION_NAME] = Iterators.Array;
+		}
+		return web_domCollections_iterator;
 	}
 
 	var values$6;
@@ -20439,10 +18448,7 @@
 	   */
 	  match(tag) {
 	    let advance = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : true;
-	    const _this$prepareRegExp = this.prepareRegExp(tag),
-	      _this$prepareRegExp2 = _slicedToArray(_this$prepareRegExp, 2),
-	      regExp = _this$prepareRegExp2[0],
-	      length = _this$prepareRegExp2[1];
+	    const [regExp, length] = this.prepareRegExp(tag);
 	    const matched = regExp.test(this.text.substr(this.position, length));
 	    if (matched && advance) {
 	      this.position += length - 1;
@@ -21263,10 +19269,7 @@
 	  _drawText(ctx, x, y) {
 	    let baseline = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : "middle";
 	    let viewFontSize = arguments.length > 4 ? arguments[4] : undefined;
-	    var _this$_setAlignment = this._setAlignment(ctx, x, y, baseline);
-	    var _this$_setAlignment2 = _slicedToArray(_this$_setAlignment, 2);
-	    x = _this$_setAlignment2[0];
-	    y = _this$_setAlignment2[1];
+	    [x, y] = this._setAlignment(ctx, x, y, baseline);
 	    ctx.textAlign = "left";
 	    x = x - this.size.width / 2; // Shift label 1/2-distance to the left
 	    if (this.fontOptions.valign && this.size.height > this.size.labelHeight) {
@@ -21291,10 +19294,7 @@
 	        for (let j = 0; j < line.blocks.length; j++) {
 	          const block = line.blocks[j];
 	          ctx.font = block.font;
-	          const _this$_getColor = this._getColor(block.color, viewFontSize, block.strokeColor),
-	            _this$_getColor2 = _slicedToArray(_this$_getColor, 2),
-	            fontColor = _this$_getColor2[0],
-	            strokeColor = _this$_getColor2[1];
+	          const [fontColor, strokeColor] = this._getColor(block.color, viewFontSize, block.strokeColor);
 	          if (block.strokeWidth > 0) {
 	            ctx.lineWidth = block.strokeWidth;
 	            ctx.strokeStyle = strokeColor;
@@ -21678,6 +19678,19 @@
 	      } else {
 	        parentOptions.endPointOffset.to = globalOptions.endPointOffset.to !== undefined ? globalOptions.endPointOffset.to : 0;
 	        console.error("endPointOffset.to is not a valid number");
+	      }
+	    }
+
+	    // Only use labelPosition if it's a valid number, kept between the two
+	    // ends of the edge. null puts it back to the global (or default) value.
+	    if (newOptions.labelPosition !== undefined) {
+	      if (_Number$isFinite(newOptions.labelPosition)) {
+	        parentOptions.labelPosition = Math.min(1, Math.max(0, newOptions.labelPosition));
+	      } else {
+	        parentOptions.labelPosition = globalOptions.labelPosition !== undefined ? globalOptions.labelPosition : 0.5;
+	        if (newOptions.labelPosition !== null) {
+	          console.error("labelPosition is not a valid number");
+	        }
 	      }
 	    }
 
@@ -22145,7 +20158,7 @@
 	      let point;
 	      if (node1.id != node2.id) {
 	        this.labelModule.pointToSelf = false;
-	        point = this.edgeType.getPoint(0.5, viaNode);
+	        point = this._getLabelPoint(viaNode);
 	        ctx.save();
 	        const rotationPoint = this._getRotation(ctx);
 	        if (rotationPoint.angle != 0) {
@@ -22229,6 +20242,18 @@
 	  }
 
 	  /**
+	   * The point on the edge where the label is drawn, set by the labelPosition
+	   * option: 0 is the from end, 1 the to end, 0.5 (the default) the middle.
+	   * @param {Node} [viaNode] the via node of the edge, if it has one
+	   * @returns {point} the label's anchor point
+	   * @private
+	   */
+	  _getLabelPoint(viaNode) {
+	    const position = this.options.labelPosition;
+	    return this.edgeType.getPoint(_Number$isFinite(position) ? position : 0.5, viaNode);
+	  }
+
+	  /**
 	   * Determine the rotation point, if any.
 	   * @param {CanvasRenderingContext2D} [ctx] if passed, do a recalculation of the label size
 	   * @returns {rotationPoint} the point to rotate around and the angle in radians to rotate
@@ -22236,7 +20261,7 @@
 	   */
 	  _getRotation(ctx) {
 	    const viaNode = this.edgeType.getViaNode();
-	    const point = this.edgeType.getPoint(0.5, viaNode);
+	    const point = this._getLabelPoint(viaNode);
 	    if (ctx !== undefined) {
 	      this.labelModule.calculateLabelSize(ctx, this.selected, this.hover, point.x, point.y);
 	    }
@@ -22331,23 +20356,29 @@
 		var fails = /*@__PURE__*/ requireFails();
 		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
 		var toString = /*@__PURE__*/ requireToString();
-		var trim = /*@__PURE__*/ requireStringTrim().trim;
+		var trimStart = /*@__PURE__*/ requireStringTrim().start;
 		var whitespaces = /*@__PURE__*/ requireWhitespaces();
 
 		var $parseInt = globalThis.parseInt;
 		var Symbol = globalThis.Symbol;
 		var ITERATOR = Symbol && Symbol.iterator;
-		var hex = /^[+-]?0x/i;
-		var exec = uncurryThis(hex.exec);
+		var stringSlice = uncurryThis(''.slice);
 		var FORCED = $parseInt(whitespaces + '08') !== 8 || $parseInt(whitespaces + '0x16') !== 22
+		  // Chrome 58-, Edge 14-, FF51-, IE, Safari 7.1-12.0 and Rhino 1.7 on Java 8 skip U+180E as a whitespace
+		  || $parseInt('\u180E1') === 1
 		  // MS Edge 18- broken with boxed symbols
 		  || (ITERATOR && !fails(function () { $parseInt(Object(ITERATOR)); }));
 
 		// `parseInt` method
 		// https://tc39.es/ecma262/#sec-parseint-string-radix
 		numberParseInt = FORCED ? function parseInt(string, radix) {
-		  var S = trim(toString(string));
-		  return $parseInt(S, (radix >>> 0) || (exec(hex, S) ? 16 : 10));
+		  var S = trimStart(toString(string));
+		  // a number can't start with a non-ASCII character, but native methods can skip U+0085 and U+180E as whitespaces
+		  if (S > '~') S = '';
+		  // `/^[+-]?0x/i` without a regular expression
+		  var start = S < '0' ? 1 : 0;
+		  var prefix = stringSlice(S, start, start + 2);
+		  return $parseInt(S, (radix >>> 0) || (prefix === '0x' || prefix === '0X' ? 16 : 10));
 		} : $parseInt;
 		return numberParseInt;
 	}
@@ -22406,7 +20437,121 @@
 	var _parseIntExports = require_parseInt();
 	var _parseInt = /*@__PURE__*/getDefaultExportFromCjs(_parseIntExports);
 
+	var es_array_filter = {};
+
+	var hasRequiredEs_array_filter;
+
+	function requireEs_array_filter () {
+		if (hasRequiredEs_array_filter) return es_array_filter;
+		hasRequiredEs_array_filter = 1;
+		var $ = /*@__PURE__*/ require_export();
+		var $filter = /*@__PURE__*/ requireArrayIteration().filter;
+		var arrayMethodHasSpeciesSupport = /*@__PURE__*/ requireArrayMethodHasSpeciesSupport();
+
+		var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('filter');
+
+		// `Array.prototype.filter` method
+		// https://tc39.es/ecma262/#sec-array.prototype.filter
+		// with adding support of @@species
+		$({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT }, {
+		  filter: function filter(callbackfn /* , thisArg */) {
+		    return $filter(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+		  }
+		});
+		return es_array_filter;
+	}
+
+	var filter$3;
+	var hasRequiredFilter$3;
+
+	function requireFilter$3 () {
+		if (hasRequiredFilter$3) return filter$3;
+		hasRequiredFilter$3 = 1;
+		requireEs_array_filter();
+		requireEs_array_species();
+		var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
+
+		filter$3 = getBuiltInPrototypeMethod('Array', 'filter');
+		return filter$3;
+	}
+
+	var filter$2;
+	var hasRequiredFilter$2;
+
+	function requireFilter$2 () {
+		if (hasRequiredFilter$2) return filter$2;
+		hasRequiredFilter$2 = 1;
+		var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
+		var method = /*@__PURE__*/ requireFilter$3();
+
+		var ArrayPrototype = Array.prototype;
+
+		filter$2 = function (it) {
+		  var own = it.filter;
+		  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.filter) ? method : own;
+		};
+		return filter$2;
+	}
+
+	var filter$1;
+	var hasRequiredFilter$1;
+
+	function requireFilter$1 () {
+		if (hasRequiredFilter$1) return filter$1;
+		hasRequiredFilter$1 = 1;
+		var parent = /*@__PURE__*/ requireFilter$2();
+
+		filter$1 = parent;
+		return filter$1;
+	}
+
+	var filter;
+	var hasRequiredFilter;
+
+	function requireFilter () {
+		if (hasRequiredFilter) return filter;
+		hasRequiredFilter = 1;
+		filter = /*@__PURE__*/ requireFilter$1();
+		return filter;
+	}
+
+	var filterExports = requireFilter();
+	var _filterInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(filterExports);
+
 	var es_object_getOwnPropertyNames = {};
+
+	var objectGetOwnPropertyNamesExternal = {};
+
+	var hasRequiredObjectGetOwnPropertyNamesExternal;
+
+	function requireObjectGetOwnPropertyNamesExternal () {
+		if (hasRequiredObjectGetOwnPropertyNamesExternal) return objectGetOwnPropertyNamesExternal;
+		hasRequiredObjectGetOwnPropertyNamesExternal = 1;
+		/* eslint-disable es/no-object-getownpropertynames -- safe */
+		var classof = /*@__PURE__*/ requireClassofRaw();
+		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
+		var $getOwnPropertyNames = /*@__PURE__*/ requireObjectGetOwnPropertyNames().f;
+		var arraySlice = /*@__PURE__*/ requireArraySlice();
+
+		var windowNames = typeof window == 'object' && window && Object.getOwnPropertyNames
+		  ? Object.getOwnPropertyNames(window) : [];
+
+		var getWindowNames = function (it) {
+		  try {
+		    return $getOwnPropertyNames(it);
+		  } catch (error) {
+		    return arraySlice(windowNames);
+		  }
+		};
+
+		// fallback for IE11 buggy Object.getOwnPropertyNames with iframe and window
+		objectGetOwnPropertyNamesExternal.f = function getOwnPropertyNames(it) {
+		  return classof(it) === 'Window'
+		    ? getWindowNames(it)
+		    : $getOwnPropertyNames(toIndexedObject(it));
+		};
+		return objectGetOwnPropertyNamesExternal;
+	}
 
 	var hasRequiredEs_object_getOwnPropertyNames;
 
@@ -23261,11 +21406,10 @@
 	      size: this.options.size
 	    };
 	    if (this.needsRefresh(selected, hover)) {
-	      var _this$customSizeWidth, _this$customSizeHeigh;
 	      this.labelModule.getTextSize(ctx, selected, hover);
 	      const size = 2 * values.size;
-	      this.width = (_this$customSizeWidth = this.customSizeWidth) !== null && _this$customSizeWidth !== void 0 ? _this$customSizeWidth : size;
-	      this.height = (_this$customSizeHeigh = this.customSizeHeight) !== null && _this$customSizeHeigh !== void 0 ? _this$customSizeHeigh : size;
+	      this.width = this.customSizeWidth ?? size;
+	      this.height = this.customSizeHeight ?? size;
 	      this.radius = 0.5 * this.width;
 	    }
 	  }
@@ -23331,9 +21475,6 @@
 	  }
 	}
 
-	function ownKeys$1(e, r) { var t = _Object$keys(e); if (_Object$getOwnPropertySymbols) { var o = _Object$getOwnPropertySymbols(e); r && (o = _filterInstanceProperty(o).call(o, function (r) { return _Object$getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
-	function _objectSpread$1(e) { for (var r = 1; r < arguments.length; r++) { var _context, _context2; var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? _forEachInstanceProperty(_context = ownKeys$1(Object(t), true)).call(_context, function (r) { _defineProperty(e, r, t[r]); }) : _Object$getOwnPropertyDescriptors ? _Object$defineProperties(e, _Object$getOwnPropertyDescriptors(t)) : _forEachInstanceProperty(_context2 = ownKeys$1(Object(t))).call(_context2, function (r) { _Object$defineProperty(e, r, _Object$getOwnPropertyDescriptor(t, r)); }); } return e; }
-
 	/**
 	 * A CustomShape Node/Cluster shape.
 	 * @augments ShapeBase
@@ -23376,7 +21517,9 @@
 	        selected,
 	        hover
 	      },
-	      style: _objectSpread$1({}, values),
+	      style: {
+	        ...values
+	      },
 	      label: this.options.label
 	    });
 	    // Render the node shape bellow arrows.
@@ -24058,9 +22201,6 @@
 	  }
 	}
 
-	function ownKeys(e, r) { var t = _Object$keys(e); if (_Object$getOwnPropertySymbols) { var o = _Object$getOwnPropertySymbols(e); r && (o = _filterInstanceProperty(o).call(o, function (r) { return _Object$getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
-	function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var _context5, _context6; var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? _forEachInstanceProperty(_context5 = ownKeys(Object(t), true)).call(_context5, function (r) { _defineProperty(e, r, t[r]); }) : _Object$getOwnPropertyDescriptors ? _Object$defineProperties(e, _Object$getOwnPropertyDescriptors(t)) : _forEachInstanceProperty(_context6 = ownKeys(Object(t))).call(_context6, function (r) { _Object$defineProperty(e, r, _Object$getOwnPropertyDescriptor(t, r)); }); } return e; }
-
 	/**
 	 * A node. A node can be connected to other nodes via one or multiple edges.
 	 */
@@ -24429,9 +22569,10 @@
 	    if (this.options.label === undefined || this.options.label === null) {
 	      this.options.label = "";
 	    }
-	    Node.updateGroupOptions(this.options, _objectSpread(_objectSpread({}, options), {}, {
+	    Node.updateGroupOptions(this.options, {
+	      ...options,
 	      color: options && options.color || this._localColor || undefined
-	    }), this.grouplist);
+	    }, this.grouplist);
 
 	    //
 	    // Note:The prototype chain for this.options is:
@@ -28174,6 +26315,7 @@
 	      hoverWidth: 1.5,
 	      label: undefined,
 	      labelHighlightBold: true,
+	      labelPosition: 0.5,
 	      length: undefined,
 	      physics: true,
 	      scaling: {
@@ -28348,7 +26490,7 @@
 	    const oldEdgesData = this.body.data.edges;
 	    if (isDataViewLike("id", edges)) {
 	      this.body.data.edges = edges;
-	    } else if (_Array$isArray$1(edges)) {
+	    } else if (_Array$isArray(edges)) {
 	      this.body.data.edges = new DataSet();
 	      this.body.data.edges.add(edges);
 	    } else if (!edges) {
@@ -28618,7 +26760,7 @@
 
 		// eslint-disable-next-line es/no-object-isextensible -- safe
 		var $isExtensible = Object.isExtensible;
-		var FAILS_ON_PRIMITIVES = fails(function () { });
+		var FAILS_ON_PRIMITIVES = fails(function () { $isExtensible(1); });
 
 		// `Object.isExtensible` method
 		// https://tc39.es/ecma262/#sec-object.isextensible
@@ -28743,6 +26885,123 @@
 		return internalMetadata.exports;
 	}
 
+	var isArrayIteratorMethod;
+	var hasRequiredIsArrayIteratorMethod;
+
+	function requireIsArrayIteratorMethod () {
+		if (hasRequiredIsArrayIteratorMethod) return isArrayIteratorMethod;
+		hasRequiredIsArrayIteratorMethod = 1;
+		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+		var Iterators = /*@__PURE__*/ requireIterators();
+
+		var ITERATOR = wellKnownSymbol('iterator');
+		var ArrayPrototype = Array.prototype;
+
+		// check on default Array iterator
+		isArrayIteratorMethod = function (it) {
+		  return it !== undefined && (Iterators.Array === it || ArrayPrototype[ITERATOR] === it);
+		};
+		return isArrayIteratorMethod;
+	}
+
+	var getInternalIterator;
+	var hasRequiredGetInternalIterator;
+
+	function requireGetInternalIterator () {
+		if (hasRequiredGetInternalIterator) return getInternalIterator;
+		hasRequiredGetInternalIterator = 1;
+		var classof = /*@__PURE__*/ requireClassof();
+		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+		var Iterators = /*@__PURE__*/ requireIterators();
+
+		getInternalIterator = function (it) {
+		  var klass = classof(it);
+		  if (klass === 'Arguments') klass = 'Array';
+		  return hasOwn(Iterators, klass) ? Iterators[klass] : undefined;
+		};
+		return getInternalIterator;
+	}
+
+	var getIteratorMethodInternal;
+	var hasRequiredGetIteratorMethodInternal;
+
+	function requireGetIteratorMethodInternal () {
+		if (hasRequiredGetIteratorMethodInternal) return getIteratorMethodInternal;
+		hasRequiredGetIteratorMethodInternal = 1;
+		var getMethod = /*@__PURE__*/ requireGetMethod();
+		var isNullOrUndefined = /*@__PURE__*/ requireIsNullOrUndefined();
+		var getInternalIterator = /*@__PURE__*/ requireGetInternalIterator();
+		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+		var USE_SYMBOL_AS_UID = /*@__PURE__*/ requireUseSymbolAsUid();
+
+		var ITERATOR = wellKnownSymbol('iterator');
+
+		getIteratorMethodInternal = function (it) {
+		  if (!isNullOrUndefined(it)) {
+		    var method = getMethod(it, ITERATOR);
+		    if (method !== undefined) return method;
+		    // the string key replaces the symbol only in engines without native symbols
+		    if (!USE_SYMBOL_AS_UID) method = getMethod(it, '@@iterator');
+		    return method !== undefined ? method : getInternalIterator(it);
+		  }
+		};
+		return getIteratorMethodInternal;
+	}
+
+	var getIteratorInternal;
+	var hasRequiredGetIteratorInternal;
+
+	function requireGetIteratorInternal () {
+		if (hasRequiredGetIteratorInternal) return getIteratorInternal;
+		hasRequiredGetIteratorInternal = 1;
+		var call = /*@__PURE__*/ requireFunctionCall();
+		var isCallable = /*@__PURE__*/ requireIsCallable();
+		var anObject = /*@__PURE__*/ requireAnObject();
+		var tryToString = /*@__PURE__*/ requireTryToString();
+		var getIteratorMethod = /*@__PURE__*/ requireGetIteratorMethodInternal();
+
+		var $TypeError = TypeError;
+
+		getIteratorInternal = function (argument, usingIterator) {
+		  var iteratorMethod = arguments.length < 2 ? getIteratorMethod(argument) : usingIterator;
+		  if (isCallable(iteratorMethod)) return anObject(call(iteratorMethod, argument));
+		  throw new $TypeError(tryToString(argument) + ' is not iterable');
+		};
+		return getIteratorInternal;
+	}
+
+	var iteratorClose;
+	var hasRequiredIteratorClose;
+
+	function requireIteratorClose () {
+		if (hasRequiredIteratorClose) return iteratorClose;
+		hasRequiredIteratorClose = 1;
+		var call = /*@__PURE__*/ requireFunctionCall();
+		var anObject = /*@__PURE__*/ requireAnObject();
+		var getMethod = /*@__PURE__*/ requireGetMethod();
+
+		iteratorClose = function (iterator, kind, value) {
+		  var innerResult, innerError;
+		  anObject(iterator);
+		  try {
+		    innerResult = getMethod(iterator, 'return');
+		    if (innerResult === undefined) {
+		      if (kind === 'throw') throw value;
+		      return value;
+		    }
+		    innerResult = call(innerResult, iterator);
+		  } catch (error) {
+		    innerError = true;
+		    innerResult = error;
+		  }
+		  if (kind === 'throw') throw value;
+		  if (innerError) throw innerResult;
+		  anObject(innerResult);
+		  return value;
+		};
+		return iteratorClose;
+	}
+
 	var iterate;
 	var hasRequiredIterate;
 
@@ -28776,7 +27035,7 @@
 		  var IS_ITERATOR = !!(options && options.IS_ITERATOR);
 		  var INTERRUPTED = !!(options && options.INTERRUPTED);
 		  var fn = bind(unboundFunction, that);
-		  var iterator, iterFn, index, length, result, next, step;
+		  var iterator, iterFn, index, result, next, step;
 
 		  var stop = function (condition) {
 		    var $iterator = iterator;
@@ -28798,10 +27057,10 @@
 		    iterator = iterable;
 		  } else {
 		    iterFn = getIteratorMethod(iterable);
-		    if (!iterFn) throw new $TypeError(tryToString(iterable) + ' is not iterable');
+		    if (iterFn === undefined) throw new $TypeError(tryToString(iterable) + ' is not iterable');
 		    // optimisation for array iterators
 		    if (isArrayIteratorMethod(iterFn)) {
-		      for (index = 0, length = lengthOfArrayLike(iterable); length > index; index++) {
+		      for (index = 0; lengthOfArrayLike(iterable) > index; index++) {
 		        result = callFn(iterable[index]);
 		        if (result && isPrototypeOf(ResultPrototype, result)) return result;
 		      } return new Result(false);
@@ -28810,7 +27069,7 @@
 		  }
 
 		  next = IS_RECORD ? iterable.next : iterator.next;
-		  while (!(step = call(next, iterator)).done) {
+		  while (!(step = anObject(call(next, iterator))).done) {
 		    // `IteratorValue` errors should propagate without closing the iterator
 		    var value = step.value;
 		    try {
@@ -28877,7 +27136,8 @@
 		  var exported = {};
 		  var Constructor;
 
-		  if (!DESCRIPTORS || !isCallable(NativeConstructor)
+		  if (
+		    !DESCRIPTORS || !isCallable(NativeConstructor)
 		    || !(IS_WEAK || NativePrototype.forEach && !fails(function () { new NativeConstructor().entries().next(); }))
 		  ) {
 		    // create collection constructor
@@ -28922,7 +27182,7 @@
 		  setToStringTag(Constructor, CONSTRUCTOR_NAME, false, true);
 
 		  exported[CONSTRUCTOR_NAME] = Constructor;
-		  $({ global: true, forced: true }, exported);
+		  $({ global: true, constructor: true, forced: true }, exported);
 
 		  if (!IS_WEAK) common.setStrong(Constructor, CONSTRUCTOR_NAME, IS_MAP);
 
@@ -28946,32 +27206,6 @@
 		  } return target;
 		};
 		return defineBuiltIns;
-	}
-
-	var setSpecies;
-	var hasRequiredSetSpecies;
-
-	function requireSetSpecies () {
-		if (hasRequiredSetSpecies) return setSpecies;
-		hasRequiredSetSpecies = 1;
-		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-		var defineBuiltInAccessor = /*@__PURE__*/ requireDefineBuiltInAccessor();
-		var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-
-		var SPECIES = wellKnownSymbol('species');
-
-		setSpecies = function (CONSTRUCTOR_NAME) {
-		  var Constructor = getBuiltIn(CONSTRUCTOR_NAME);
-
-		  if (DESCRIPTORS && Constructor && !Constructor[SPECIES]) {
-		    defineBuiltInAccessor(Constructor, SPECIES, {
-		      configurable: true,
-		      get: function () { return this; }
-		    });
-		  }
-		};
-		return setSpecies;
 	}
 
 	var collectionStrong;
@@ -29019,7 +27253,7 @@
 		    var define = function (that, key, value) {
 		      var state = getInternalState(that);
 		      var entry = getEntry(that, key);
-		      var previous, index;
+		      var previous, index, frozen;
 		      // change existing entry
 		      if (entry) {
 		        entry.value = value;
@@ -29039,6 +27273,10 @@
 		        else that.size++;
 		        // add to index
 		        if (index !== 'F') state.index[index] = entry;
+		        else {
+		          frozen = state.index.F || (state.index.F = []);
+		          frozen[entry.frozenIndex = frozen.length] = entry;
+		        }
 		      } return that;
 		    };
 
@@ -29046,11 +27284,12 @@
 		      var state = getInternalState(that);
 		      // fast case
 		      var index = fastKey(key);
-		      var entry;
+		      var frozen, i;
 		      if (index !== 'F') return state.index[index];
-		      // frozen object case
-		      for (entry = state.first; entry; entry = entry.next) {
-		        if (entry.key === key) return entry;
+		      // a non-extensible key without metadata was added as such, so only these entries can hold it
+		      frozen = state.index.F;
+		      if (frozen) for (i = 0; i < frozen.length; i++) {
+		        if (frozen[i].key === key) return frozen[i];
 		      }
 		    };
 
@@ -29079,10 +27318,18 @@
 		        var that = this;
 		        var state = getInternalState(that);
 		        var entry = getEntry(that, key);
+		        var frozen, last;
 		        if (entry) {
 		          var next = entry.next;
 		          var prev = entry.previous;
-		          delete state.index[entry.index];
+		          if (entry.index !== 'F') delete state.index[entry.index];
+		          else {
+		            // move the last frozen entry to the place of the removed one
+		            frozen = state.index.F;
+		            last = frozen[frozen.length - 1];
+		            frozen[last.frozenIndex = entry.frozenIndex] = last;
+		            frozen.length--;
+		          }
 		          entry.removed = true;
 		          if (prev) prev.next = next;
 		          if (next) next.previous = prev;
@@ -29148,11 +27395,11 @@
 		    // https://tc39.es/ecma262/#sec-map.prototype.entries
 		    // https://tc39.es/ecma262/#sec-map.prototype.keys
 		    // https://tc39.es/ecma262/#sec-map.prototype.values
-		    // https://tc39.es/ecma262/#sec-map.prototype-@@iterator
+		    // https://tc39.es/ecma262/#sec-map.prototype-%symbol.iterator%
 		    // https://tc39.es/ecma262/#sec-set.prototype.entries
 		    // https://tc39.es/ecma262/#sec-set.prototype.keys
 		    // https://tc39.es/ecma262/#sec-set.prototype.values
-		    // https://tc39.es/ecma262/#sec-set.prototype-@@iterator
+		    // https://tc39.es/ecma262/#sec-set.prototype-%symbol.iterator%
 		    defineIterator(Constructor, CONSTRUCTOR_NAME, function (iterated, kind) {
 		      setInternalState(this, {
 		        type: ITERATOR_NAME,
@@ -29161,7 +27408,7 @@
 		        kind: kind,
 		        last: null
 		      });
-		    }, function () {
+		    }, function next() {
 		      var state = getInternalIteratorState(this);
 		      var kind = state.kind;
 		      var entry = state.last;
@@ -29180,8 +27427,8 @@
 		    }, IS_MAP ? 'entries' : 'values', !IS_MAP, true);
 
 		    // `{ Map, Set }.prototype[@@species]` accessors
-		    // https://tc39.es/ecma262/#sec-get-map-@@species
-		    // https://tc39.es/ecma262/#sec-get-set-@@species
+		    // https://tc39.es/ecma262/#sec-get-map-%symbol.species%
+		    // https://tc39.es/ecma262/#sec-get-set-%symbol.species%
 		    setSpecies(CONSTRUCTOR_NAME);
 		  }
 		};
@@ -29284,17 +27531,18 @@
 
 		// `Map.groupBy` method
 		// https://tc39.es/ecma262/#sec-map.groupby
-		$({ target: 'Map', stat: true, forced: IS_PURE || DOES_NOT_WORK_WITH_PRIMITIVES }, {
+		$({ target: 'Map', stat: true, forced: DOES_NOT_WORK_WITH_PRIMITIVES }, {
 		  groupBy: function groupBy(items, callbackfn) {
 		    requireObjectCoercible(items);
 		    aCallable(callbackfn);
 		    var map = new Map();
 		    var k = 0;
 		    iterate(items, function (value) {
-		      doesNotExceedSafeInteger(k);
 		      var key = callbackfn(value, k++);
 		      if (!has(map, key)) set(map, key, [value]);
 		      else push(get(map, key), value);
+		      // the index of the next value should be checked before requesting it
+		      doesNotExceedSafeInteger(k + 1);
 		    });
 		    return map;
 		  }
@@ -29360,6 +27608,96 @@
 		  }
 		});
 		return es_map_getOrInsertComputed;
+	}
+
+	var es_string_iterator = {};
+
+	var stringMultibyte;
+	var hasRequiredStringMultibyte;
+
+	function requireStringMultibyte () {
+		if (hasRequiredStringMultibyte) return stringMultibyte;
+		hasRequiredStringMultibyte = 1;
+		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
+		var toIntegerOrInfinity = /*@__PURE__*/ requireToIntegerOrInfinity();
+		var toString = /*@__PURE__*/ requireToString();
+		var requireObjectCoercible = /*@__PURE__*/ requireRequireObjectCoercible();
+
+		var charAt = uncurryThis(''.charAt);
+		var charCodeAt = uncurryThis(''.charCodeAt);
+		var stringSlice = uncurryThis(''.slice);
+
+		var createMethod = function (CONVERT_TO_STRING) {
+		  return function ($this, pos) {
+		    var S = toString(requireObjectCoercible($this));
+		    var position = toIntegerOrInfinity(pos);
+		    var size = S.length;
+		    var first, second;
+		    if (position < 0 || position >= size) return CONVERT_TO_STRING ? '' : undefined;
+		    first = charCodeAt(S, position);
+		    return first < 0xD800 || first > 0xDBFF || position + 1 === size
+		      || (second = charCodeAt(S, position + 1)) < 0xDC00 || second > 0xDFFF
+		        ? CONVERT_TO_STRING
+		          ? charAt(S, position)
+		          : first
+		        : CONVERT_TO_STRING
+		          ? stringSlice(S, position, position + 2)
+		          : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
+		  };
+		};
+
+		stringMultibyte = {
+		  // `String.prototype.codePointAt` method
+		  // https://tc39.es/ecma262/#sec-string.prototype.codepointat
+		  codeAt: createMethod(false),
+		  // `String.prototype.at` method
+		  // https://github.com/mathiasbynens/String.prototype.at
+		  charAt: createMethod(true)
+		};
+		return stringMultibyte;
+	}
+
+	var hasRequiredEs_string_iterator;
+
+	function requireEs_string_iterator () {
+		if (hasRequiredEs_string_iterator) return es_string_iterator;
+		hasRequiredEs_string_iterator = 1;
+		var charAt = /*@__PURE__*/ requireStringMultibyte().charAt;
+		var toString = /*@__PURE__*/ requireToString();
+		var requireObjectCoercible = /*@__PURE__*/ requireRequireObjectCoercible();
+		var InternalStateModule = /*@__PURE__*/ requireInternalState();
+		var defineIterator = /*@__PURE__*/ requireIteratorDefine();
+		var createIterResultObject = /*@__PURE__*/ requireCreateIterResultObject();
+
+		var STRING_ITERATOR = 'String Iterator';
+		var setInternalState = InternalStateModule.set;
+		var getInternalState = InternalStateModule.getterFor(STRING_ITERATOR);
+
+		// `String.prototype[@@iterator]` method
+		// https://tc39.es/ecma262/#sec-string.prototype-%symbol.iterator%
+		defineIterator(String, 'String', function (iterated) {
+		  setInternalState(this, {
+		    type: STRING_ITERATOR,
+		    string: toString(requireObjectCoercible(iterated)),
+		    index: 0
+		  });
+		// `%StringIteratorPrototype%.next` method
+		// https://tc39.es/ecma262/#sec-%stringiteratorprototype%.next
+		}, function next() {
+		  var state = getInternalState(this);
+		  var string = state.string;
+		  var index = state.index;
+		  var point;
+		  if (index >= string.length) {
+		    // don't keep the source string in memory
+		    state.string = '';
+		    return createIterResultObject(undefined, true);
+		  }
+		  point = charAt(string, index);
+		  state.index += point.length;
+		  return createIterResultObject(point, false);
+		});
+		return es_string_iterator;
 	}
 
 	var map$2;
@@ -31015,6 +29353,8 @@
 	  }
 	}
 
+	// distance finding algorithm
+
 	/**
 	 * KamadaKawai positions the nodes initially based on
 	 *
@@ -31085,22 +29425,13 @@
 	      subIterations = 0;
 	    while (maxEnergy > threshold && iterations < maxIterations) {
 	      iterations += 1;
-	      var _this$_getHighestEner = this._getHighestEnergyNode(ignoreClusters);
-	      var _this$_getHighestEner2 = _slicedToArray(_this$_getHighestEner, 4);
-	      highE_nodeId = _this$_getHighestEner2[0];
-	      maxEnergy = _this$_getHighestEner2[1];
-	      dE_dx = _this$_getHighestEner2[2];
-	      dE_dy = _this$_getHighestEner2[3];
+	      [highE_nodeId, maxEnergy, dE_dx, dE_dy] = this._getHighestEnergyNode(ignoreClusters);
 	      delta_m = maxEnergy;
 	      subIterations = 0;
 	      while (delta_m > innerThreshold && subIterations < maxInnerIterations) {
 	        subIterations += 1;
 	        this._moveNode(highE_nodeId, dE_dx, dE_dy);
-	        var _this$_getEnergy = this._getEnergy(highE_nodeId);
-	        var _this$_getEnergy2 = _slicedToArray(_this$_getEnergy, 3);
-	        delta_m = _this$_getEnergy2[0];
-	        dE_dx = _this$_getEnergy2[1];
-	        dE_dy = _this$_getEnergy2[2];
+	        [delta_m, dE_dx, dE_dy] = this._getEnergy(highE_nodeId);
 	      }
 	    }
 	  }
@@ -31122,11 +29453,7 @@
 	      const m = nodesArray[nodeIdx];
 	      // by not evaluating nodes with predefined positions we should only move nodes that have no positions.
 	      if (nodes[m].predefinedPosition !== true || nodes[m].isCluster === true && ignoreClusters === true || nodes[m].options.fixed.x !== true || nodes[m].options.fixed.y !== true) {
-	        const _this$_getEnergy3 = this._getEnergy(m),
-	          _this$_getEnergy4 = _slicedToArray(_this$_getEnergy3, 3),
-	          delta_m = _this$_getEnergy4[0],
-	          dE_dx = _this$_getEnergy4[1],
-	          dE_dy = _this$_getEnergy4[2];
+	        const [delta_m, dE_dx, dE_dy] = this._getEnergy(m);
 	        if (maxEnergy < delta_m) {
 	          maxEnergy = delta_m;
 	          maxEnergyNodeId = m;
@@ -31145,9 +29472,7 @@
 	   * @private
 	   */
 	  _getEnergy(m) {
-	    const _this$E_sums$m = _slicedToArray(this.E_sums[m], 2),
-	      dE_dx = _this$E_sums$m[0],
-	      dE_dy = _this$E_sums$m[1];
+	    const [dE_dx, dE_dy] = this.E_sums[m];
 	    const delta_m = Math.sqrt(dE_dx ** 2 + dE_dy ** 2);
 	    return [delta_m, dE_dx, dE_dy];
 	  }
@@ -31359,7 +29684,7 @@
 
 		// Perform ? RequireInternalSlot(M, [[SetData]])
 		aSet = function (it) {
-		  if (typeof it == 'object' && 'size' in it && 'has' in it && 'add' in it && 'delete' in it && 'keys' in it) return it;
+		  if (typeof it == 'object' && it !== null && 'size' in it && 'has' in it && 'add' in it && 'delete' in it && 'keys' in it) return it;
 		  throw new $TypeError(tryToString(it) + ' is not a set');
 		};
 		return aSet;
@@ -31394,12 +29719,13 @@
 		if (hasRequiredIterateSimple) return iterateSimple;
 		hasRequiredIterateSimple = 1;
 		var call = /*@__PURE__*/ requireFunctionCall();
+		var anObject = /*@__PURE__*/ requireAnObject();
 
 		iterateSimple = function (record, fn, ITERATOR_INSTEAD_OF_RECORD) {
 		  var iterator = ITERATOR_INSTEAD_OF_RECORD ? record : record.iterator;
 		  var next = record.next;
 		  var step, result;
-		  while (!(step = call(next, iterator)).done) {
+		  while (!(step = anObject(call(next, iterator))).done) {
 		    result = fn(step.value);
 		    if (result !== undefined) return result;
 		  }
@@ -31488,11 +29814,10 @@
 		var INVALID_SIZE = 'Invalid size';
 		var $RangeError = RangeError;
 		var $TypeError = TypeError;
-		var max = Math.max;
 
 		var SetRecord = function (set, intSize) {
 		  this.set = set;
-		  this.size = max(intSize, 0);
+		  this.size = intSize;
 		  this.has = aCallable(set.has);
 		  this.keys = aCallable(set.keys);
 		};
@@ -31507,7 +29832,7 @@
 		};
 
 		// `GetSetRecord` abstract operation
-		// https://tc39.es/proposal-set-methods/#sec-getsetrecord
+		// https://tc39.es/ecma262/#sec-getsetrecord
 		getSetRecord = function (obj) {
 		  anObject(obj);
 		  var numSize = +obj.size;
@@ -31597,10 +29922,26 @@
 		      };
 		    }
 		  };
-		  // eslint-disable-next-line es/no-set -- testing
+		  // eslint-disable-next-line es/no-set, unicorn/no-invalid-argument-count -- testing
 		  var baseSet = new Set([1, 2, 3, 4]);
 		  // eslint-disable-next-line es/no-set-prototype-difference -- testing
 		  return baseSet.difference(setLike).size !== 3;
+		}) || fails(function () {
+		  // V8 < 13.1 and some polyfills iterate the receiver instead of its copy in the `has` branch
+		  // https://issues.chromium.org/issues/364871808
+		  // eslint-disable-next-line es/no-set, unicorn/no-invalid-argument-count -- testing
+		  var baseSet = new Set([1, 2, 3]);
+		  var calls = 0;
+		  // eslint-disable-next-line es/no-set-prototype-difference -- testing
+		  return baseSet.difference({
+		    size: 10,
+		    has: function () {
+		      calls++;
+		      baseSet.clear();
+		      return false;
+		    },
+		    keys: function () { /* empty */ }
+		  }).size !== 3 || calls !== 3;
 		});
 
 		// `Set.prototype.difference` method
@@ -31665,7 +30006,7 @@
 		var INCORRECT = !setMethodAcceptSetLike('intersection', function (result) {
 		  return result.size === 2 && result.has(1) && result.has(2);
 		}) || fails(function () {
-		  // eslint-disable-next-line es/no-array-from, es/no-set, es/no-set-prototype-intersection -- testing
+		  // eslint-disable-next-line es/no-array-from, es/no-set, es/no-set-prototype-intersection, unicorn/no-invalid-argument-count -- testing
 		  return String(Array.from(new Set([1, 2, 3]).intersection(new Set([3, 2])))) !== '3,2';
 		});
 
@@ -31868,6 +30209,7 @@
 		hasRequiredSetMethodGetKeysBeforeCloningDetection = 1;
 		// Should get iterator record of a set-like object before cloning this
 		// https://bugs.webkit.org/show_bug.cgi?id=289430
+		// https://issues.chromium.org/issues/352690887
 		setMethodGetKeysBeforeCloningDetection = function (METHOD_NAME) {
 		  try {
 		    // eslint-disable-next-line es/no-set -- needed for test
@@ -32023,38 +30365,31 @@
 		if (hasRequiredObjectToArray) return objectToArray;
 		hasRequiredObjectToArray = 1;
 		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-		var fails = /*@__PURE__*/ requireFails();
+		var V8_NAMES_ORDER_BUG = /*@__PURE__*/ requireV8NamesOrderBug();
+		var IE_NULL_PROTOTYPE_BUG = /*@__PURE__*/ requireIeNullPrototypeBug();
 		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var objectGetPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
+		var getOwnPropertyDescriptorModule = /*@__PURE__*/ requireObjectGetOwnPropertyDescriptor();
+		var getOwnPropertyNamesModule = /*@__PURE__*/ requireObjectGetOwnPropertyNames();
 		var objectKeys = /*@__PURE__*/ requireObjectKeys();
+		var objectGetPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
 		var toIndexedObject = /*@__PURE__*/ requireToIndexedObject();
-		var $propertyIsEnumerable = /*@__PURE__*/ requireObjectPropertyIsEnumerable().f;
 
-		var propertyIsEnumerable = uncurryThis($propertyIsEnumerable);
 		var push = uncurryThis([].push);
-
-		// in some IE versions, `propertyIsEnumerable` returns incorrect result on integer keys
-		// of `null` prototype objects
-		var IE_BUG = DESCRIPTORS && fails(function () {
-		  // eslint-disable-next-line es/no-object-create -- safe
-		  var O = Object.create(null);
-		  O[2] = 2;
-		  return !propertyIsEnumerable(O, 2);
-		});
 
 		// `Object.{ entries, values }` methods implementation
 		var createMethod = function (TO_ENTRIES) {
 		  return function (it) {
 		    var O = toIndexedObject(it);
-		    var keys = objectKeys(O);
-		    var IE_WORKAROUND = IE_BUG && objectGetPrototypeOf(O) === null;
+		    var IE_WORKAROUND = IE_NULL_PROTOTYPE_BUG && objectGetPrototypeOf(O) === null;
+		    var keys = DESCRIPTORS && !V8_NAMES_ORDER_BUG ? getOwnPropertyNamesModule.f(O) : objectKeys(O);
 		    var length = keys.length;
 		    var i = 0;
 		    var result = [];
-		    var key;
+		    var key, descriptor;
 		    while (length > i) {
 		      key = keys[i++];
-		      if (!DESCRIPTORS || (IE_WORKAROUND ? key in O : propertyIsEnumerable(O, key))) {
+		      descriptor = DESCRIPTORS && getOwnPropertyDescriptorModule.f(O, key);
+		      if (!DESCRIPTORS || (descriptor ? descriptor.enumerable : IE_WORKAROUND && key in O)) {
 		        push(result, TO_ENTRIES ? [key, O[key]] : O[key]);
 		      }
 		    }
@@ -32080,10 +30415,11 @@
 		hasRequiredEs_object_values = 1;
 		var $ = /*@__PURE__*/ require_export();
 		var $values = /*@__PURE__*/ requireObjectToArray().values;
+		var objectEnumerationBug = /*@__PURE__*/ requireObjectEnumerationBug();
 
 		// `Object.values` method
 		// https://tc39.es/ecma262/#sec-object.values
-		$({ target: 'Object', stat: true }, {
+		$({ target: 'Object', stat: true, forced: objectEnumerationBug('values') }, {
 		  values: function values(O) {
 		    return $values(O);
 		  }
@@ -32193,53 +30529,90 @@
 
 	var es_array_sort = {};
 
+	var arraySliceSimple;
+	var hasRequiredArraySliceSimple;
+
+	function requireArraySliceSimple () {
+		if (hasRequiredArraySliceSimple) return arraySliceSimple;
+		hasRequiredArraySliceSimple = 1;
+		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+		var createPropertyDescriptor = /*@__PURE__*/ requireCreatePropertyDescriptor();
+
+		var $Array = Array;
+		// eslint-disable-next-line es/no-object-defineproperty -- guarded by DESCRIPTORS
+		var defineProperty = Object.defineProperty;
+
+		// Dense internal lists with normalized bounds. Avoid Array species and inherited index setters.
+		arraySliceSimple = function (list, start, end) {
+		  var k = start || 0;
+		  var fin = end === undefined ? list.length : end;
+		  var result = new $Array(fin > k ? fin - k : 0);
+		  for (var n = 0; k < fin; k++, n++) {
+		    var value = list[k];
+		    if (DESCRIPTORS && n in result) defineProperty(result, n, createPropertyDescriptor(0, value));
+		    else result[n] = value;
+		  }
+		  return result;
+		};
+		return arraySliceSimple;
+	}
+
 	var arraySort;
 	var hasRequiredArraySort;
 
 	function requireArraySort () {
 		if (hasRequiredArraySort) return arraySort;
 		hasRequiredArraySort = 1;
-		var arraySlice = /*@__PURE__*/ requireArraySlice();
+		var arraySlice = /*@__PURE__*/ requireArraySliceSimple();
 
 		var floor = Math.floor;
 
-		var sort = function (array, comparefn) {
-		  var length = array.length;
-
+		// Keep increments out of subscripting to avoid a Safari 5.1 DFG JIT bug.
+		var sortRange = function (array, comparefn, buffer, start, end) {
+		  var length = end - start;
+		  var i, j, element, middle;
 		  if (length < 8) {
 		    // insertion sort
-		    var i = 1;
-		    var element, j;
-
-		    while (i < length) {
-		      j = i;
+		    for (i = start + 1; i < end; i++) {
 		      element = array[i];
-		      while (j && comparefn(array[j - 1], element) > 0) {
-		        array[j] = array[--j];
+		      j = i;
+		      while (j > start && comparefn(array[j - 1], element) > 0) {
+		        array[j] = array[j - 1];
+		        j--;
 		      }
-		      if (j !== i++) array[j] = element;
+		      if (j !== i) array[j] = element;
 		    }
 		  } else {
 		    // merge sort
-		    var middle = floor(length / 2);
-		    var left = sort(arraySlice(array, 0, middle), comparefn);
-		    var right = sort(arraySlice(array, middle), comparefn);
-		    var llength = left.length;
-		    var rlength = right.length;
-		    var lindex = 0;
-		    var rindex = 0;
+		    length = floor(length / 2);
+		    middle = start + length;
+		    sortRange(array, comparefn, buffer, start, middle);
+		    sortRange(array, comparefn, buffer, middle, end);
 
-		    while (lindex < llength || rindex < rlength) {
-		      array[lindex + rindex] = (lindex < llength && rindex < rlength)
-		        ? comparefn(left[lindex], right[rindex]) <= 0 ? left[lindex++] : right[rindex++]
-		        : lindex < llength ? left[lindex++] : right[rindex++];
+		    // Only the left half needs a copy. Once it is exhausted the rest is already in place.
+		    for (i = 0; i < length; i++) buffer[i] = array[start + i];
+		    i = 0;
+		    j = middle;
+		    while (i < length) {
+		      if (j === end || comparefn(buffer[i], array[j]) <= 0) {
+		        array[start] = buffer[i];
+		        i++;
+		      } else {
+		        array[start] = array[j];
+		        j++;
+		      }
+		      start++;
 		    }
 		  }
-
-		  return array;
 		};
 
-		arraySort = sort;
+		// Both the private list and the reusable buffer must have own elements before the first comparison.
+		arraySort = function (array, comparefn) {
+		  var length = array.length;
+		  var buffer = length < 8 ? undefined : arraySlice(array, 0, floor(length / 2));
+		  sortRange(array, comparefn, buffer, 0, length);
+		  return array;
+		};
 		return arraySort;
 	}
 
@@ -32277,7 +30650,7 @@
 		hasRequiredEnvironmentWebkitVersion = 1;
 		var userAgent = /*@__PURE__*/ requireEnvironmentUserAgent();
 
-		var webkit = userAgent.match(/AppleWebKit\/(\d+)\./);
+		var webkit = !/Ladybird\//.test(userAgent) && userAgent.match(/AppleWebKit\/(\d+)\./);
 
 		environmentWebkitVersion = !!webkit && +webkit[1];
 		return environmentWebkitVersion;
@@ -32289,6 +30662,9 @@
 		if (hasRequiredEs_array_sort) return es_array_sort;
 		hasRequiredEs_array_sort = 1;
 		var $ = /*@__PURE__*/ require_export();
+		var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
+		var createProperty = /*@__PURE__*/ requireCreateProperty();
+		var isArray = /*@__PURE__*/ requireIsArray$3();
 		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
 		var aCallable = /*@__PURE__*/ requireACallable();
 		var toObject = /*@__PURE__*/ requireToObject();
@@ -32296,6 +30672,7 @@
 		var deletePropertyOrThrow = /*@__PURE__*/ requireDeletePropertyOrThrow();
 		var toString = /*@__PURE__*/ requireToString();
 		var fails = /*@__PURE__*/ requireFails();
+		var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
 		var internalSort = /*@__PURE__*/ requireArraySort();
 		var arrayMethodIsStrict = /*@__PURE__*/ requireArrayMethodIsStrict();
 		var FF = /*@__PURE__*/ requireEnvironmentFfVersion();
@@ -32303,9 +30680,10 @@
 		var V8 = /*@__PURE__*/ requireEnvironmentV8Version();
 		var WEBKIT = /*@__PURE__*/ requireEnvironmentWebkitVersion();
 
+		// eslint-disable-next-line es/no-object-defineproperty -- safe
+		var defineProperty = Object.defineProperty;
 		var test = [];
 		var nativeSort = uncurryThis(test.sort);
-		var push = uncurryThis(test.push);
 
 		// IE8-
 		var FAILS_ON_UNDEFINED = fails(function () {
@@ -32353,7 +30731,22 @@
 		  return result !== 'DGBEFHACIJK';
 		});
 
-		var FORCED = FAILS_ON_UNDEFINED || !FAILS_ON_NULL || !STRICT_METHOD || !STABLE_SORT;
+		// https://github.com/tc39/ecma262/pull/4103
+		// Firefox < 52 (in 46 - 51 with a non-numeric comparator; in 15 unconditionally),
+		// Ladybird < 2026.48.0, Hermes and Rhino access index 0 for length 1
+		var ACCESSES_SINGLE_ELEMENT = STABLE_SORT && DESCRIPTORS && fails(function () {
+		  var noop = function () { return 0; };
+		  // eslint-disable-next-line no-throw-literal -- needed for testing
+		  var descriptor = { get: function () { throw 1; } };
+		  var array = defineProperty([0], 0, descriptor);
+		  var object = defineProperty({ length: 1 }, 0, descriptor);
+		  nativeSort(array);
+		  nativeSort(array, noop);
+		  nativeSort(object);
+		  nativeSort(object, noop);
+		});
+
+		var FORCED = FAILS_ON_UNDEFINED || !FAILS_ON_NULL || !STRICT_METHOD || !STABLE_SORT || ACCESSES_SINGLE_ELEMENT;
 
 		var getSortCompare = function (comparefn) {
 		  return function (x, y) {
@@ -32374,19 +30767,36 @@
 
 		    var array = toObject(this);
 
-		    if (STABLE_SORT) return comparefn === undefined ? nativeSort(array) : nativeSort(array, comparefn);
+		    var arrayLength;
+		    if (!STABLE_SORT || ACCESSES_SINGLE_ELEMENT) {
+		      arrayLength = lengthOfArrayLike(array);
+		      // https://github.com/tc39/ecma262/pull/4103
+		      if (arrayLength < 2) return array;
+		    }
+
+		    if (STABLE_SORT && (!ACCESSES_SINGLE_ELEMENT || isArray(array))) {
+		      return comparefn === undefined ? nativeSort(array) : nativeSort(array, comparefn);
+		    }
 
 		    var items = [];
-		    var arrayLength = lengthOfArrayLike(array);
-		    var itemsLength, index;
+		    var itemsLength = 0;
+		    var index, element;
 
 		    for (index = 0; index < arrayLength; index++) {
-		      if (index in array) push(items, array[index]);
+		      if (hasIndex(array, index)) {
+		        element = array[index];
+		        // avoid prototype index accessors on the scratch array while keeping packed writes in the common case
+		        if (hasIndex(items, itemsLength)) createProperty(items, itemsLength, element);
+		        else items[itemsLength] = element;
+		        itemsLength++;
+		      }
 		    }
+
+		    // Safari 5.1 does not update array `length` on `Object.defineProperty`
+		    items.length = itemsLength;
 
 		    internalSort(items, getSortCompare(comparefn));
 
-		    itemsLength = lengthOfArrayLike(items);
 		    index = 0;
 
 		    while (index < itemsLength) array[index] = items[index++];
@@ -32462,6 +30872,7 @@
 	function requireArrayReduce () {
 		if (hasRequiredArrayReduce) return arrayReduce;
 		hasRequiredArrayReduce = 1;
+		var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
 		var aCallable = /*@__PURE__*/ requireACallable();
 		var toObject = /*@__PURE__*/ requireToObject();
 		var IndexedObject = /*@__PURE__*/ requireIndexedObject();
@@ -32482,7 +30893,7 @@
 		    var index = IS_RIGHT ? length - 1 : 0;
 		    var i = IS_RIGHT ? -1 : 1;
 		    if (argumentsLength < 2) while (true) {
-		      if (index in self) {
+		      if (hasIndex(self, index)) {
 		        memo = self[index];
 		        index += i;
 		        break;
@@ -32492,7 +30903,7 @@
 		        throw new $TypeError(REDUCE_EMPTY);
 		      }
 		    }
-		    for (;IS_RIGHT ? index >= 0 : length > index; index += i) if (index in self) {
+		    for (;IS_RIGHT ? index >= 0 : length > index; index += i) if (hasIndex(self, index)) {
 		      memo = callbackfn(memo, self[index], index, O);
 		    }
 		    return memo;
@@ -32534,7 +30945,7 @@
 		var IS_NODE = /*@__PURE__*/ requireEnvironmentIsNode();
 
 		// Chrome 80-82 has a critical bug
-		// https://bugs.chromium.org/p/chromium/issues/detail?id=1049982
+		// https://issues.chromium.org/issues/40672866
 		var CHROME_BUG = !IS_NODE && CHROME_VERSION > 79 && CHROME_VERSION < 83;
 		var FORCED = CHROME_BUG || !arrayMethodIsStrict('reduce');
 
@@ -33030,10 +31441,7 @@
 	  const limit = _reduceInstanceProperty(_context6 = [..._valuesInstanceProperty(nodes).call(nodes)]).call(_context6, (acc, node) => acc + 1 + node.edges.length, 0);
 	  const edgeIdProp = direction + "Id";
 	  const newLevelDiff = direction === "to" ? 1 : -1;
-	  for (const _ref of nodes) {
-	    var _ref2 = _slicedToArray(_ref, 2);
-	    const entryNodeId = _ref2[0];
-	    const entryNode = _ref2[1];
+	  for (const [entryNodeId, entryNode] of nodes) {
 	    if (
 	    // Skip if the node is not visible.
 	    !nodes.has(entryNodeId) ||
@@ -33896,10 +32304,7 @@
 	          const position = _this.direction.getPosition(node);
 
 	          // get the space around the node.
-	          const _this$_getSpaceAround = _this._getSpaceAroundNode(node, branchMap),
-	            _this$_getSpaceAround2 = _slicedToArray(_this$_getSpaceAround, 2),
-	            minSpaceNode = _this$_getSpaceAround2[0],
-	            maxSpaceNode = _this$_getSpaceAround2[1];
+	          const [minSpaceNode, maxSpaceNode] = _this._getSpaceAroundNode(node, branchMap);
 	          minSpace = Math.min(minSpaceNode, minSpace);
 	          maxSpace = Math.min(maxSpaceNode, maxSpace);
 
@@ -34086,10 +32491,7 @@
 	        const nodePosition = this.direction.getPosition(node);
 
 	        // position node if there is space
-	        const _this$_getSpaceAround3 = this._getSpaceAroundNode(node),
-	          _this$_getSpaceAround4 = _slicedToArray(_this$_getSpaceAround3, 2),
-	          minSpace = _this$_getSpaceAround4[0],
-	          maxSpace = _this$_getSpaceAround4[1];
+	        const [minSpace, maxSpace] = this._getSpaceAroundNode(node);
 	        const diff = guess - nodePosition;
 	        // check if we are allowed to move the node:
 	        let newPosition = nodePosition;
@@ -34238,10 +32640,7 @@
 	          // get the range of the children
 	          const newPosition = this._getCenterPosition(children);
 	          const position = this.direction.getPosition(parentNode);
-	          const _this$_getSpaceAround5 = this._getSpaceAroundNode(parentNode),
-	            _this$_getSpaceAround6 = _slicedToArray(_this$_getSpaceAround5, 2),
-	            minSpace = _this$_getSpaceAround6[0],
-	            maxSpace = _this$_getSpaceAround6[1];
+	          const [minSpace, maxSpace] = this._getSpaceAroundNode(parentNode);
 	          const diff = position - newPosition;
 	          if (diff < 0 && Math.abs(diff) < maxSpace - this.options.hierarchical.nodeSpacing || diff > 0 && Math.abs(diff) < minSpace - this.options.hierarchical.nodeSpacing) {
 	            this.direction.setPosition(parentNode, newPosition);
@@ -35227,10 +33626,9 @@
 
 	    // container for the close div button
 	    if (this.closeDiv === undefined) {
-	      var _this$options$locales, _this$options$locales2;
 	      this.closeDiv = document.createElement("button");
 	      this.closeDiv.className = "vis-close";
-	      this.closeDiv.setAttribute("aria-label", (_this$options$locales = (_this$options$locales2 = this.options.locales[this.options.locale]) === null || _this$options$locales2 === void 0 ? void 0 : _this$options$locales2["close"]) !== null && _this$options$locales !== void 0 ? _this$options$locales : this.options.locales["en"]["close"]);
+	      this.closeDiv.setAttribute("aria-label", this.options.locales[this.options.locale]?.["close"] ?? this.options.locales["en"]["close"]);
 	      this.closeDiv.style.display = this.manipulationDiv.style.display;
 	      this.canvas.frame.appendChild(this.closeDiv);
 	    }
@@ -35554,8 +33952,10 @@
 
 	    // Bind keyboard events.
 	    const keyupListener = _ref => {
-	      let keyCode = _ref.keyCode,
-	        key = _ref.key;
+	      let {
+	        keyCode,
+	        key
+	      } = _ref;
 	      if (key === "Enter" || key === " " || keyCode === 13 || keyCode === 32) {
 	        boundFunction();
 	      }
@@ -36339,7 +34739,7 @@
 	    const oldNodesData = this.body.data.nodes;
 	    if (isDataViewLike("id", nodes)) {
 	      this.body.data.nodes = nodes;
-	    } else if (_Array$isArray$1(nodes)) {
+	    } else if (_Array$isArray(nodes)) {
 	      this.body.data.nodes = new DataSet();
 	      this.body.data.nodes.add(nodes);
 	    } else if (!nodes) {
@@ -36493,7 +34893,7 @@
 	  getPositions(ids) {
 	    const dataArray = {};
 	    if (ids !== undefined) {
-	      if (_Array$isArray$1(ids) === true) {
+	      if (_Array$isArray(ids) === true) {
 	        for (let i = 0; i < ids.length; i++) {
 	          if (this.body.nodes[ids[i]] !== undefined) {
 	            const node = this.body.nodes[ids[i]];
@@ -36535,7 +34935,7 @@
 	    if (id == undefined) {
 	      throw new TypeError("No id was specified for getPosition method.");
 	    } else if (this.body.nodes[id] == undefined) {
-	      throw new ReferenceError("NodeId provided for getPosition does not exist. Provided: ".concat(id));
+	      throw new ReferenceError(`NodeId provided for getPosition does not exist. Provided: ${id}`);
 	    } else {
 	      return {
 	        x: Math.round(this.body.nodes[id].x),
@@ -38339,448 +36739,6 @@
 	  }
 	}
 
-	var es_weakMap = {};
-
-	var es_weakMap_constructor = {};
-
-	var collectionWeak;
-	var hasRequiredCollectionWeak;
-
-	function requireCollectionWeak () {
-		if (hasRequiredCollectionWeak) return collectionWeak;
-		hasRequiredCollectionWeak = 1;
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var defineBuiltIns = /*@__PURE__*/ requireDefineBuiltIns();
-		var getWeakData = /*@__PURE__*/ requireInternalMetadata().getWeakData;
-		var anInstance = /*@__PURE__*/ requireAnInstance();
-		var anObject = /*@__PURE__*/ requireAnObject();
-		var isNullOrUndefined = /*@__PURE__*/ requireIsNullOrUndefined();
-		var isObject = /*@__PURE__*/ requireIsObject();
-		var iterate = /*@__PURE__*/ requireIterate();
-		var ArrayIterationModule = /*@__PURE__*/ requireArrayIteration();
-		var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-		var InternalStateModule = /*@__PURE__*/ requireInternalState();
-
-		var setInternalState = InternalStateModule.set;
-		var internalStateGetterFor = InternalStateModule.getterFor;
-		var find = ArrayIterationModule.find;
-		var findIndex = ArrayIterationModule.findIndex;
-		var splice = uncurryThis([].splice);
-		var id = 0;
-
-		// fallback for uncaught frozen keys
-		var uncaughtFrozenStore = function (state) {
-		  return state.frozen || (state.frozen = new UncaughtFrozenStore());
-		};
-
-		var UncaughtFrozenStore = function () {
-		  this.entries = [];
-		};
-
-		var findUncaughtFrozen = function (store, key) {
-		  return find(store.entries, function (it) {
-		    return it[0] === key;
-		  });
-		};
-
-		UncaughtFrozenStore.prototype = {
-		  get: function (key) {
-		    var entry = findUncaughtFrozen(this, key);
-		    if (entry) return entry[1];
-		  },
-		  has: function (key) {
-		    return !!findUncaughtFrozen(this, key);
-		  },
-		  set: function (key, value) {
-		    var entry = findUncaughtFrozen(this, key);
-		    if (entry) entry[1] = value;
-		    else this.entries.push([key, value]);
-		  },
-		  'delete': function (key) {
-		    var index = findIndex(this.entries, function (it) {
-		      return it[0] === key;
-		    });
-		    if (~index) splice(this.entries, index, 1);
-		    return !!~index;
-		  }
-		};
-
-		collectionWeak = {
-		  getConstructor: function (wrapper, CONSTRUCTOR_NAME, IS_MAP, ADDER) {
-		    var Constructor = wrapper(function (that, iterable) {
-		      anInstance(that, Prototype);
-		      setInternalState(that, {
-		        type: CONSTRUCTOR_NAME,
-		        id: id++,
-		        frozen: null
-		      });
-		      if (!isNullOrUndefined(iterable)) iterate(iterable, that[ADDER], { that: that, AS_ENTRIES: IS_MAP });
-		    });
-
-		    var Prototype = Constructor.prototype;
-
-		    var getInternalState = internalStateGetterFor(CONSTRUCTOR_NAME);
-
-		    var define = function (that, key, value) {
-		      var state = getInternalState(that);
-		      var data = getWeakData(anObject(key), true);
-		      if (data === true) uncaughtFrozenStore(state).set(key, value);
-		      else data[state.id] = value;
-		      return that;
-		    };
-
-		    defineBuiltIns(Prototype, {
-		      // `{ WeakMap, WeakSet }.prototype.delete(key)` methods
-		      // https://tc39.es/ecma262/#sec-weakmap.prototype.delete
-		      // https://tc39.es/ecma262/#sec-weakset.prototype.delete
-		      'delete': function (key) {
-		        var state = getInternalState(this);
-		        if (!isObject(key)) return false;
-		        var data = getWeakData(key);
-		        if (data === true) return uncaughtFrozenStore(state)['delete'](key);
-		        return data && hasOwn(data, state.id) && delete data[state.id];
-		      },
-		      // `{ WeakMap, WeakSet }.prototype.has(key)` methods
-		      // https://tc39.es/ecma262/#sec-weakmap.prototype.has
-		      // https://tc39.es/ecma262/#sec-weakset.prototype.has
-		      has: function has(key) {
-		        var state = getInternalState(this);
-		        if (!isObject(key)) return false;
-		        var data = getWeakData(key);
-		        if (data === true) return uncaughtFrozenStore(state).has(key);
-		        return data && hasOwn(data, state.id);
-		      }
-		    });
-
-		    defineBuiltIns(Prototype, IS_MAP ? {
-		      // `WeakMap.prototype.get(key)` method
-		      // https://tc39.es/ecma262/#sec-weakmap.prototype.get
-		      get: function get(key) {
-		        var state = getInternalState(this);
-		        if (isObject(key)) {
-		          var data = getWeakData(key);
-		          if (data === true) return uncaughtFrozenStore(state).get(key);
-		          if (data) return data[state.id];
-		        }
-		      },
-		      // `WeakMap.prototype.set(key, value)` method
-		      // https://tc39.es/ecma262/#sec-weakmap.prototype.set
-		      set: function set(key, value) {
-		        return define(this, key, value);
-		      }
-		    } : {
-		      // `WeakSet.prototype.add(value)` method
-		      // https://tc39.es/ecma262/#sec-weakset.prototype.add
-		      add: function add(value) {
-		        return define(this, value, true);
-		      }
-		    });
-
-		    return Constructor;
-		  }
-		};
-		return collectionWeak;
-	}
-
-	var hasRequiredEs_weakMap_constructor;
-
-	function requireEs_weakMap_constructor () {
-		if (hasRequiredEs_weakMap_constructor) return es_weakMap_constructor;
-		hasRequiredEs_weakMap_constructor = 1;
-		var FREEZING = /*@__PURE__*/ requireFreezing();
-		var globalThis = /*@__PURE__*/ requireGlobalThis();
-		var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-		var defineBuiltIns = /*@__PURE__*/ requireDefineBuiltIns();
-		var InternalMetadataModule = /*@__PURE__*/ requireInternalMetadata();
-		var collection = /*@__PURE__*/ requireCollection();
-		var collectionWeak = /*@__PURE__*/ requireCollectionWeak();
-		var isObject = /*@__PURE__*/ requireIsObject();
-		var enforceInternalState = /*@__PURE__*/ requireInternalState().enforce;
-		var fails = /*@__PURE__*/ requireFails();
-		var NATIVE_WEAK_MAP = /*@__PURE__*/ requireWeakMapBasicDetection();
-
-		var $Object = Object;
-		// eslint-disable-next-line es/no-array-isarray -- safe
-		var isArray = Array.isArray;
-		// eslint-disable-next-line es/no-object-isextensible -- safe
-		var isExtensible = $Object.isExtensible;
-		// eslint-disable-next-line es/no-object-isfrozen -- safe
-		var isFrozen = $Object.isFrozen;
-		// eslint-disable-next-line es/no-object-issealed -- safe
-		var isSealed = $Object.isSealed;
-		// eslint-disable-next-line es/no-object-freeze -- safe
-		var freeze = $Object.freeze;
-		// eslint-disable-next-line es/no-object-seal -- safe
-		var seal = $Object.seal;
-
-		var IS_IE11 = !globalThis.ActiveXObject && 'ActiveXObject' in globalThis;
-		var InternalWeakMap;
-
-		var wrapper = function (init) {
-		  return function WeakMap() {
-		    return init(this, arguments.length ? arguments[0] : undefined);
-		  };
-		};
-
-		// `WeakMap` constructor
-		// https://tc39.es/ecma262/#sec-weakmap-constructor
-		var $WeakMap = collection('WeakMap', wrapper, collectionWeak);
-		var WeakMapPrototype = $WeakMap.prototype;
-		var nativeSet = uncurryThis(WeakMapPrototype.set);
-
-		// Chakra Edge bug: adding frozen arrays to WeakMap unfreeze them
-		var hasMSEdgeFreezingBug = function () {
-		  return FREEZING && fails(function () {
-		    var frozenArray = freeze([]);
-		    nativeSet(new $WeakMap(), frozenArray, 1);
-		    return !isFrozen(frozenArray);
-		  });
-		};
-
-		// IE11 WeakMap frozen keys fix
-		// We can't use feature detection because it crash some old IE builds
-		// https://github.com/zloirock/core-js/issues/485
-		if (NATIVE_WEAK_MAP) if (IS_IE11) {
-		  InternalWeakMap = collectionWeak.getConstructor(wrapper, 'WeakMap', true);
-		  InternalMetadataModule.enable();
-		  var nativeDelete = uncurryThis(WeakMapPrototype['delete']);
-		  var nativeHas = uncurryThis(WeakMapPrototype.has);
-		  var nativeGet = uncurryThis(WeakMapPrototype.get);
-		  defineBuiltIns(WeakMapPrototype, {
-		    'delete': function (key) {
-		      if (isObject(key) && !isExtensible(key)) {
-		        var state = enforceInternalState(this);
-		        if (!state.frozen) state.frozen = new InternalWeakMap();
-		        return nativeDelete(this, key) || state.frozen['delete'](key);
-		      } return nativeDelete(this, key);
-		    },
-		    has: function has(key) {
-		      if (isObject(key) && !isExtensible(key)) {
-		        var state = enforceInternalState(this);
-		        if (!state.frozen) state.frozen = new InternalWeakMap();
-		        return nativeHas(this, key) || state.frozen.has(key);
-		      } return nativeHas(this, key);
-		    },
-		    get: function get(key) {
-		      if (isObject(key) && !isExtensible(key)) {
-		        var state = enforceInternalState(this);
-		        if (!state.frozen) state.frozen = new InternalWeakMap();
-		        return nativeHas(this, key) ? nativeGet(this, key) : state.frozen.get(key);
-		      } return nativeGet(this, key);
-		    },
-		    set: function set(key, value) {
-		      if (isObject(key) && !isExtensible(key)) {
-		        var state = enforceInternalState(this);
-		        if (!state.frozen) state.frozen = new InternalWeakMap();
-		        nativeHas(this, key) ? nativeSet(this, key, value) : state.frozen.set(key, value);
-		      } else nativeSet(this, key, value);
-		      return this;
-		    }
-		  });
-		// Chakra Edge frozen keys fix
-		} else if (hasMSEdgeFreezingBug()) {
-		  defineBuiltIns(WeakMapPrototype, {
-		    set: function set(key, value) {
-		      var arrayIntegrityLevel;
-		      if (isArray(key)) {
-		        if (isFrozen(key)) arrayIntegrityLevel = freeze;
-		        else if (isSealed(key)) arrayIntegrityLevel = seal;
-		      }
-		      nativeSet(this, key, value);
-		      if (arrayIntegrityLevel) arrayIntegrityLevel(key);
-		      return this;
-		    }
-		  });
-		}
-		return es_weakMap_constructor;
-	}
-
-	var hasRequiredEs_weakMap;
-
-	function requireEs_weakMap () {
-		if (hasRequiredEs_weakMap) return es_weakMap;
-		hasRequiredEs_weakMap = 1;
-		// TODO: Remove this module from `core-js@4` since it's replaced to module below
-		requireEs_weakMap_constructor();
-		return es_weakMap;
-	}
-
-	var es_weakMap_getOrInsert = {};
-
-	var weakMapHelpers;
-	var hasRequiredWeakMapHelpers;
-
-	function requireWeakMapHelpers () {
-		if (hasRequiredWeakMapHelpers) return weakMapHelpers;
-		hasRequiredWeakMapHelpers = 1;
-		var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-		var caller = /*@__PURE__*/ requireCaller();
-
-		weakMapHelpers = {
-		  WeakMap: getBuiltIn('WeakMap'),
-		  set: caller('set', 2),
-		  get: caller('get', 1),
-		  has: caller('has', 1),
-		  remove: caller('delete', 1)
-		};
-		return weakMapHelpers;
-	}
-
-	var hasRequiredEs_weakMap_getOrInsert;
-
-	function requireEs_weakMap_getOrInsert () {
-		if (hasRequiredEs_weakMap_getOrInsert) return es_weakMap_getOrInsert;
-		hasRequiredEs_weakMap_getOrInsert = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var WeakMapHelpers = /*@__PURE__*/ requireWeakMapHelpers();
-		var IS_PURE = /*@__PURE__*/ requireIsPure();
-
-		var get = WeakMapHelpers.get;
-		var has = WeakMapHelpers.has;
-		var set = WeakMapHelpers.set;
-
-		// `WeakMap.prototype.getOrInsert` method
-		// https://tc39.es/ecma262/#sec-weakmap.prototype.getorinsert
-		$({ target: 'WeakMap', proto: true, real: true, forced: IS_PURE }, {
-		  getOrInsert: function getOrInsert(key, value) {
-		    if (has(this, key)) return get(this, key);
-		    set(this, key, value);
-		    return value;
-		  }
-		});
-		return es_weakMap_getOrInsert;
-	}
-
-	var es_weakMap_getOrInsertComputed = {};
-
-	var aWeakMap;
-	var hasRequiredAWeakMap;
-
-	function requireAWeakMap () {
-		if (hasRequiredAWeakMap) return aWeakMap;
-		hasRequiredAWeakMap = 1;
-		var tryToString = /*@__PURE__*/ requireTryToString();
-
-		var $TypeError = TypeError;
-
-		// Perform ? RequireInternalSlot(M, [[WeakMapData]])
-		aWeakMap = function (it) {
-		  if (typeof it == 'object' && 'has' in it && 'get' in it && 'set' in it && 'delete' in it) return it;
-		  throw new $TypeError(tryToString(it) + ' is not a weakmap');
-		};
-		return aWeakMap;
-	}
-
-	var aWeakKey;
-	var hasRequiredAWeakKey;
-
-	function requireAWeakKey () {
-		if (hasRequiredAWeakKey) return aWeakKey;
-		hasRequiredAWeakKey = 1;
-		var WeakMapHelpers = /*@__PURE__*/ requireWeakMapHelpers();
-
-		var weakmap = new WeakMapHelpers.WeakMap();
-		var set = WeakMapHelpers.set;
-		var remove = WeakMapHelpers.remove;
-
-		aWeakKey = function (key) {
-		  set(weakmap, key, 1);
-		  remove(weakmap, key);
-		  return key;
-		};
-		return aWeakKey;
-	}
-
-	var hasRequiredEs_weakMap_getOrInsertComputed;
-
-	function requireEs_weakMap_getOrInsertComputed () {
-		if (hasRequiredEs_weakMap_getOrInsertComputed) return es_weakMap_getOrInsertComputed;
-		hasRequiredEs_weakMap_getOrInsertComputed = 1;
-		var $ = /*@__PURE__*/ require_export();
-		var aCallable = /*@__PURE__*/ requireACallable();
-		var aWeakMap = /*@__PURE__*/ requireAWeakMap();
-		var aWeakKey = /*@__PURE__*/ requireAWeakKey();
-		var WeakMapHelpers = /*@__PURE__*/ requireWeakMapHelpers();
-		var IS_PURE = /*@__PURE__*/ requireIsPure();
-
-		var get = WeakMapHelpers.get;
-		var has = WeakMapHelpers.has;
-		var set = WeakMapHelpers.set;
-
-		var FORCED = IS_PURE || !function () {
-		  try {
-		    // eslint-disable-next-line es/no-weak-map, no-throw-literal -- testing
-		    if (WeakMap.prototype.getOrInsertComputed) new WeakMap().getOrInsertComputed(1, function () { throw 1; });
-		  } catch (error) {
-		    // FF144 Nightly - Beta 3 bug
-		    // https://bugzilla.mozilla.org/show_bug.cgi?id=1988369
-		    return error instanceof TypeError;
-		  }
-		}();
-
-		// `WeakMap.prototype.getOrInsertComputed` method
-		// https://tc39.es/ecma262/#sec-weakmap.prototype.getorinsertcomputed
-		$({ target: 'WeakMap', proto: true, real: true, forced: FORCED }, {
-		  getOrInsertComputed: function getOrInsertComputed(key, callbackfn) {
-		    if (!IS_PURE) aWeakMap(this);
-		    aWeakKey(key);
-		    aCallable(callbackfn);
-		    if (has(this, key)) return get(this, key);
-		    var value = callbackfn(key);
-		    set(this, key, value);
-		    return value;
-		  }
-		});
-		return es_weakMap_getOrInsertComputed;
-	}
-
-	var weakMap$2;
-	var hasRequiredWeakMap$2;
-
-	function requireWeakMap$2 () {
-		if (hasRequiredWeakMap$2) return weakMap$2;
-		hasRequiredWeakMap$2 = 1;
-		requireEs_array_iterator();
-		requireEs_weakMap();
-		requireEs_weakMap_getOrInsert();
-		requireEs_weakMap_getOrInsertComputed();
-		var path = /*@__PURE__*/ requirePath();
-
-		weakMap$2 = path.WeakMap;
-		return weakMap$2;
-	}
-
-	var weakMap$1;
-	var hasRequiredWeakMap$1;
-
-	function requireWeakMap$1 () {
-		if (hasRequiredWeakMap$1) return weakMap$1;
-		hasRequiredWeakMap$1 = 1;
-		var parent = /*@__PURE__*/ requireWeakMap$2();
-		requireWeb_domCollections_iterator();
-
-		weakMap$1 = parent;
-		return weakMap$1;
-	}
-
-	var weakMap;
-	var hasRequiredWeakMap;
-
-	function requireWeakMap () {
-		if (hasRequiredWeakMap) return weakMap;
-		hasRequiredWeakMap = 1;
-		weakMap = /*@__PURE__*/ requireWeakMap$1();
-		return weakMap;
-	}
-
-	var weakMapExports = requireWeakMap();
-	var _WeakMap = /*@__PURE__*/getDefaultExportFromCjs(weakMapExports);
-
-	function _classPrivateFieldInitSpec(e, t, a) { _checkPrivateRedeclaration(e, t), t.set(e, a); }
-	function _checkPrivateRedeclaration(e, t) { if (t.has(e)) throw new TypeError("Cannot initialize the same private elements twice on an object"); }
-	function _classPrivateFieldSet(s, a, r) { return s.set(_assertClassBrand(s, a), r), r; }
-	function _classPrivateFieldGet(s, a) { return s.get(_assertClassBrand(s, a)); }
-	function _assertClassBrand(e, t, n) { if ("function" == typeof e ? e === t : e.has(t)) return arguments.length < 3 ? t : n; throw new TypeError("Private element is not present on this object"); }
 	/**
 	 * @param prev
 	 * @param next
@@ -38794,22 +36752,18 @@
 	  }
 	  return diff;
 	}
-	var _previousSelection = /*#__PURE__*/new _WeakMap();
-	var _selection = /*#__PURE__*/new _WeakMap();
 	class SingleTypeSelectionAccumulator {
-	  constructor() {
-	    _classPrivateFieldInitSpec(this, _previousSelection, new _Set());
-	    _classPrivateFieldInitSpec(this, _selection, new _Set());
-	  }
+	  #previousSelection = (() => new _Set())();
+	  #selection = (() => new _Set())();
 	  get size() {
-	    return _classPrivateFieldGet(_selection, this).size;
+	    return this.#selection.size;
 	  }
 	  add() {
 	    for (var _len = arguments.length, items = new Array(_len), _key = 0; _key < _len; _key++) {
 	      items[_key] = arguments[_key];
 	    }
 	    for (const item of items) {
-	      _classPrivateFieldGet(_selection, this).add(item);
+	      this.#selection.add(item);
 	    }
 	  }
 	  delete() {
@@ -38817,27 +36771,27 @@
 	      items[_key2] = arguments[_key2];
 	    }
 	    for (const item of items) {
-	      _classPrivateFieldGet(_selection, this).delete(item);
+	      this.#selection.delete(item);
 	    }
 	  }
 	  clear() {
-	    _classPrivateFieldGet(_selection, this).clear();
+	    this.#selection.clear();
 	  }
 	  getSelection() {
-	    return [..._classPrivateFieldGet(_selection, this)];
+	    return [...this.#selection];
 	  }
 	  getChanges() {
 	    return {
-	      added: [...diffSets(_classPrivateFieldGet(_previousSelection, this), _classPrivateFieldGet(_selection, this))],
-	      deleted: [...diffSets(_classPrivateFieldGet(_selection, this), _classPrivateFieldGet(_previousSelection, this))],
-	      previous: [...new _Set(_classPrivateFieldGet(_previousSelection, this))],
-	      current: [...new _Set(_classPrivateFieldGet(_selection, this))]
+	      added: [...diffSets(this.#previousSelection, this.#selection)],
+	      deleted: [...diffSets(this.#selection, this.#previousSelection)],
+	      previous: [...new _Set(this.#previousSelection)],
+	      current: [...new _Set(this.#selection)]
 	    };
 	  }
 	  commit() {
 	    const changes = this.getChanges();
-	    _classPrivateFieldSet(_previousSelection, this, _classPrivateFieldGet(_selection, this));
-	    _classPrivateFieldSet(_selection, this, new _Set(_classPrivateFieldGet(_previousSelection, this)));
+	    this.#previousSelection = this.#selection;
+	    this.#selection = new _Set(this.#previousSelection);
 	    for (const item of changes.added) {
 	      item.select();
 	    }
@@ -38847,54 +36801,51 @@
 	    return changes;
 	  }
 	}
-	var _nodes = /*#__PURE__*/new _WeakMap();
-	var _edges = /*#__PURE__*/new _WeakMap();
-	var _commitHandler = /*#__PURE__*/new _WeakMap();
 	class SelectionAccumulator {
+	  #nodes = (() => new SingleTypeSelectionAccumulator())();
+	  #edges = (() => new SingleTypeSelectionAccumulator())();
+	  #commitHandler;
 	  constructor() {
 	    let commitHandler = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : () => {};
-	    _classPrivateFieldInitSpec(this, _nodes, new SingleTypeSelectionAccumulator());
-	    _classPrivateFieldInitSpec(this, _edges, new SingleTypeSelectionAccumulator());
-	    _classPrivateFieldInitSpec(this, _commitHandler, void 0);
-	    _classPrivateFieldSet(_commitHandler, this, commitHandler);
+	    this.#commitHandler = commitHandler;
 	  }
 	  get sizeNodes() {
-	    return _classPrivateFieldGet(_nodes, this).size;
+	    return this.#nodes.size;
 	  }
 	  get sizeEdges() {
-	    return _classPrivateFieldGet(_edges, this).size;
+	    return this.#edges.size;
 	  }
 	  getNodes() {
-	    return _classPrivateFieldGet(_nodes, this).getSelection();
+	    return this.#nodes.getSelection();
 	  }
 	  getEdges() {
-	    return _classPrivateFieldGet(_edges, this).getSelection();
+	    return this.#edges.getSelection();
 	  }
 	  addNodes() {
-	    _classPrivateFieldGet(_nodes, this).add(...arguments);
+	    this.#nodes.add(...arguments);
 	  }
 	  addEdges() {
-	    _classPrivateFieldGet(_edges, this).add(...arguments);
+	    this.#edges.add(...arguments);
 	  }
 	  deleteNodes(node) {
-	    _classPrivateFieldGet(_nodes, this).delete(node);
+	    this.#nodes.delete(node);
 	  }
 	  deleteEdges(edge) {
-	    _classPrivateFieldGet(_edges, this).delete(edge);
+	    this.#edges.delete(edge);
 	  }
 	  clear() {
-	    _classPrivateFieldGet(_nodes, this).clear();
-	    _classPrivateFieldGet(_edges, this).clear();
+	    this.#nodes.clear();
+	    this.#edges.clear();
 	  }
 	  commit() {
 	    const summary = {
-	      nodes: _classPrivateFieldGet(_nodes, this).commit(),
-	      edges: _classPrivateFieldGet(_edges, this).commit()
+	      nodes: this.#nodes.commit(),
+	      edges: this.#edges.commit()
 	    };
 	    for (var _len3 = arguments.length, rest = new Array(_len3), _key3 = 0; _key3 < _len3; _key3++) {
 	      rest[_key3] = arguments[_key3];
 	    }
-	    _classPrivateFieldGet(_commitHandler, this).call(this, summary, ...rest);
+	    this.#commitHandler(summary, ...rest);
 	    return summary;
 	  }
 	}
@@ -39605,8 +37556,8 @@
 	    nodes: allNodeIds,
 	    minZoomLevel: Number.MIN_VALUE,
 	    maxZoomLevel: 1
-	  }, rawOptions !== null && rawOptions !== void 0 ? rawOptions : {});
-	  if (!_Array$isArray$1(options.nodes)) {
+	  }, rawOptions ?? {});
+	  if (!_Array$isArray(options.nodes)) {
 	    throw new TypeError("Nodes has to be an array of ids.");
 	  }
 	  if (options.nodes.length === 0) {
@@ -40744,6 +38695,9 @@
 	  labelHighlightBold: {
 	    boolean: bool
 	  },
+	  labelPosition: {
+	    number
+	  },
 	  length: {
 	    number,
 	    undefined: "undefined"
@@ -41401,6 +39355,7 @@
 	    hidden: false,
 	    hoverWidth: [1.5, 0, 5, 0.1],
 	    labelHighlightBold: true,
+	    labelPosition: [0.5, 0, 1, 0.01],
 	    physics: true,
 	    scaling: {
 	      min: [1, 0, 100, 1],
@@ -41530,11 +39485,11 @@
 	  }
 	};
 	const configuratorHideOption = (parentPath, optionName, options) => {
-	  var _context, _options$physics;
+	  var _context;
 	  if (_includesInstanceProperty(parentPath).call(parentPath, "physics") && _includesInstanceProperty(_context = configureOptions.physics.solver).call(_context, optionName) && options.physics.solver !== optionName && optionName !== "wind") {
 	    return true;
 	  }
-	  if (_includesInstanceProperty(parentPath).call(parentPath, "physics") && _includesInstanceProperty(parentPath).call(parentPath, "wind") && (optionName === "x" || optionName === "y") && typeof (options === null || options === void 0 || (_options$physics = options.physics) === null || _options$physics === void 0 ? void 0 : _options$physics.wind) === "function") {
+	  if (_includesInstanceProperty(parentPath).call(parentPath, "physics") && _includesInstanceProperty(parentPath).call(parentPath, "wind") && (optionName === "x" || optionName === "y") && typeof options?.physics?.wind === "function") {
 	    return true;
 	  }
 	  return false;

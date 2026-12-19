@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-18T16:37:12.566Z
+ * @date    2026-12-19T17:05:28.073Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -7002,6 +7002,25 @@ class Edge {
       }
     }
 
+    // Only use labelPosition if it's a valid number, kept between the two
+    // ends of the edge. null puts it back to the global (or default) value.
+    if (newOptions.labelPosition !== undefined) {
+      if (Number.isFinite(newOptions.labelPosition)) {
+        parentOptions.labelPosition = Math.min(
+          1,
+          Math.max(0, newOptions.labelPosition),
+        );
+      } else {
+        parentOptions.labelPosition =
+          globalOptions.labelPosition !== undefined
+            ? globalOptions.labelPosition
+            : 0.5;
+        if (newOptions.labelPosition !== null) {
+          console.error("labelPosition is not a valid number");
+        }
+      }
+    }
+
     // Only copy label if it's a legal value.
     if (isValidLabel(newOptions.label)) {
       parentOptions.label = newOptions.label;
@@ -7603,7 +7622,7 @@ class Edge {
       let point;
       if (node1.id != node2.id) {
         this.labelModule.pointToSelf = false;
-        point = this.edgeType.getPoint(0.5, viaNode);
+        point = this._getLabelPoint(viaNode);
         ctx.save();
 
         const rotationPoint = this._getRotation(ctx);
@@ -7708,6 +7727,21 @@ class Edge {
   }
 
   /**
+   * The point on the edge where the label is drawn, set by the labelPosition
+   * option: 0 is the from end, 1 the to end, 0.5 (the default) the middle.
+   * @param {Node} [viaNode] the via node of the edge, if it has one
+   * @returns {point} the label's anchor point
+   * @private
+   */
+  _getLabelPoint(viaNode) {
+    const position = this.options.labelPosition;
+    return this.edgeType.getPoint(
+      Number.isFinite(position) ? position : 0.5,
+      viaNode,
+    );
+  }
+
+  /**
    * Determine the rotation point, if any.
    * @param {CanvasRenderingContext2D} [ctx] if passed, do a recalculation of the label size
    * @returns {rotationPoint} the point to rotate around and the angle in radians to rotate
@@ -7715,7 +7749,7 @@ class Edge {
    */
   _getRotation(ctx) {
     const viaNode = this.edgeType.getViaNode();
-    const point = this.edgeType.getPoint(0.5, viaNode);
+    const point = this._getLabelPoint(viaNode);
 
     if (ctx !== undefined) {
       this.labelModule.calculateLabelSize(
@@ -12011,6 +12045,7 @@ class EdgesHandler {
       hoverWidth: 1.5,
       label: undefined,
       labelHighlightBold: true,
+      labelPosition: 0.5,
       length: undefined,
       physics: true,
       scaling: {
@@ -21879,6 +21914,7 @@ const edgeOptions = {
     hoverWidth: { function: "function", number },
     label: { string, undefined: "undefined" },
     labelHighlightBold: { boolean: bool },
+    labelPosition: { number },
     length: { number, undefined: "undefined" },
     physics: { boolean: bool },
     scaling: {
@@ -22234,6 +22270,7 @@ const configureOptions = {
         hidden: false,
         hoverWidth: [1.5, 0, 5, 0.1],
         labelHighlightBold: true,
+        labelPosition: [0.5, 0, 1, 0.01],
         physics: true,
         scaling: {
             min: [1, 0, 100, 1],
