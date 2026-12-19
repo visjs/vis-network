@@ -295,6 +295,7 @@
     }
   },
   "allowScripts": {
+    "cypress": true,
     "puppeteer": true
   },
   "jsnext": "./esnext/esm/vis-network.mjs"
