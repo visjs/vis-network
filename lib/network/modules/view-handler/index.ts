@@ -37,12 +37,10 @@ export function normalizeFitOptions(
     throw new TypeError("Min zoom level has to be a number higher than zero.");
   }
 
-  if (
-    !(
-      typeof options.maxZoomLevel === "number" &&
-      options.minZoomLevel <= options.maxZoomLevel
-    )
-  ) {
+  if (!(
+    typeof options.maxZoomLevel === "number" &&
+    options.minZoomLevel <= options.maxZoomLevel
+  )) {
     throw new TypeError(
       "Max zoom level has to be a number higher than min zoom level.",
     );

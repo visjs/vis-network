@@ -39,6 +39,36 @@ function animatedMove(scale: number): object {
 }
 
 describe("View animation", function (): void {
+  for (const animation of [
+    false,
+    { duration: 100, easingFunction: "linear" },
+  ]) {
+    it(`releases a removed focus target with animation ${Boolean(animation)}`, function (): void {
+      const { view, emitter } = createView();
+      view.body.nodes[0] = { x: 15, y: 25 };
+      view.focus(0, { locked: true, animation });
+
+      for (let i = 0; i < 20; i++) {
+        emitter.emit("initRedraw");
+      }
+
+      expect(view.getViewPosition()).to.deep.equal({ x: 15, y: 25 });
+      delete view.body.nodes[0];
+      emitter.emit("initRedraw");
+
+      expect(view.getViewPosition()).to.deep.equal({ x: 15, y: 25 });
+      expect(emitter.listeners("initRedraw")).to.be.empty;
+
+      // A new node with the same id should not inherit the previous lock.
+      view.body.nodes[0] = { x: 60, y: 80 };
+      emitter.emit("initRedraw");
+      expect(view.getViewPosition()).to.deep.equal({ x: 15, y: 25 });
+      view.focus(0, { locked: true, animation: false });
+      emitter.emit("initRedraw");
+      expect(view.getViewPosition()).to.deep.equal({ x: 60, y: 80 });
+    });
+  }
+
   it("does not leak a pending animation when a new one starts before the first frame", function (): void {
     const { view, emitter } = createView();
 

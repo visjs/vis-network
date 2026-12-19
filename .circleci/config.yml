@@ -3,7 +3,7 @@ version: 2.1
 executors:
   node:
     docker:
-      - image: cimg/node:26.13.1@sha256:1530b603ed546e61bc7e7f892a32c8fd67a34cde7067bb088442e072d0728077
+      - image: cimg/node:26.15.0@sha256:4fa101cf801f11b99256f376f354f7819a209753128c23e40a8384cefbc398b6
     resource_class: medium
     working_directory: ~/repo
     environment:
@@ -14,7 +14,7 @@ executors:
 
   node-browsers:
     docker:
-      - image: cimg/node:26.13.1-browsers@sha256:1cb003b273d776803eefce1a77a06b101beb691814e0cfe6a07b8f78b204172d
+      - image: cimg/node:26.15.0-browsers@sha256:1f0fd52a44bf3f839f7fdb41c28cb9cba2a89329bdd4e9c079a4a2f6f1a5ec9b
     resource_class: medium
     working_directory: ~/repo
     environment:

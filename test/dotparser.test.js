@@ -3,7 +3,7 @@ import { URL } from "node:url";
 
 import { expect } from "chai";
 
-import { parseDOT } from "../lib/network/dotparser.js";
+import { DOTToGraph, parseDOT } from "../lib/network/dotparser.js";
 
 describe("dotparser", function () {
   it("should parse a DOT file into JSON", async function () {
@@ -298,5 +298,25 @@ describe("dotparser", function () {
         },
       ],
     });
+  });
+
+  it("replaces \\N in node labels with the node name (#2143)", function () {
+    const data = String.raw`digraph {
+      node [label="\N"];
+      1 -> 2;
+      a [label="node \N"];
+      b [label="C:\\N"];
+      c [label="new\nline"];
+    }`;
+
+    const labels = DOTToGraph(data).nodes.map((node) => node.label);
+
+    expect(labels).to.deep.equal([
+      "1",
+      "2",
+      "node a",
+      String.raw`C:\\N`,
+      "new\nline",
+    ]);
   });
 });

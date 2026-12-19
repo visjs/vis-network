@@ -151,6 +151,9 @@ var options = {
     deleteEdge: true,
     controlNodeStyle:{
       // all node options are valid.
+    },
+    controlEdgeStyle:{
+      // all edge options are valid.
     }
   }
 }
@@ -355,6 +358,25 @@ var options = {
 </pre>
           </td>
         </tr>
+        <tr>
+          <td>controlEdgeStyle</td>
+          <td>Object</td>
+          <td>Object</td>
+          <td>
+            You can supply any styling information you'd like here. All fields
+            described in <a href="./edges.html">the edges module</a> are allowed
+            except obviously for id, from, to and physics. <br /><br />Default:
+            <pre class="code">
+{
+  smooth: {
+    enabled: true,
+    type: 'continuous',
+    roundness: 0.5
+  }
+}
+</pre>
+          </td>
+        </tr>
       </table>
 
       <div class="flagbar">
@@ -377,7 +399,7 @@ var options = {
     <!-- Bootstrap core JavaScript
 ================================================== -->
     <!-- Placed at the end of the document so the pages load faster -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/4.0.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/4.1.0/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.4.1/js/bootstrap.min.js"></script>
     <!-- IE10 viewport hack for Surface/desktop Windows 8 bug -->
     <script src="../../common-docs-files/js/ie10-viewport-bug-workaround.js"></script>

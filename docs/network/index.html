@@ -2009,7 +2009,11 @@ network.getPosition('a123');
               <code>moveTo()</code> description below. Locked denotes whether or
               not the view remains locked to the node once the zoom-in animation
               is finished. Default value is true. The options object is optional
-              in the focus method.
+              in the focus method. Removing the focused node releases the lock
+              without moving the view:
+              <pre class="prettyprint lang-js">
+network.focus(1, { locked: true });
+nodes.remove(1); // nodes is the network's DataSet</pre>
             </td>
           </tr>
           <tr
@@ -2799,7 +2803,7 @@ var network = new vis.Network(container, data, options);
     <!-- Bootstrap core JavaScript
 ================================================== -->
     <!-- Placed at the end of the document so the pages load faster -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/4.0.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/4.1.0/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.4.1/js/bootstrap.min.js"></script>
     <!-- IE10 viewport hack for Surface/desktop Windows 8 bug -->
     <script src="../../common-docs-files/js/ie10-viewport-bug-workaround.js"></script>
