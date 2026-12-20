@@ -1,11 +1,7 @@
-export interface ComponentUtilRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+export type ComponentUtilRect = {
   left: number;
   top: number;
-}
+} & ({ width: number; height: number } | { right: number; bottom: number });
 
 export interface ComponentUtilPoint {
   x: number;
