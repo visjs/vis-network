@@ -30,9 +30,7 @@
       <input
         type="hidden"
         name="html"
-        value='<h2>
-  <i class="fa fa-flag"></i> We use an icon once in the DOM so the CSS for fontAwesome is loaded.
-</h2>
+        value='<h2><i class="fa fa-flag"></i> Custom groups with Font Awesome icons</h2>
 <div id="mynetwork"></div>
 '
       />
@@ -135,7 +133,23 @@ var options = {
     },
   },
 };
-var network = new vis.Network(container, data, options);
+var network;
+function drawNetwork() {
+  network = new vis.Network(container, data, options);
+}
+
+if (document.fonts) {
+  // Wait for the icon font before drawing it on the canvas.
+  document.fonts.load(&apos;normal normal 400 50px/1 "FontAwesome"&apos;).then(drawNetwork, function (error) {
+    console.error("Failed to load Font Awesome 4.", error);
+    drawNetwork();
+  });
+} else {
+  // Allow the font to load in browsers without the Font Loading API.
+  window.addEventListener("load", function () {
+    setTimeout(drawNetwork, 500);
+  });
+}
 '
       />
       <input
