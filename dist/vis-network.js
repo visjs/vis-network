@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-19T21:39:03.054Z
+ * @date    2026-12-20T13:27:58.595Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -15817,13 +15817,15 @@
 
 	/**
 	 * Check if the point falls within the given rectangle.
-	 * @param {rect} rect
+	 * @param {object} rect A rectangle with left/top and either width/height or right/bottom.
 	 * @param {point} point
 	 * @param {rotationPoint} [rotationPoint] if specified, the rotation that applies to the rectangle.
 	 * @returns {boolean}  true if point within rectangle, false otherwise
 	 */
 	function pointInRect(rect, point, rotationPoint) {
-	  if (rect.width <= 0 || rect.height <= 0) {
+	  const right = rect.right !== undefined ? rect.right : rect.left + rect.width;
+	  const bottom = rect.bottom !== undefined ? rect.bottom : rect.top + rect.height;
+	  if (right <= rect.left || bottom <= rect.top) {
 	    return false; // early out
 	  }
 	  if (rotationPoint !== undefined) {
@@ -15850,8 +15852,6 @@
 	    // rotationPoint. Hence, the point coordinates need not be translated
 	    // back in this case.
 	  }
-	  const right = rect.x + rect.width;
-	  const bottom = rect.y + rect.width;
 	  return rect.left < point.x && right > point.x && rect.top < point.y && bottom > point.y;
 	}
 
