@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-20T13:58:00.840Z
+ * @date    2026-12-21T17:35:10.821Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -29008,6 +29008,7 @@ class InteractionHandler {
           s.node.options.fixed.x = s.xFixed;
           s.node.options.fixed.y = s.yFixed;
         });
+        this.drag.selection = undefined;
         this.selectionHandler.generateClickEvent("dragEnd", event, this.getPointer(event.center));
         this.body.emitter.emit("startSimulation");
       } else {
