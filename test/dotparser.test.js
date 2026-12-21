@@ -4,6 +4,8 @@ import { URL } from "node:url";
 import { expect } from "chai";
 
 import { DOTToGraph, parseDOT } from "../lib/network/dotparser.js";
+import { Network } from "../lib/network/Network.js";
+import { canvasMockify } from "./canvas-mock.js";
 
 describe("dotparser", function () {
   it("should parse a DOT file into JSON", async function () {
@@ -318,5 +320,45 @@ describe("dotparser", function () {
       String.raw`C:\\N`,
       "new\nline",
     ]);
+  });
+
+  describe("id attribute (#1848)", function () {
+    before(function () {
+      this.jsdom_global = canvasMockify("<div id='mynetwork'></div>");
+      this.container = document.getElementById("mynetwork");
+    });
+
+    after(function () {
+      this.jsdom_global();
+    });
+
+    it("keeps the edges of a node with an id attribute", function () {
+      const graph = DOTToGraph('digraph { a [id="n1"]; b; a -> b }');
+      expect(graph.nodes.map((node) => node.id)).to.deep.equal(["a", "b"]);
+
+      const network = new Network(this.container, graph, { physics: false });
+      try {
+        expect(network.getConnectedNodes("a")).to.deep.equal(["b"]);
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("loads nodes that share a default id attribute", function () {
+      const graph = DOTToGraph('digraph { node [id="same"]; a; b; a -> b }');
+
+      const network = new Network(this.container, graph, { physics: false });
+      try {
+        expect(network.getConnectedNodes("a")).to.deep.equal(["b"]);
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("still uses the id attribute of an edge as the edge id", function () {
+      const graph = DOTToGraph('digraph { a -> b [id="e1"] }');
+
+      expect(graph.edges.map((edge) => edge.id)).to.deep.equal(["e1"]);
+    });
   });
 });
