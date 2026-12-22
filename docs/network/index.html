@@ -2759,6 +2759,13 @@ var network = new vis.Network(container, data);
           alter or extend the returned nodes, edges and options if you like.
         </p>
 
+        <p>
+          Port-qualified endpoints such as <code>A:out -&gt; B:in</code> connect
+          nodes <code>A</code> and <code>B</code>. Port and compass names do not
+          position the edge on the node. To use a colon in a node's ID, quote
+          the whole ID (for example, <code>"A:out"</code>).
+        </p>
+
         <p>Example usage:</p>
 
         <pre class="prettyprint lang-js">
