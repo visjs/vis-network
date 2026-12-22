@@ -1409,6 +1409,9 @@ var options: {
           <td>
             When true, the edge casts a shadow using the default settings. This
             can be further refined by supplying an object.
+            Drawing shadows can affect rendering performance, particularly for
+            networks with many edges. If rendering is slow, try disabling edge
+            shadows by setting <code>shadow.enabled</code> to <code>false</code>.
           </td>
         </tr>
         <tr parent="shadow" class="hidden">
