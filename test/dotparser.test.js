@@ -322,6 +322,23 @@ describe("dotparser", function () {
     ]);
   });
 
+  it("does not recursively expand \\N in node names", function () {
+    const data = String.raw`digraph {
+      "a\Nb";
+      "c\Nd" [label="node \N"];
+    }`;
+
+    const labels = DOTToGraph(data).nodes.map((node) => node.label);
+
+    expect(labels).to.deep.equal([String.raw`a\Nb`, String.raw`node c\Nd`]);
+  });
+
+  it("preserves an explicitly empty label instead of using the node name", function () {
+    const graph = DOTToGraph('digraph { a [label=""]; b; }');
+
+    expect(graph.nodes.map((node) => node.label)).to.deep.equal(["", "b"]);
+  });
+
   describe("id attribute (#1848)", function () {
     before(function () {
       this.jsdom_global = canvasMockify("<div id='mynetwork'></div>");
