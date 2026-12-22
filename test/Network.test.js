@@ -365,6 +365,37 @@ describe("Network", function () {
     createSampleNetwork(options);
   });
 
+  it("pans the view in addEdgeMode after dragging a node", function () {
+    const network = new Network(
+      this.container,
+      { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+      { physics: false },
+    );
+
+    function drag(from, to) {
+      const events = network.body.eventListeners;
+      events.onTouch({ center: from });
+      events.onDragStart({ center: from, srcEvent: {} });
+      events.onDrag({ center: to, srcEvent: {} });
+      events.onDragEnd({ center: to });
+    }
+
+    try {
+      network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+      // Draw the node once for hit testing on the mock canvas.
+      network.body.nodes[1].draw(network.canvas.getContext());
+      drag({ x: 0, y: 0 }, { x: 20, y: 10 });
+      expect(network.getPosition(1)).to.deep.equal({ x: 20, y: 10 });
+
+      network.addEdgeMode();
+      drag({ x: 100, y: 100 }, { x: 140, y: 85 });
+      expect(network.getPosition(1)).to.deep.equal({ x: 20, y: 10 });
+      expect(network.getViewPosition()).to.deep.equal({ x: -40, y: 15 });
+    } finally {
+      network.destroy();
+    }
+  });
+
   it("can deal with null data", function () {
     // While we're at it, try out other silly values as well
     // All the following are wrong, but none should lead to a crash
@@ -420,6 +451,110 @@ describe("Network", function () {
         expect(container.querySelector(".vis-delete")).to.be.null;
         expect(() => network.deleteSelected()).not.to.throw();
         expect(container.querySelector(".vis-add")).not.to.be.null;
+      } finally {
+        network.destroy();
+      }
+    });
+  });
+
+  describe("switching to the hierarchical layout", function () {
+    // Physics would be turned on by the layout if it wasn't disabled here too.
+    const hierarchical = (enabled) => ({
+      layout: { hierarchical: { enabled } },
+      physics: false,
+    });
+
+    const createLeveledNetwork = (container, smooth) =>
+      new Network(
+        container,
+        {
+          nodes: [
+            { id: 1, level: 0 },
+            { id: 2, level: 1 },
+            { id: 3, level: 1 },
+            { id: 4, level: 3 },
+          ],
+          edges: [
+            { id: "1-2", from: 1, to: 2 },
+            { id: "1-3", from: 1, to: 3 },
+            { id: "3-4", from: 3, to: 4 },
+          ].map((edge) => (smooth === undefined ? edge : { ...edge, smooth })),
+        },
+        { physics: false, layout: { randomSeed: 1 } },
+      );
+
+    const expectFreeSupportNodesInTheMiddle = (network) => {
+      Object.values(network.body.edges).forEach(({ edgeType, from, to }) => {
+        if (edgeType.via !== undefined) {
+          expect(edgeType.via.x).to.equal((from.x + to.x) / 2);
+          expect(edgeType.via.y).to.equal((from.y + to.y) / 2);
+          expect(edgeType.via.options.fixed).to.include({ x: false, y: false });
+        }
+      });
+    };
+
+    [
+      ["default edges", undefined],
+      ["smooth: true", true],
+      ["dynamic edges", { enabled: true, type: "dynamic" }],
+    ].forEach(([name, smooth]) => {
+      it(`places nodes with levels the same as with straight edges, ${name}`, function () {
+        const straight = createLeveledNetwork(this.container, false);
+        const network = createLeveledNetwork(this.container, smooth);
+
+        try {
+          expect(network.body.nodes).to.include.keys("edgeId:1-2");
+
+          for (let i = 0; i < 2; ++i) {
+            straight.setOptions(hierarchical(true));
+            network.setOptions(hierarchical(true));
+
+            expect(network.getPositions([1, 2, 3, 4])).to.deep.equal(
+              straight.getPositions([1, 2, 3, 4]),
+            );
+            expectFreeSupportNodesInTheMiddle(network);
+
+            straight.setOptions(hierarchical(false));
+            network.setOptions(hierarchical(false));
+          }
+        } finally {
+          straight.destroy();
+          network.destroy();
+        }
+      });
+    });
+
+    it("places clusters with a level the same as with straight edges", function () {
+      const straight = createLeveledNetwork(this.container, false);
+      const network = createLeveledNetwork(this.container);
+
+      try {
+        const [expected, actual] = [straight, network].map((instance) => {
+          instance.cluster({
+            joinCondition: ({ id }) => id === 3 || id === 4,
+            clusterNodeProperties: { id: "cluster", level: 1 },
+          });
+          instance.setOptions(hierarchical(true));
+          return instance.getPositions([1, 2, "cluster"]);
+        });
+
+        expect(actual).to.deep.equal(expected);
+        expectFreeSupportNodesInTheMiddle(network);
+      } finally {
+        straight.destroy();
+        network.destroy();
+      }
+    });
+
+    it("still throws if only some of the nodes have a level", function () {
+      const network = createLeveledNetwork(this.container);
+
+      try {
+        network.body.data.nodes.add({ id: 5 });
+
+        expect(() => network.setOptions(hierarchical(true))).to.throw(
+          "levels have to be defined for all nodes",
+        );
       } finally {
         network.destroy();
       }
@@ -482,6 +617,116 @@ describe("Network", function () {
   }); // Node
 
   describe("Edge", function () {
+    it("keeps the default curved add-edge preview when controlEdgeStyle is not set", function () {
+      const network = new Network(
+        this.container,
+        { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+        { physics: false, edges: { smooth: false } },
+      );
+      try {
+        network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+        firstNode(network).draw(network.canvas.getContext());
+        network.addEdgeMode();
+        network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+        network.body.eventListeners.onDrag({ center: { x: 80, y: 20 } });
+
+        expect(firstEdge(network).options.smooth).to.include({
+          enabled: true,
+          type: "continuous",
+          roundness: 0.5,
+        });
+        expect(firstEdge(network).edgeType.getPoint(0.5)).to.not.deep.equal({
+          x: 40,
+          y: 10,
+        });
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("applies manipulation.controlEdgeStyle to the add-edge preview", function () {
+      const network = new Network(
+        this.container,
+        { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+        {
+          physics: false,
+          manipulation: {
+            enabled: false,
+            controlEdgeStyle: {
+              smooth: false,
+              dashes: true,
+              color: "#ff0000",
+            },
+          },
+        },
+      );
+      try {
+        network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+        firstNode(network).draw(network.canvas.getContext());
+        network.addEdgeMode();
+        network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+        network.body.eventListeners.onDrag({ center: { x: 80, y: 20 } });
+
+        const previewEdge = firstEdge(network);
+        expect(previewEdge.edgeType.getPoint(0.5)).to.deep.equal({
+          x: 40,
+          y: 10,
+        });
+        expect(previewEdge.options.dashes).to.equal(true);
+        expect(previewEdge.options.color.color).to.equal("#ff0000");
+        expect(previewEdge.options.physics).to.equal(false);
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("cleans up dynamic control edges and their support nodes", function () {
+      const network = new Network(
+        this.container,
+        { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+        {
+          physics: false,
+          manipulation: {
+            enabled: false,
+            controlEdgeStyle: {
+              smooth: {
+                enabled: true,
+                type: "dynamic",
+              },
+            },
+          },
+        },
+      );
+      try {
+        const listenersBefore = network.listeners(
+          "_repositionBezierNodes",
+        ).length;
+
+        network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+        firstNode(network).draw(network.canvas.getContext());
+        network.addEdgeMode();
+        network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+        network.body.eventListeners.onDrag({ center: { x: 80, y: 20 } });
+
+        const previewEdge = firstEdge(network);
+        const viaNodeId = "edgeId:" + previewEdge.id;
+        expect(network.body.nodes[viaNodeId]).to.not.equal(undefined);
+        expect(network.listeners("_repositionBezierNodes").length).to.equal(
+          listenersBefore + 1,
+        );
+
+        network.disableEditMode();
+
+        expect(network.body.edges[previewEdge.id]).to.equal(undefined);
+        expect(network.body.nodes[viaNodeId]).to.equal(undefined);
+        expect(network.listeners("_repositionBezierNodes").length).to.equal(
+          listenersBefore,
+        );
+      } finally {
+        network.destroy();
+      }
+    });
+
     it("has known font options", function () {
       const network = createNetwork({});
       checkFontProperties(network.edgesHandler.defaultOptions.font);
@@ -619,6 +864,112 @@ describe("Network", function () {
     console.log(edges[1].options.__proto__);
     console.log(edges[1].edgeOptions);
 */
+    });
+
+    describe("labelPosition", function () {
+      /**
+       * Two nodes on a horizontal line and three straight edges between them,
+       * one of them running the other way.
+       * @returns {object} data for a network
+       */
+      function createData() {
+        return {
+          nodes: new DataSet([
+            { id: 1, x: 0, y: 0 },
+            { id: 2, x: 300, y: 0 },
+          ]),
+          edges: new DataSet([
+            { id: "a", from: 1, to: 2, label: "a" },
+            { id: "b", from: 1, to: 2, label: "b", labelPosition: 0.75 },
+            { id: "c", from: 2, to: 1, label: "c" },
+          ]),
+        };
+      }
+      const options = { physics: false, edges: { smooth: false } };
+      const labelX = (edge) =>
+        edge._getLabelPoint(edge.edgeType.getViaNode()).x;
+
+      it("defaults to the middle of the edge", function () {
+        const network = new Network(
+          document.getElementById("mynetwork"),
+          createData(),
+          options,
+        );
+        const edges = network.body.edges;
+        expect(edges.a.options.labelPosition).to.equal(0.5);
+        expect(labelX(edges.a)).to.equal(150);
+      });
+
+      it("is measured from the from end, per edge and globally", function () {
+        const network = new Network(
+          document.getElementById("mynetwork"),
+          createData(),
+          { ...options, edges: { ...options.edges, labelPosition: 0.25 } },
+        );
+        const edges = network.body.edges;
+        expect(labelX(edges.a)).to.equal(75); // global
+        expect(labelX(edges.b)).to.equal(225); // own value wins
+        expect(labelX(edges.c)).to.equal(225); // 0.25 from its from end, node 2
+
+        network.setOptions({ edges: { labelPosition: 0.1 } });
+        expect(labelX(edges.a)).to.equal(30);
+        expect(labelX(edges.b)).to.equal(225);
+      });
+
+      it("goes back to the global value when set to null", function () {
+        const data = createData();
+        const network = new Network(
+          document.getElementById("mynetwork"),
+          data,
+          {
+            ...options,
+            edges: { ...options.edges, labelPosition: 0.2 },
+          },
+        );
+        data.edges.update({ id: "b", labelPosition: null });
+        expect(labelX(network.body.edges.b)).to.equal(60);
+      });
+
+      it("is clamped to the edge and ignores invalid values", function () {
+        const data = createData();
+        const network = new Network(
+          document.getElementById("mynetwork"),
+          data,
+          options,
+        );
+        const edges = network.body.edges;
+        data.edges.update({ id: "a", labelPosition: 1.5 });
+        expect(labelX(edges.a)).to.equal(300);
+        data.edges.update({ id: "a", labelPosition: -1 });
+        expect(labelX(edges.a)).to.equal(0);
+
+        const error = console.error;
+        const logged = [];
+        console.error = (msg) => logged.push(msg);
+        try {
+          data.edges.update({ id: "b", labelPosition: "start" });
+        } finally {
+          console.error = error;
+        }
+        expect(logged).to.deep.equal(["labelPosition is not a valid number"]);
+        expect(labelX(edges.b)).to.equal(150); // back to the default
+      });
+
+      it("moves the label's box and the point hit-testing uses", function () {
+        const network = new Network(
+          document.getElementById("mynetwork"),
+          createData(),
+          { ...options, edges: { ...options.edges, labelPosition: 0.25 } },
+        );
+        const edge = network.body.edges.a;
+        const ctx = network.canvas.getContext();
+        edge.labelModule.getTextSize(ctx, false, false);
+        edge._getRotation(ctx); // the call drawLabel makes to size the label
+        const size = edge.labelModule.getSize();
+        expect(size.left + size.width / 2).to.be.closeTo(75, 1e-9);
+        // getItemsOnPoint() measures clicks and hovers from this point
+        expect(edge._getRotation().x).to.equal(75);
+      });
     });
 
     it("sets inherit color option for specific edge", function () {

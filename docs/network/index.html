@@ -2009,7 +2009,11 @@ network.getPosition('a123');
               <code>moveTo()</code> description below. Locked denotes whether or
               not the view remains locked to the node once the zoom-in animation
               is finished. Default value is true. The options object is optional
-              in the focus method.
+              in the focus method. Removing the focused node releases the lock
+              without moving the view:
+              <pre class="prettyprint lang-js">
+network.focus(1, { locked: true });
+nodes.remove(1); // nodes is the network's DataSet</pre>
             </td>
           </tr>
           <tr

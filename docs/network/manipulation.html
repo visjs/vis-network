@@ -151,6 +151,9 @@ var options = {
     deleteEdge: true,
     controlNodeStyle:{
       // all node options are valid.
+    },
+    controlEdgeStyle:{
+      // all edge options are valid.
     }
   }
 }
@@ -351,6 +354,25 @@ var options = {
   },
   borderWidth: 2,
   borderWidthSelected: 2
+}
+</pre>
+          </td>
+        </tr>
+        <tr>
+          <td>controlEdgeStyle</td>
+          <td>Object</td>
+          <td>Object</td>
+          <td>
+            You can supply any styling information you'd like here. All fields
+            described in <a href="./edges.html">the edges module</a> are allowed
+            except obviously for id, from, to and physics. <br /><br />Default:
+            <pre class="code">
+{
+  smooth: {
+    enabled: true,
+    type: 'continuous',
+    roundness: 0.5
+  }
 }
 </pre>
           </td>
