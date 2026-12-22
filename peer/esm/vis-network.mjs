@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-22T14:05:43.842Z
+ * @date    2026-12-22T16:51:57.948Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -30098,6 +30098,9 @@ class LayoutEngine {
       for (nodeId in this.body.nodes) {
         if (Object.prototype.hasOwnProperty.call(this.body.nodes, nodeId)) {
           node = this.body.nodes[nodeId];
+          if (this._isSupportNode(node)) {
+            continue;
+          }
           if (node.options.level !== undefined) {
             definedLevel = true;
             this.hierarchical.levels[nodeId] = node.options.level;
@@ -30143,6 +30146,9 @@ class LayoutEngine {
 
         // shift to center so gravity does not have to do much
         this._shiftToCenter();
+
+        // the nodes have moved, put the support nodes back in the middle of their edges.
+        this.body.emitter.emit("_repositionBezierNodes");
       }
     }
   }
@@ -30696,6 +30702,17 @@ class LayoutEngine {
   }
 
   /**
+   * Dynamic edges keep an internal support node in body.nodes to shape their
+   * curve. It has no level and doesn't take part in the hierarchical layout.
+   * @param {Node} node
+   * @returns {boolean} True for support nodes, false for the nodes of the graph
+   * @private
+   */
+  _isSupportNode(node) {
+    return node.parentEdgeId !== undefined;
+  }
+
+  /**
    * This function get the distribution of levels based on hubsize
    * @returns {object}
    * @private
@@ -30710,6 +30727,9 @@ class LayoutEngine {
     for (nodeId in this.body.nodes) {
       if (Object.prototype.hasOwnProperty.call(this.body.nodes, nodeId)) {
         node = this.body.nodes[nodeId];
+        if (this._isSupportNode(node)) {
+          continue;
+        }
         const level = this.hierarchical.levels[nodeId] === undefined ? 0 : this.hierarchical.levels[nodeId];
         this.direction.fix(node, level);
         if (distribution[level] === undefined) {
