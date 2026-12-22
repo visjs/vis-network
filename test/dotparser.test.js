@@ -339,6 +339,66 @@ describe("dotparser", function () {
     expect(graph.nodes.map((node) => node.label)).to.deep.equal(["", "b"]);
   });
 
+  describe("edges in subgraphs", function () {
+    const getEdges = (data) =>
+      DOTToGraph(data).edges.map(({ from, to }) => `${from}->${to}`);
+
+    it("keeps the edges declared in a subgraph", function () {
+      const data = `digraph {
+        subgraph cluster_0 { a0 -> a1 -> a2; }
+        subgraph cluster_1 { b0 -> b1; }
+        start -> a0;
+        start -> b0;
+      }`;
+
+      expect(getEdges(data)).to.have.members([
+        "a0->a1",
+        "a1->a2",
+        "b0->b1",
+        "start->a0",
+        "start->b0",
+      ]);
+    });
+
+    it("keeps the edges declared in a nested subgraph", function () {
+      const data = "digraph { subgraph { a -> b; subgraph { c -> d } } -> e }";
+
+      expect(getEdges(data)).to.have.members([
+        "a->b",
+        "c->d",
+        "a->e",
+        "b->e",
+        "c->e",
+        "d->e",
+      ]);
+    });
+
+    it("doesn't repeat the edges of a subgraph in the middle of a chain", function () {
+      const data = "digraph { a -> { b -> c } -> d }";
+
+      expect(getEdges(data)).to.have.members([
+        "a->b",
+        "a->c",
+        "b->c",
+        "b->d",
+        "c->d",
+      ]);
+    });
+
+    it("uses the default attributes of the subgraph", function () {
+      const data = `digraph {
+        edge [color=red];
+        subgraph { edge [color=blue]; a -> b }
+        c -> d;
+      }`;
+
+      expect(DOTToGraph(data).edges).to.have.deep.members([
+        { from: "a", to: "b", arrows: "to", color: { color: "blue" } },
+        { from: "c", to: "d", arrows: "to", color: { color: "red" } },
+      ]);
+    });
+  });
+
   describe("id attribute (#1848)", function () {
     before(function () {
       this.jsdom_global = canvasMockify("<div id='mynetwork'></div>");
