@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-22T16:51:57.948Z
+ * @date    2026-12-22T17:40:18.422Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -14594,6 +14594,9 @@ function DOTToGraph(data) {
         label: String(dotNode.label || dotNode.id)
       };
       merge(graphNode, convertAttr(dotNode.attr, NODE_ATTR_MAPPING));
+      // In DOT, the "id" attribute only names the output element. Edges refer to
+      // nodes by their name, so the attribute must not replace it.
+      graphNode.id = dotNode.id;
       if (typeof graphNode.label === "string") {
         // In DOT, "\N" in a node label stands for the node's name.
         // Backslash pairs ("\\") are escaped backslashes, so only an
