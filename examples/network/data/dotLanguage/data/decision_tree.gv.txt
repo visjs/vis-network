@@ -1,0 +1,8 @@
+digraph {
+  node [shape=box];
+  0 [label=<Height &le; 2.5<br/>samples = 42>];
+  1 [label=<Short<br/>samples = 15>];
+  2 [label=<Tall<br/>samples = 27>];
+  0 -> 1 [label="yes"];
+  0 -> 2 [label="no"];
+}
