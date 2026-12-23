@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-23T16:33:27.747Z
+ * @date    2026-12-23T17:01:24.787Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -13558,8 +13558,6 @@ function requireFlatMap () {
 var flatMapExports = requireFlatMap();
 var _flatMapInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(flatMapExports);
 
-/* eslint-disable no-unused-vars */
-
 // mapping of attributes from DOT (the keys) to vis.js (the values)
 const NODE_ATTR_MAPPING = {
   fontsize: "font.size",
@@ -13810,7 +13808,6 @@ function createEdge(graph, from, to, type, attr) {
           type: attr.arrows.type
         }
       };
-      attr["arrows"] = null;
     }
   }
   return edge;
@@ -14216,6 +14213,75 @@ function parseEdge(graph, from) {
 }
 
 /**
+ * Merge 'dir', 'arrowhead' and 'arrowtail' into a single 'arrows' attribute.
+ * As explained in [1], 'dir' selects which arrows are drawn: 'arrowhead' only
+ * has an effect with 'forward' and 'both', 'arrowtail' only with 'back' and
+ * 'both'. Without 'dir' the tail has no arrow.
+ * [1] https://www.graphviz.org/doc/info/attrs.html#h:undir_note
+ * @param {object[]} attr_list  Array of objects of attribute set
+ * @returns {object[]} attr_list  Updated attr_list
+ */
+function parseArrowAttributes(attr_list) {
+  let attr;
+  let dir_type;
+  let to;
+  let from;
+  const other_attrs = [];
+  for (const item of attr_list) {
+    if (item.name === "dir") {
+      dir_type = item.value;
+    } else if (item.name === "arrowhead") {
+      to = item.value;
+    } else if (item.name === "arrowtail") {
+      from = item.value;
+    } else {
+      other_attrs.push(item);
+      continue;
+    }
+    attr = item.attr;
+  }
+  let arrows;
+  if (dir_type === undefined) {
+    if (to === undefined) {
+      return other_attrs;
+    }
+    arrows = {
+      to
+    };
+  } else if (dir_type === "both") {
+    arrows = {
+      to: to ?? {
+        enabled: true
+      },
+      from: from ?? {
+        enabled: true
+      }
+    };
+  } else if (dir_type === "forward") {
+    arrows = {
+      to: to ?? {
+        enabled: true
+      }
+    };
+  } else if (dir_type === "back") {
+    arrows = {
+      from: from ?? {
+        enabled: true
+      }
+    };
+  } else if (dir_type === "none") {
+    arrows = "";
+  } else {
+    throw newSyntaxError('Invalid dir type "' + dir_type + '"');
+  }
+  return [...other_attrs, {
+    attr,
+    name: "arrows",
+    value: arrows
+  }];
+}
+
+/**
  * Parse a set with attributes,
  * for example [label="1.000", shape=solid]
  * @returns {object | null} attr
@@ -14266,7 +14332,7 @@ function parseAttributeList() {
       if (tokenType != TOKENTYPE.IDENTIFIER) {
         throw newSyntaxError("Attribute name expected");
       }
-      let name = token;
+      const name = token;
       getToken();
       if (token != "=") {
         throw newSyntaxError("Equal sign = expected");
@@ -14281,25 +14347,12 @@ function parseAttributeList() {
       if (name === "style") {
         value = edgeStyles[value];
       }
-      let arrowType;
-      if (name === "arrowhead") {
-        arrowType = arrowTypes[value];
-        name = "arrows";
-        value = {
-          to: {
-            enabled: true,
-            type: arrowType
-          }
-        };
-      }
-      if (name === "arrowtail") {
-        arrowType = arrowTypes[value];
-        name = "arrows";
-        value = {
-          from: {
-            enabled: true,
-            type: arrowType
-          }
+      if (name === "arrowhead" || name === "arrowtail") {
+        value = value === "none" ? {
+          enabled: false
+        } : {
+          enabled: true,
+          type: arrowTypes[value]
         };
       }
       attr_list.push({
@@ -14318,309 +14371,7 @@ function parseAttributeList() {
     }
     getToken();
   }
-
-  /**
-   * As explained in [1], graphviz has limitations for combination of
-   * arrow[head|tail] and dir. If attribute list includes 'dir',
-   * following cases just be supported.
-   *   1. both or none + arrowhead, arrowtail
-   *   2. forward + arrowhead (arrowtail is not affedted)
-   *   3. back + arrowtail (arrowhead is not affected)
-   * [1] https://www.graphviz.org/doc/info/attrs.html#h:undir_note
-   */
-  if (_includesInstanceProperty(attr_names).call(attr_names, "dir")) {
-    const idx = {}; // get index of 'arrows' and 'dir'
-    idx.arrows = {};
-    for (let i = 0; i < attr_list.length; i++) {
-      if (attr_list[i].name === "arrows") {
-        if (attr_list[i].value.to != null) {
-          idx.arrows.to = i;
-        } else if (attr_list[i].value.from != null) {
-          idx.arrows.from = i;
-        } else {
-          throw newSyntaxError("Invalid value of arrows");
-        }
-      } else if (attr_list[i].name === "dir") {
-        idx.dir = i;
-      }
-    }
-
-    // first, add default arrow shape if it is not assigned to avoid error
-    const dir_type = attr_list[idx.dir].value;
-    if (!_includesInstanceProperty(attr_names).call(attr_names, "arrows")) {
-      if (dir_type === "both") {
-        attr_list.push({
-          attr: attr_list[idx.dir].attr,
-          name: "arrows",
-          value: {
-            to: {
-              enabled: true
-            }
-          }
-        });
-        idx.arrows.to = attr_list.length - 1;
-        attr_list.push({
-          attr: attr_list[idx.dir].attr,
-          name: "arrows",
-          value: {
-            from: {
-              enabled: true
-            }
-          }
-        });
-        idx.arrows.from = attr_list.length - 1;
-      } else if (dir_type === "forward") {
-        attr_list.push({
-          attr: attr_list[idx.dir].attr,
-          name: "arrows",
-          value: {
-            to: {
-              enabled: true
-            }
-          }
-        });
-        idx.arrows.to = attr_list.length - 1;
-      } else if (dir_type === "back") {
-        attr_list.push({
-          attr: attr_list[idx.dir].attr,
-          name: "arrows",
-          value: {
-            from: {
-              enabled: true
-            }
-          }
-        });
-        idx.arrows.from = attr_list.length - 1;
-      } else if (dir_type === "none") {
-        attr_list.push({
-          attr: attr_list[idx.dir].attr,
-          name: "arrows",
-          value: ""
-        });
-        idx.arrows.to = attr_list.length - 1;
-      } else {
-        throw newSyntaxError('Invalid dir type "' + dir_type + '"');
-      }
-    }
-    let from_type;
-    let to_type;
-    // update 'arrows' attribute from 'dir'.
-    if (dir_type === "both") {
-      // both of shapes of 'from' and 'to' are given
-      if (idx.arrows.to && idx.arrows.from) {
-        to_type = attr_list[idx.arrows.to].value.to.type;
-        from_type = attr_list[idx.arrows.from].value.from.type;
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.to].attr,
-          name: attr_list[idx.arrows.to].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-        _spliceInstanceProperty(attr_list).call(attr_list, idx.arrows.from, 1);
-
-        // shape of 'to' is assigned and use default to 'from'
-      } else if (idx.arrows.to) {
-        to_type = attr_list[idx.arrows.to].value.to.type;
-        from_type = "arrow";
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.to].attr,
-          name: attr_list[idx.arrows.to].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-
-        // only shape of 'from' is assigned and use default for 'to'
-      } else if (idx.arrows.from) {
-        to_type = "arrow";
-        from_type = attr_list[idx.arrows.from].value.from.type;
-        attr_list[idx.arrows.from] = {
-          attr: attr_list[idx.arrows.from].attr,
-          name: attr_list[idx.arrows.from].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-      }
-    } else if (dir_type === "back") {
-      // given both of shapes, but use only 'from'
-      if (idx.arrows.to && idx.arrows.from) {
-        to_type = "";
-        from_type = attr_list[idx.arrows.from].value.from.type;
-        attr_list[idx.arrows.from] = {
-          attr: attr_list[idx.arrows.from].attr,
-          name: attr_list[idx.arrows.from].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-
-        // given shape of 'to', but does not use it
-      } else if (idx.arrows.to) {
-        to_type = "";
-        from_type = "arrow";
-        idx.arrows.from = idx.arrows.to;
-        attr_list[idx.arrows.from] = {
-          attr: attr_list[idx.arrows.from].attr,
-          name: attr_list[idx.arrows.from].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-
-        // assign given 'from' shape
-      } else if (idx.arrows.from) {
-        to_type = "";
-        from_type = attr_list[idx.arrows.from].value.from.type;
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.from].attr,
-          name: attr_list[idx.arrows.from].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-      }
-      attr_list[idx.arrows.from] = {
-        attr: attr_list[idx.arrows.from].attr,
-        name: attr_list[idx.arrows.from].name,
-        value: {
-          from: {
-            enabled: true,
-            type: attr_list[idx.arrows.from].value.from.type
-          }
-        }
-      };
-    } else if (dir_type === "none") {
-      let idx_arrow;
-      if (idx.arrows.to) {
-        idx_arrow = idx.arrows.to;
-      } else {
-        idx_arrow = idx.arrows.from;
-      }
-      attr_list[idx_arrow] = {
-        attr: attr_list[idx_arrow].attr,
-        name: attr_list[idx_arrow].name,
-        value: ""
-      };
-    } else if (dir_type === "forward") {
-      // given both of shapes, but use only 'to'
-      if (idx.arrows.to && idx.arrows.from) {
-        to_type = attr_list[idx.arrows.to].value.to.type;
-        from_type = "";
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.to].attr,
-          name: attr_list[idx.arrows.to].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-
-        // assign given 'to' shape
-      } else if (idx.arrows.to) {
-        to_type = attr_list[idx.arrows.to].value.to.type;
-        from_type = "";
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.to].attr,
-          name: attr_list[idx.arrows.to].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-
-        // given shape of 'from', but does not use it
-      } else if (idx.arrows.from) {
-        to_type = "arrow";
-        from_type = "";
-        idx.arrows.to = idx.arrows.from;
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.to].attr,
-          name: attr_list[idx.arrows.to].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-      }
-      attr_list[idx.arrows.to] = {
-        attr: attr_list[idx.arrows.to].attr,
-        name: attr_list[idx.arrows.to].name,
-        value: {
-          to: {
-            enabled: true,
-            type: attr_list[idx.arrows.to].value.to.type
-          }
-        }
-      };
-    } else {
-      throw newSyntaxError('Invalid dir type "' + dir_type + '"');
-    }
-
-    // remove 'dir' attribute no need anymore
-    _spliceInstanceProperty(attr_list).call(attr_list, idx.dir, 1);
-  }
+  attr_list = parseArrowAttributes(attr_list);
 
   // parse 'penwidth'
   let nof_attr_list;
@@ -14888,8 +14639,6 @@ function parseDOT(data) {
   dot = data;
   return parseGraph();
 }
-
-/* eslint-enable no-unused-vars */
 
 var dotparser = /*#__PURE__*/Object.freeze({
   __proto__: null,

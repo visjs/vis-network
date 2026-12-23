@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-23T16:34:36.976Z
+ * @date    2026-12-23T17:02:29.727Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -10231,113 +10231,61 @@ function requireIncludes () {
 var includesExports = requireIncludes();
 var _includesInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(includesExports);
 
-var es_array_species = {};
+var es_array_isArray = {};
 
-var defineBuiltInAccessor;
-var hasRequiredDefineBuiltInAccessor;
+var hasRequiredEs_array_isArray;
 
-function requireDefineBuiltInAccessor () {
-	if (hasRequiredDefineBuiltInAccessor) return defineBuiltInAccessor;
-	hasRequiredDefineBuiltInAccessor = 1;
-	var defineProperty = /*@__PURE__*/ requireObjectDefineProperty();
-
-	defineBuiltInAccessor = function (target, name, descriptor) {
-	  return defineProperty.f(target, name, descriptor);
-	};
-	return defineBuiltInAccessor;
-}
-
-var setSpecies;
-var hasRequiredSetSpecies;
-
-function requireSetSpecies () {
-	if (hasRequiredSetSpecies) return setSpecies;
-	hasRequiredSetSpecies = 1;
-	var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-	var defineBuiltInAccessor = /*@__PURE__*/ requireDefineBuiltInAccessor();
-	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-	var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-
-	var SPECIES = wellKnownSymbol('species');
-
-	setSpecies = function (CONSTRUCTOR_NAME) {
-	  var Constructor = getBuiltIn(CONSTRUCTOR_NAME);
-
-	  if (DESCRIPTORS && Constructor && !Constructor[SPECIES]) {
-	    defineBuiltInAccessor(Constructor, SPECIES, {
-	      configurable: true,
-	      get: function () { return this; }
-	    });
-	  }
-	};
-	return setSpecies;
-}
-
-var hasRequiredEs_array_species;
-
-function requireEs_array_species () {
-	if (hasRequiredEs_array_species) return es_array_species;
-	hasRequiredEs_array_species = 1;
-	var setSpecies = /*@__PURE__*/ requireSetSpecies();
-
-	// `Array[@@species]` getter
-	// https://tc39.es/ecma262/#sec-get-array-%symbol.species%
-	setSpecies('Array');
-	return es_array_species;
-}
-
-var es_array_splice = {};
-
-var arraySetLength;
-var hasRequiredArraySetLength;
-
-function requireArraySetLength () {
-	if (hasRequiredArraySetLength) return arraySetLength;
-	hasRequiredArraySetLength = 1;
-	var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+function requireEs_array_isArray () {
+	if (hasRequiredEs_array_isArray) return es_array_isArray;
+	hasRequiredEs_array_isArray = 1;
+	var $ = /*@__PURE__*/ require_export();
 	var isArray = /*@__PURE__*/ requireIsArray$3();
 
-	var $TypeError = TypeError;
-	// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
-	var getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
-
-	// Safari < 13 does not throw an error in this case
-	var SILENT_ON_NON_WRITABLE_LENGTH_SET = DESCRIPTORS && !function () {
-	  // makes no sense without proper strict mode support
-	  if (this !== undefined) return true;
-	  try {
-	    // eslint-disable-next-line es/no-object-defineproperty -- safe
-	    Object.defineProperty([], 'length', { writable: false }).length = 1;
-	  } catch (error) {
-	    return error instanceof TypeError;
-	  }
-	}();
-
-	arraySetLength = SILENT_ON_NON_WRITABLE_LENGTH_SET ? function (O, length) {
-	  if (isArray(O) && !getOwnPropertyDescriptor(O, 'length').writable) {
-	    throw new $TypeError('Cannot set read only .length');
-	  } return O.length = length;
-	} : function (O, length) {
-	  return O.length = length;
-	};
-	return arraySetLength;
+	// `Array.isArray` method
+	// https://tc39.es/ecma262/#sec-array.isarray
+	$({ target: 'Array', stat: true }, {
+	  isArray: isArray
+	});
+	return es_array_isArray;
 }
 
-var doesNotExceedSafeInteger;
-var hasRequiredDoesNotExceedSafeInteger;
+var isArray$2;
+var hasRequiredIsArray$2;
 
-function requireDoesNotExceedSafeInteger () {
-	if (hasRequiredDoesNotExceedSafeInteger) return doesNotExceedSafeInteger;
-	hasRequiredDoesNotExceedSafeInteger = 1;
-	var $TypeError = TypeError;
-	var MAX_SAFE_INTEGER = 0x1FFFFFFFFFFFFF; // 2 ** 53 - 1 == 9007199254740991
+function requireIsArray$2 () {
+	if (hasRequiredIsArray$2) return isArray$2;
+	hasRequiredIsArray$2 = 1;
+	requireEs_array_isArray();
+	var path = /*@__PURE__*/ requirePath();
 
-	doesNotExceedSafeInteger = function (it) {
-	  if (it > MAX_SAFE_INTEGER) throw new $TypeError('Maximum allowed index exceeded');
-	  return it;
-	};
-	return doesNotExceedSafeInteger;
+	isArray$2 = path.Array.isArray;
+	return isArray$2;
 }
+
+var isArray$1;
+var hasRequiredIsArray$1;
+
+function requireIsArray$1 () {
+	if (hasRequiredIsArray$1) return isArray$1;
+	hasRequiredIsArray$1 = 1;
+	var parent = /*@__PURE__*/ requireIsArray$2();
+
+	isArray$1 = parent;
+	return isArray$1;
+}
+
+var isArray;
+var hasRequiredIsArray;
+
+function requireIsArray () {
+	if (hasRequiredIsArray) return isArray;
+	hasRequiredIsArray = 1;
+	isArray = /*@__PURE__*/ requireIsArray$1();
+	return isArray;
+}
+
+var isArrayExports = requireIsArray();
+var _Array$isArray = /*@__PURE__*/getDefaultExportFromCjs(isArrayExports);
 
 var toStringTagSupport;
 var hasRequiredToStringTagSupport;
@@ -10393,6 +10341,8 @@ function requireClassof () {
 	};
 	return classof;
 }
+
+var es_array_forEach = {};
 
 var inspectSource;
 var hasRequiredInspectSource;
@@ -10551,380 +10501,6 @@ function requireCreateProperty () {
 	};
 	return createProperty;
 }
-
-var deletePropertyOrThrow;
-var hasRequiredDeletePropertyOrThrow;
-
-function requireDeletePropertyOrThrow () {
-	if (hasRequiredDeletePropertyOrThrow) return deletePropertyOrThrow;
-	hasRequiredDeletePropertyOrThrow = 1;
-	var tryToString = /*@__PURE__*/ requireTryToString();
-
-	var $TypeError = TypeError;
-
-	deletePropertyOrThrow = function (O, P) {
-	  if (!delete O[P]) throw new $TypeError('Cannot delete property ' + tryToString(P) + ' of ' + tryToString(O));
-	};
-	return deletePropertyOrThrow;
-}
-
-var environmentIsCloudflareOrGas;
-var hasRequiredEnvironmentIsCloudflareOrGas;
-
-function requireEnvironmentIsCloudflareOrGas () {
-	if (hasRequiredEnvironmentIsCloudflareOrGas) return environmentIsCloudflareOrGas;
-	hasRequiredEnvironmentIsCloudflareOrGas = 1;
-	var ENVIRONMENT = /*@__PURE__*/ requireEnvironment();
-
-	environmentIsCloudflareOrGas = ENVIRONMENT === 'CLOUDFLARE' || ENVIRONMENT === 'GAS';
-	return environmentIsCloudflareOrGas;
-}
-
-var arrayMethodHasSpeciesSupport;
-var hasRequiredArrayMethodHasSpeciesSupport;
-
-function requireArrayMethodHasSpeciesSupport () {
-	if (hasRequiredArrayMethodHasSpeciesSupport) return arrayMethodHasSpeciesSupport;
-	hasRequiredArrayMethodHasSpeciesSupport = 1;
-	var fails = /*@__PURE__*/ requireFails();
-	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-	var IS_CLOUDFLARE_OR_GAS = /*@__PURE__*/ requireEnvironmentIsCloudflareOrGas();
-	var V8_VERSION = /*@__PURE__*/ requireEnvironmentV8Version();
-
-	var SPECIES = wellKnownSymbol('species');
-
-	arrayMethodHasSpeciesSupport = function (METHOD_NAME) {
-	  // We can't use this feature detection in V8 since it causes
-	  // deoptimization and serious performance degradation
-	  // https://github.com/zloirock/core-js/issues/677
-	  return (V8_VERSION ? V8_VERSION >= 51 : IS_CLOUDFLARE_OR_GAS) || !fails(function () {
-	    var array = [1];
-	    var constructor = array.constructor = {};
-	    constructor[SPECIES] = function (length) {
-	      // Rhino 1.9.0 - 1.9.2 passes 0 to the species constructor even when slice copies or splice deletes elements.
-	      // https://github.com/mozilla/rhino/blob/ae05f8160ee90d23e67e38fb5d4005771a2ace3f/rhino/src/main/java/org/mozilla/javascript/NativeArray.java#L1317-L1335
-	      // https://github.com/mozilla/rhino/blob/ae05f8160ee90d23e67e38fb5d4005771a2ace3f/rhino/src/main/java/org/mozilla/javascript/NativeArray.java#L1560
-	      // With no arguments, splice also discards the species result.
-	      // https://github.com/mozilla/rhino/issues/2589
-	      return { foo: METHOD_NAME === 'slice' || METHOD_NAME === 'splice' ? length : 1 };
-	    };
-	    return array[METHOD_NAME](Boolean).foo !== 1;
-	  });
-	};
-	return arrayMethodHasSpeciesSupport;
-}
-
-var arrayMethodSetsPositiveLength;
-var hasRequiredArrayMethodSetsPositiveLength;
-
-function requireArrayMethodSetsPositiveLength () {
-	if (hasRequiredArrayMethodSetsPositiveLength) return arrayMethodSetsPositiveLength;
-	hasRequiredArrayMethodSetsPositiveLength = 1;
-	var apply = /*@__PURE__*/ requireFunctionApply();
-	var setPrototypeOf = /*@__PURE__*/ requireObjectSetPrototypeOf();
-	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-	var SPECIES = wellKnownSymbol('species');
-
-	// whether a native array method gives the species constructor a count and its result a `length` that are +0 or
-	// positive, not -0 and not skipped. The receiver has an element: some V8 versions keep -0 only while elements follow
-	// the start. It gets `constructor` through its prototype when possible: an own one would reset the V8 species
-	// protector, while IE <= 10 has no `setPrototypeOf`.
-	arrayMethodSetsPositiveLength = function (method, args) {
-	  var count;
-	  var Constructor = function () { /* empty */ };
-	  Constructor[SPECIES] = function (length) {
-	    count = length;
-	    return {};
-	  };
-	  var array = [1];
-	  if (setPrototypeOf) setPrototypeOf(array, { constructor: Constructor });
-	  else array.constructor = Constructor;
-	  var result = apply(method, array, args);
-	  return 1 / count > 0 && 1 / result.length > 0;
-	};
-	return arrayMethodSetsPositiveLength;
-}
-
-var mayTruncateToNegativeZero;
-var hasRequiredMayTruncateToNegativeZero;
-
-function requireMayTruncateToNegativeZero () {
-	if (hasRequiredMayTruncateToNegativeZero) return mayTruncateToNegativeZero;
-	hasRequiredMayTruncateToNegativeZero = 1;
-	// -0, -0.5 and alike; anything but a number or `undefined` could turn into them only through its conversion
-	mayTruncateToNegativeZero = function (argument) {
-	  return typeof argument == 'number' ? argument > -1 && 1 / argument < 0 : argument !== undefined;
-	};
-	return mayTruncateToNegativeZero;
-}
-
-var arraySpliceTestObject;
-var hasRequiredArraySpliceTestObject;
-
-function requireArraySpliceTestObject () {
-	if (hasRequiredArraySpliceTestObject) return arraySpliceTestObject;
-	hasRequiredArraySpliceTestObject = 1;
-	var call = /*@__PURE__*/ requireFunctionCall();
-	var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
-
-	var stop = function () { throw new Error('Unexpected index access'); };
-	var guard = { get: stop, set: stop };
-
-	arraySpliceTestObject = function (method, start) {
-	  // Reject shims that copy skipped indices before trying a large length.
-	  var O = {};
-	  var length = 2;
-	  var reads = 0;
-	  O[1] = O;
-	  defineProperty(O, 'length', {
-	    get: function () { reads++; return length; },
-	    set: function (value) { length = value; }
-	  });
-	  defineProperty(O, 0, guard);
-	  var result = call(method, O, start, 1);
-	  if (reads !== 1 || length !== 2 - start || result.length !== 1 || result[0] !== O) stop();
-	  length = 0x1FFFFFFFFFFFFF;
-	  return defineProperty(O, length - 3, guard);
-	};
-	return arraySpliceTestObject;
-}
-
-var hasRequiredEs_array_splice;
-
-function requireEs_array_splice () {
-	if (hasRequiredEs_array_splice) return es_array_splice;
-	hasRequiredEs_array_splice = 1;
-	var $ = /*@__PURE__*/ require_export();
-	var apply = /*@__PURE__*/ requireFunctionApply();
-	var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
-	var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-	var isArray = /*@__PURE__*/ requireIsArray$3();
-	var toObject = /*@__PURE__*/ requireToObject();
-	var toAbsoluteIndex = /*@__PURE__*/ requireToAbsoluteIndex();
-	var toIntegerOrInfinity = /*@__PURE__*/ requireToIntegerOrInfinity();
-	var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
-	var getPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
-	var setArrayLength = /*@__PURE__*/ requireArraySetLength();
-	var doesNotExceedSafeInteger = /*@__PURE__*/ requireDoesNotExceedSafeInteger();
-	var arraySpeciesCreate = /*@__PURE__*/ requireArraySpeciesCreate();
-	var createProperty = /*@__PURE__*/ requireCreateProperty();
-	var deletePropertyOrThrow = /*@__PURE__*/ requireDeletePropertyOrThrow();
-	var arrayMethodHasSpeciesSupport = /*@__PURE__*/ requireArrayMethodHasSpeciesSupport();
-	var arrayMethodSetsPositiveLength = /*@__PURE__*/ requireArrayMethodSetsPositiveLength();
-	var mayTruncateToNegativeZero = /*@__PURE__*/ requireMayTruncateToNegativeZero();
-	var createSpliceTestObject = /*@__PURE__*/ requireArraySpliceTestObject();
-
-	var ArrayPrototype = Array.prototype;
-	var nativeSplice = ArrayPrototype.splice;
-	var max = Math.max;
-	var min = Math.min;
-	var NATIVE_ON_ARRAYS;
-	var NATIVE_WITH_FEW_ITEMS;
-	var NEGATIVE_ZERO_COUNT;
-
-	var rejectsOverflow = function () {
-	  var O = createSpliceTestObject(nativeSplice, 1);
-	  var length = O.length;
-	  try {
-	    apply(nativeSplice, O, arguments);
-	  } catch (error) {
-	    return error instanceof TypeError && O.length === length && !(length - 1 in O) && !(length in O);
-	  }
-	};
-
-	// V8 < 6.8, Firefox < 55, Safari < 14, Chakra and Hermes 0.12 - 0.13 miss the length limit.
-	// V8 7.1+ rounds length + insertCount before subtracting actualDeleteCount.
-	// https://issues.chromium.org/issues/42210878
-	// https://issues.chromium.org/issues/42210878#comment18
-	var FORCED = function () {
-	  if (typeof nativeSplice != 'function' || !arrayMethodHasSpeciesSupport('splice')) return true;
-	  var keepsLimit = rejectsOverflow(-1, 1, 0, 0);
-	  // A deletion count that truncates to -0 is kept as -0: V8 5.1 passes it to the species constructor,
-	  // V8 5.1 - 7.0 set it as the `length` of the result, V8 7.1 - 8.1 do both while elements follow the start.
-	  // https://issues.chromium.org/issues/42208335
-	  // https://github.com/v8/v8/commit/fd334b3216488011b368ec4652819e08c38d0d36
-	  // https://issues.chromium.org/issues/42200281
-	  NEGATIVE_ZERO_COUNT = !arrayMethodSetsPositiveLength(nativeSplice, [0, -0]);
-	  if (keepsLimit && !NEGATIVE_ZERO_COUNT) return false;
-	  NATIVE_WITH_FEW_ITEMS = keepsLimit || rejectsOverflow(-1, 0, 0);
-	  NATIVE_ON_ARRAYS = true;
-	  return true;
-	};
-
-	// `Array.prototype.splice` method
-	// https://tc39.es/ecma262/#sec-array.prototype.splice
-	$({ target: 'Array', proto: true, forced: FORCED }, {
-	  splice: function splice(start, deleteCount /* , ...items */) {
-	    var argumentsLength = arguments.length;
-	    // Keep native species lookup on arrays, unless the native keeps -0 from the deletion count on an array with
-	    // another prototype or an own `constructor` (unless `Array.prototype` or `Array` is changed); the check calls no
-	    // `constructor` getter, a proxy sees its traps. An array proxy can still report a length above 2^32 - 1.
-	    if ((NATIVE_WITH_FEW_ITEMS && (argumentsLength < 4 || deleteCount === 0) || NATIVE_ON_ARRAYS && isArray(this))
-	      && !(NEGATIVE_ZERO_COUNT && mayTruncateToNegativeZero(deleteCount) && isArray(this)
-	        && (hasOwn(this, 'constructor') || getPrototypeOf(this) !== ArrayPrototype))) {
-	      return apply(nativeSplice, this, arguments);
-	    }
-	    var O = toObject(this);
-	    var len = lengthOfArrayLike(O);
-	    var actualStart = toAbsoluteIndex(start, len);
-	    var insertCount, actualDeleteCount, newLen, A, k, from, to;
-	    if (argumentsLength === 0) {
-	      insertCount = actualDeleteCount = 0;
-	    } else if (argumentsLength === 1) {
-	      insertCount = 0;
-	      actualDeleteCount = len - actualStart;
-	    } else {
-	      insertCount = argumentsLength - 2;
-	      actualDeleteCount = min(max(toIntegerOrInfinity(deleteCount), 0), len - actualStart);
-	    }
-	    newLen = doesNotExceedSafeInteger(len - actualDeleteCount + insertCount);
-	    A = arraySpeciesCreate(O, actualDeleteCount);
-	    for (k = 0; k < actualDeleteCount; k++) {
-	      from = actualStart + k;
-	      if (hasIndex(O, from)) createProperty(A, k, O[from]);
-	    }
-	    setArrayLength(A, actualDeleteCount);
-	    if (insertCount < actualDeleteCount) {
-	      for (k = actualStart; k < len - actualDeleteCount; k++) {
-	        from = k + actualDeleteCount;
-	        to = k + insertCount;
-	        if (hasIndex(O, from)) O[to] = O[from];
-	        else deletePropertyOrThrow(O, to);
-	      }
-	      for (k = len; k > newLen; k--) deletePropertyOrThrow(O, k - 1);
-	    } else if (insertCount > actualDeleteCount) {
-	      for (k = len - actualDeleteCount; k > actualStart; k--) {
-	        from = k + actualDeleteCount - 1;
-	        to = k + insertCount - 1;
-	        if (hasIndex(O, from)) O[to] = O[from];
-	        else deletePropertyOrThrow(O, to);
-	      }
-	    }
-	    for (k = 0; k < insertCount; k++) {
-	      O[k + actualStart] = arguments[k + 2];
-	    }
-	    setArrayLength(O, newLen);
-	    return A;
-	  }
-	});
-	return es_array_splice;
-}
-
-var splice$3;
-var hasRequiredSplice$3;
-
-function requireSplice$3 () {
-	if (hasRequiredSplice$3) return splice$3;
-	hasRequiredSplice$3 = 1;
-	requireEs_array_species();
-	requireEs_array_splice();
-	var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
-
-	splice$3 = getBuiltInPrototypeMethod('Array', 'splice');
-	return splice$3;
-}
-
-var splice$2;
-var hasRequiredSplice$2;
-
-function requireSplice$2 () {
-	if (hasRequiredSplice$2) return splice$2;
-	hasRequiredSplice$2 = 1;
-	var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
-	var method = /*@__PURE__*/ requireSplice$3();
-
-	var ArrayPrototype = Array.prototype;
-
-	splice$2 = function (it) {
-	  var own = it.splice;
-	  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.splice) ? method : own;
-	};
-	return splice$2;
-}
-
-var splice$1;
-var hasRequiredSplice$1;
-
-function requireSplice$1 () {
-	if (hasRequiredSplice$1) return splice$1;
-	hasRequiredSplice$1 = 1;
-	var parent = /*@__PURE__*/ requireSplice$2();
-
-	splice$1 = parent;
-	return splice$1;
-}
-
-var splice;
-var hasRequiredSplice;
-
-function requireSplice () {
-	if (hasRequiredSplice) return splice;
-	hasRequiredSplice = 1;
-	splice = /*@__PURE__*/ requireSplice$1();
-	return splice;
-}
-
-var spliceExports = requireSplice();
-var _spliceInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(spliceExports);
-
-var es_array_isArray = {};
-
-var hasRequiredEs_array_isArray;
-
-function requireEs_array_isArray () {
-	if (hasRequiredEs_array_isArray) return es_array_isArray;
-	hasRequiredEs_array_isArray = 1;
-	var $ = /*@__PURE__*/ require_export();
-	var isArray = /*@__PURE__*/ requireIsArray$3();
-
-	// `Array.isArray` method
-	// https://tc39.es/ecma262/#sec-array.isarray
-	$({ target: 'Array', stat: true }, {
-	  isArray: isArray
-	});
-	return es_array_isArray;
-}
-
-var isArray$2;
-var hasRequiredIsArray$2;
-
-function requireIsArray$2 () {
-	if (hasRequiredIsArray$2) return isArray$2;
-	hasRequiredIsArray$2 = 1;
-	requireEs_array_isArray();
-	var path = /*@__PURE__*/ requirePath();
-
-	isArray$2 = path.Array.isArray;
-	return isArray$2;
-}
-
-var isArray$1;
-var hasRequiredIsArray$1;
-
-function requireIsArray$1 () {
-	if (hasRequiredIsArray$1) return isArray$1;
-	hasRequiredIsArray$1 = 1;
-	var parent = /*@__PURE__*/ requireIsArray$2();
-
-	isArray$1 = parent;
-	return isArray$1;
-}
-
-var isArray;
-var hasRequiredIsArray;
-
-function requireIsArray () {
-	if (hasRequiredIsArray) return isArray;
-	hasRequiredIsArray = 1;
-	isArray = /*@__PURE__*/ requireIsArray$1();
-	return isArray;
-}
-
-var isArrayExports = requireIsArray();
-var _Array$isArray = /*@__PURE__*/getDefaultExportFromCjs(isArrayExports);
-
-var es_array_forEach = {};
 
 var arrayIteration;
 var hasRequiredArrayIteration;
@@ -11110,6 +10686,22 @@ var _forEachInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(forEachExpor
 
 var es_array_flatMap = {};
 
+var doesNotExceedSafeInteger;
+var hasRequiredDoesNotExceedSafeInteger;
+
+function requireDoesNotExceedSafeInteger () {
+	if (hasRequiredDoesNotExceedSafeInteger) return doesNotExceedSafeInteger;
+	hasRequiredDoesNotExceedSafeInteger = 1;
+	var $TypeError = TypeError;
+	var MAX_SAFE_INTEGER = 0x1FFFFFFFFFFFFF; // 2 ** 53 - 1 == 9007199254740991
+
+	doesNotExceedSafeInteger = function (it) {
+	  if (it > MAX_SAFE_INTEGER) throw new $TypeError('Maximum allowed index exceeded');
+	  return it;
+	};
+	return doesNotExceedSafeInteger;
+}
+
 var flattenIntoArray;
 var hasRequiredFlattenIntoArray;
 
@@ -11169,6 +10761,52 @@ function requireFlattenIntoArray () {
 	return flattenIntoArray;
 }
 
+var environmentIsCloudflareOrGas;
+var hasRequiredEnvironmentIsCloudflareOrGas;
+
+function requireEnvironmentIsCloudflareOrGas () {
+	if (hasRequiredEnvironmentIsCloudflareOrGas) return environmentIsCloudflareOrGas;
+	hasRequiredEnvironmentIsCloudflareOrGas = 1;
+	var ENVIRONMENT = /*@__PURE__*/ requireEnvironment();
+
+	environmentIsCloudflareOrGas = ENVIRONMENT === 'CLOUDFLARE' || ENVIRONMENT === 'GAS';
+	return environmentIsCloudflareOrGas;
+}
+
+var arrayMethodHasSpeciesSupport;
+var hasRequiredArrayMethodHasSpeciesSupport;
+
+function requireArrayMethodHasSpeciesSupport () {
+	if (hasRequiredArrayMethodHasSpeciesSupport) return arrayMethodHasSpeciesSupport;
+	hasRequiredArrayMethodHasSpeciesSupport = 1;
+	var fails = /*@__PURE__*/ requireFails();
+	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+	var IS_CLOUDFLARE_OR_GAS = /*@__PURE__*/ requireEnvironmentIsCloudflareOrGas();
+	var V8_VERSION = /*@__PURE__*/ requireEnvironmentV8Version();
+
+	var SPECIES = wellKnownSymbol('species');
+
+	arrayMethodHasSpeciesSupport = function (METHOD_NAME) {
+	  // We can't use this feature detection in V8 since it causes
+	  // deoptimization and serious performance degradation
+	  // https://github.com/zloirock/core-js/issues/677
+	  return (V8_VERSION ? V8_VERSION >= 51 : IS_CLOUDFLARE_OR_GAS) || !fails(function () {
+	    var array = [1];
+	    var constructor = array.constructor = {};
+	    constructor[SPECIES] = function (length) {
+	      // Rhino 1.9.0 - 1.9.2 passes 0 to the species constructor even when slice copies or splice deletes elements.
+	      // https://github.com/mozilla/rhino/blob/ae05f8160ee90d23e67e38fb5d4005771a2ace3f/rhino/src/main/java/org/mozilla/javascript/NativeArray.java#L1317-L1335
+	      // https://github.com/mozilla/rhino/blob/ae05f8160ee90d23e67e38fb5d4005771a2ace3f/rhino/src/main/java/org/mozilla/javascript/NativeArray.java#L1560
+	      // With no arguments, splice also discards the species result.
+	      // https://github.com/mozilla/rhino/issues/2589
+	      return { foo: METHOD_NAME === 'slice' || METHOD_NAME === 'splice' ? length : 1 };
+	    };
+	    return array[METHOD_NAME](Boolean).foo !== 1;
+	  });
+	};
+	return arrayMethodHasSpeciesSupport;
+}
+
 var hasRequiredEs_array_flatMap;
 
 function requireEs_array_flatMap () {
@@ -11207,6 +10845,61 @@ function requireEs_array_flatMap () {
 	  }
 	});
 	return es_array_flatMap;
+}
+
+var es_array_species = {};
+
+var defineBuiltInAccessor;
+var hasRequiredDefineBuiltInAccessor;
+
+function requireDefineBuiltInAccessor () {
+	if (hasRequiredDefineBuiltInAccessor) return defineBuiltInAccessor;
+	hasRequiredDefineBuiltInAccessor = 1;
+	var defineProperty = /*@__PURE__*/ requireObjectDefineProperty();
+
+	defineBuiltInAccessor = function (target, name, descriptor) {
+	  return defineProperty.f(target, name, descriptor);
+	};
+	return defineBuiltInAccessor;
+}
+
+var setSpecies;
+var hasRequiredSetSpecies;
+
+function requireSetSpecies () {
+	if (hasRequiredSetSpecies) return setSpecies;
+	hasRequiredSetSpecies = 1;
+	var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
+	var defineBuiltInAccessor = /*@__PURE__*/ requireDefineBuiltInAccessor();
+	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+	var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+
+	var SPECIES = wellKnownSymbol('species');
+
+	setSpecies = function (CONSTRUCTOR_NAME) {
+	  var Constructor = getBuiltIn(CONSTRUCTOR_NAME);
+
+	  if (DESCRIPTORS && Constructor && !Constructor[SPECIES]) {
+	    defineBuiltInAccessor(Constructor, SPECIES, {
+	      configurable: true,
+	      get: function () { return this; }
+	    });
+	  }
+	};
+	return setSpecies;
+}
+
+var hasRequiredEs_array_species;
+
+function requireEs_array_species () {
+	if (hasRequiredEs_array_species) return es_array_species;
+	hasRequiredEs_array_species = 1;
+	var setSpecies = /*@__PURE__*/ requireSetSpecies();
+
+	// `Array[@@species]` getter
+	// https://tc39.es/ecma262/#sec-get-array-%symbol.species%
+	setSpecies('Array');
+	return es_array_species;
 }
 
 var es_array_unscopables_flatMap = {};
@@ -11282,8 +10975,6 @@ function requireFlatMap () {
 
 var flatMapExports = requireFlatMap();
 var _flatMapInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(flatMapExports);
-
-/* eslint-disable no-unused-vars */
 
 // mapping of attributes from DOT (the keys) to vis.js (the values)
 const NODE_ATTR_MAPPING = {
@@ -11535,7 +11226,6 @@ function createEdge(graph, from, to, type, attr) {
           type: attr.arrows.type
         }
       };
-      attr["arrows"] = null;
     }
   }
   return edge;
@@ -11941,6 +11631,75 @@ function parseEdge(graph, from) {
 }
 
 /**
+ * Merge 'dir', 'arrowhead' and 'arrowtail' into a single 'arrows' attribute.
+ * As explained in [1], 'dir' selects which arrows are drawn: 'arrowhead' only
+ * has an effect with 'forward' and 'both', 'arrowtail' only with 'back' and
+ * 'both'. Without 'dir' the tail has no arrow.
+ * [1] https://www.graphviz.org/doc/info/attrs.html#h:undir_note
+ * @param {object[]} attr_list  Array of objects of attribute set
+ * @returns {object[]} attr_list  Updated attr_list
+ */
+function parseArrowAttributes(attr_list) {
+  let attr;
+  let dir_type;
+  let to;
+  let from;
+  const other_attrs = [];
+  for (const item of attr_list) {
+    if (item.name === "dir") {
+      dir_type = item.value;
+    } else if (item.name === "arrowhead") {
+      to = item.value;
+    } else if (item.name === "arrowtail") {
+      from = item.value;
+    } else {
+      other_attrs.push(item);
+      continue;
+    }
+    attr = item.attr;
+  }
+  let arrows;
+  if (dir_type === undefined) {
+    if (to === undefined) {
+      return other_attrs;
+    }
+    arrows = {
+      to
+    };
+  } else if (dir_type === "both") {
+    arrows = {
+      to: to ?? {
+        enabled: true
+      },
+      from: from ?? {
+        enabled: true
+      }
+    };
+  } else if (dir_type === "forward") {
+    arrows = {
+      to: to ?? {
+        enabled: true
+      }
+    };
+  } else if (dir_type === "back") {
+    arrows = {
+      from: from ?? {
+        enabled: true
+      }
+    };
+  } else if (dir_type === "none") {
+    arrows = "";
+  } else {
+    throw newSyntaxError('Invalid dir type "' + dir_type + '"');
+  }
+  return [...other_attrs, {
+    attr,
+    name: "arrows",
+    value: arrows
+  }];
+}
+
+/**
  * Parse a set with attributes,
  * for example [label="1.000", shape=solid]
  * @returns {object | null} attr
@@ -11991,7 +11750,7 @@ function parseAttributeList() {
       if (tokenType != TOKENTYPE.IDENTIFIER) {
         throw newSyntaxError("Attribute name expected");
       }
-      let name = token;
+      const name = token;
       getToken();
       if (token != "=") {
         throw newSyntaxError("Equal sign = expected");
@@ -12006,25 +11765,12 @@ function parseAttributeList() {
       if (name === "style") {
         value = edgeStyles[value];
       }
-      let arrowType;
-      if (name === "arrowhead") {
-        arrowType = arrowTypes[value];
-        name = "arrows";
-        value = {
-          to: {
-            enabled: true,
-            type: arrowType
-          }
-        };
-      }
-      if (name === "arrowtail") {
-        arrowType = arrowTypes[value];
-        name = "arrows";
-        value = {
-          from: {
-            enabled: true,
-            type: arrowType
-          }
+      if (name === "arrowhead" || name === "arrowtail") {
+        value = value === "none" ? {
+          enabled: false
+        } : {
+          enabled: true,
+          type: arrowTypes[value]
         };
       }
       attr_list.push({
@@ -12043,309 +11789,7 @@ function parseAttributeList() {
     }
     getToken();
   }
-
-  /**
-   * As explained in [1], graphviz has limitations for combination of
-   * arrow[head|tail] and dir. If attribute list includes 'dir',
-   * following cases just be supported.
-   *   1. both or none + arrowhead, arrowtail
-   *   2. forward + arrowhead (arrowtail is not affedted)
-   *   3. back + arrowtail (arrowhead is not affected)
-   * [1] https://www.graphviz.org/doc/info/attrs.html#h:undir_note
-   */
-  if (_includesInstanceProperty(attr_names).call(attr_names, "dir")) {
-    const idx = {}; // get index of 'arrows' and 'dir'
-    idx.arrows = {};
-    for (let i = 0; i < attr_list.length; i++) {
-      if (attr_list[i].name === "arrows") {
-        if (attr_list[i].value.to != null) {
-          idx.arrows.to = i;
-        } else if (attr_list[i].value.from != null) {
-          idx.arrows.from = i;
-        } else {
-          throw newSyntaxError("Invalid value of arrows");
-        }
-      } else if (attr_list[i].name === "dir") {
-        idx.dir = i;
-      }
-    }
-
-    // first, add default arrow shape if it is not assigned to avoid error
-    const dir_type = attr_list[idx.dir].value;
-    if (!_includesInstanceProperty(attr_names).call(attr_names, "arrows")) {
-      if (dir_type === "both") {
-        attr_list.push({
-          attr: attr_list[idx.dir].attr,
-          name: "arrows",
-          value: {
-            to: {
-              enabled: true
-            }
-          }
-        });
-        idx.arrows.to = attr_list.length - 1;
-        attr_list.push({
-          attr: attr_list[idx.dir].attr,
-          name: "arrows",
-          value: {
-            from: {
-              enabled: true
-            }
-          }
-        });
-        idx.arrows.from = attr_list.length - 1;
-      } else if (dir_type === "forward") {
-        attr_list.push({
-          attr: attr_list[idx.dir].attr,
-          name: "arrows",
-          value: {
-            to: {
-              enabled: true
-            }
-          }
-        });
-        idx.arrows.to = attr_list.length - 1;
-      } else if (dir_type === "back") {
-        attr_list.push({
-          attr: attr_list[idx.dir].attr,
-          name: "arrows",
-          value: {
-            from: {
-              enabled: true
-            }
-          }
-        });
-        idx.arrows.from = attr_list.length - 1;
-      } else if (dir_type === "none") {
-        attr_list.push({
-          attr: attr_list[idx.dir].attr,
-          name: "arrows",
-          value: ""
-        });
-        idx.arrows.to = attr_list.length - 1;
-      } else {
-        throw newSyntaxError('Invalid dir type "' + dir_type + '"');
-      }
-    }
-    let from_type;
-    let to_type;
-    // update 'arrows' attribute from 'dir'.
-    if (dir_type === "both") {
-      // both of shapes of 'from' and 'to' are given
-      if (idx.arrows.to && idx.arrows.from) {
-        to_type = attr_list[idx.arrows.to].value.to.type;
-        from_type = attr_list[idx.arrows.from].value.from.type;
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.to].attr,
-          name: attr_list[idx.arrows.to].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-        _spliceInstanceProperty(attr_list).call(attr_list, idx.arrows.from, 1);
-
-        // shape of 'to' is assigned and use default to 'from'
-      } else if (idx.arrows.to) {
-        to_type = attr_list[idx.arrows.to].value.to.type;
-        from_type = "arrow";
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.to].attr,
-          name: attr_list[idx.arrows.to].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-
-        // only shape of 'from' is assigned and use default for 'to'
-      } else if (idx.arrows.from) {
-        to_type = "arrow";
-        from_type = attr_list[idx.arrows.from].value.from.type;
-        attr_list[idx.arrows.from] = {
-          attr: attr_list[idx.arrows.from].attr,
-          name: attr_list[idx.arrows.from].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-      }
-    } else if (dir_type === "back") {
-      // given both of shapes, but use only 'from'
-      if (idx.arrows.to && idx.arrows.from) {
-        to_type = "";
-        from_type = attr_list[idx.arrows.from].value.from.type;
-        attr_list[idx.arrows.from] = {
-          attr: attr_list[idx.arrows.from].attr,
-          name: attr_list[idx.arrows.from].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-
-        // given shape of 'to', but does not use it
-      } else if (idx.arrows.to) {
-        to_type = "";
-        from_type = "arrow";
-        idx.arrows.from = idx.arrows.to;
-        attr_list[idx.arrows.from] = {
-          attr: attr_list[idx.arrows.from].attr,
-          name: attr_list[idx.arrows.from].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-
-        // assign given 'from' shape
-      } else if (idx.arrows.from) {
-        to_type = "";
-        from_type = attr_list[idx.arrows.from].value.from.type;
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.from].attr,
-          name: attr_list[idx.arrows.from].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-      }
-      attr_list[idx.arrows.from] = {
-        attr: attr_list[idx.arrows.from].attr,
-        name: attr_list[idx.arrows.from].name,
-        value: {
-          from: {
-            enabled: true,
-            type: attr_list[idx.arrows.from].value.from.type
-          }
-        }
-      };
-    } else if (dir_type === "none") {
-      let idx_arrow;
-      if (idx.arrows.to) {
-        idx_arrow = idx.arrows.to;
-      } else {
-        idx_arrow = idx.arrows.from;
-      }
-      attr_list[idx_arrow] = {
-        attr: attr_list[idx_arrow].attr,
-        name: attr_list[idx_arrow].name,
-        value: ""
-      };
-    } else if (dir_type === "forward") {
-      // given both of shapes, but use only 'to'
-      if (idx.arrows.to && idx.arrows.from) {
-        to_type = attr_list[idx.arrows.to].value.to.type;
-        from_type = "";
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.to].attr,
-          name: attr_list[idx.arrows.to].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-
-        // assign given 'to' shape
-      } else if (idx.arrows.to) {
-        to_type = attr_list[idx.arrows.to].value.to.type;
-        from_type = "";
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.to].attr,
-          name: attr_list[idx.arrows.to].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-
-        // given shape of 'from', but does not use it
-      } else if (idx.arrows.from) {
-        to_type = "arrow";
-        from_type = "";
-        idx.arrows.to = idx.arrows.from;
-        attr_list[idx.arrows.to] = {
-          attr: attr_list[idx.arrows.to].attr,
-          name: attr_list[idx.arrows.to].name,
-          value: {
-            to: {
-              enabled: true,
-              type: to_type
-            },
-            from: {
-              enabled: true,
-              type: from_type
-            }
-          }
-        };
-      }
-      attr_list[idx.arrows.to] = {
-        attr: attr_list[idx.arrows.to].attr,
-        name: attr_list[idx.arrows.to].name,
-        value: {
-          to: {
-            enabled: true,
-            type: attr_list[idx.arrows.to].value.to.type
-          }
-        }
-      };
-    } else {
-      throw newSyntaxError('Invalid dir type "' + dir_type + '"');
-    }
-
-    // remove 'dir' attribute no need anymore
-    _spliceInstanceProperty(attr_list).call(attr_list, idx.dir, 1);
-  }
+  attr_list = parseArrowAttributes(attr_list);
 
   // parse 'penwidth'
   let nof_attr_list;
@@ -12613,8 +12057,6 @@ function parseDOT(data) {
   dot = data;
   return parseGraph();
 }
-
-/* eslint-enable no-unused-vars */
 
 var dotparser = /*#__PURE__*/Object.freeze({
 	__proto__: null,
@@ -13419,6 +12861,313 @@ function requireSetInterval () {
 
 var setIntervalExports = requireSetInterval();
 var _setInterval = /*@__PURE__*/getDefaultExportFromCjs(setIntervalExports);
+
+var es_array_splice = {};
+
+var arraySetLength;
+var hasRequiredArraySetLength;
+
+function requireArraySetLength () {
+	if (hasRequiredArraySetLength) return arraySetLength;
+	hasRequiredArraySetLength = 1;
+	var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+	var isArray = /*@__PURE__*/ requireIsArray$3();
+
+	var $TypeError = TypeError;
+	// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+	var getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+
+	// Safari < 13 does not throw an error in this case
+	var SILENT_ON_NON_WRITABLE_LENGTH_SET = DESCRIPTORS && !function () {
+	  // makes no sense without proper strict mode support
+	  if (this !== undefined) return true;
+	  try {
+	    // eslint-disable-next-line es/no-object-defineproperty -- safe
+	    Object.defineProperty([], 'length', { writable: false }).length = 1;
+	  } catch (error) {
+	    return error instanceof TypeError;
+	  }
+	}();
+
+	arraySetLength = SILENT_ON_NON_WRITABLE_LENGTH_SET ? function (O, length) {
+	  if (isArray(O) && !getOwnPropertyDescriptor(O, 'length').writable) {
+	    throw new $TypeError('Cannot set read only .length');
+	  } return O.length = length;
+	} : function (O, length) {
+	  return O.length = length;
+	};
+	return arraySetLength;
+}
+
+var deletePropertyOrThrow;
+var hasRequiredDeletePropertyOrThrow;
+
+function requireDeletePropertyOrThrow () {
+	if (hasRequiredDeletePropertyOrThrow) return deletePropertyOrThrow;
+	hasRequiredDeletePropertyOrThrow = 1;
+	var tryToString = /*@__PURE__*/ requireTryToString();
+
+	var $TypeError = TypeError;
+
+	deletePropertyOrThrow = function (O, P) {
+	  if (!delete O[P]) throw new $TypeError('Cannot delete property ' + tryToString(P) + ' of ' + tryToString(O));
+	};
+	return deletePropertyOrThrow;
+}
+
+var arrayMethodSetsPositiveLength;
+var hasRequiredArrayMethodSetsPositiveLength;
+
+function requireArrayMethodSetsPositiveLength () {
+	if (hasRequiredArrayMethodSetsPositiveLength) return arrayMethodSetsPositiveLength;
+	hasRequiredArrayMethodSetsPositiveLength = 1;
+	var apply = /*@__PURE__*/ requireFunctionApply();
+	var setPrototypeOf = /*@__PURE__*/ requireObjectSetPrototypeOf();
+	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+
+	var SPECIES = wellKnownSymbol('species');
+
+	// whether a native array method gives the species constructor a count and its result a `length` that are +0 or
+	// positive, not -0 and not skipped. The receiver has an element: some V8 versions keep -0 only while elements follow
+	// the start. It gets `constructor` through its prototype when possible: an own one would reset the V8 species
+	// protector, while IE <= 10 has no `setPrototypeOf`.
+	arrayMethodSetsPositiveLength = function (method, args) {
+	  var count;
+	  var Constructor = function () { /* empty */ };
+	  Constructor[SPECIES] = function (length) {
+	    count = length;
+	    return {};
+	  };
+	  var array = [1];
+	  if (setPrototypeOf) setPrototypeOf(array, { constructor: Constructor });
+	  else array.constructor = Constructor;
+	  var result = apply(method, array, args);
+	  return 1 / count > 0 && 1 / result.length > 0;
+	};
+	return arrayMethodSetsPositiveLength;
+}
+
+var mayTruncateToNegativeZero;
+var hasRequiredMayTruncateToNegativeZero;
+
+function requireMayTruncateToNegativeZero () {
+	if (hasRequiredMayTruncateToNegativeZero) return mayTruncateToNegativeZero;
+	hasRequiredMayTruncateToNegativeZero = 1;
+	// -0, -0.5 and alike; anything but a number or `undefined` could turn into them only through its conversion
+	mayTruncateToNegativeZero = function (argument) {
+	  return typeof argument == 'number' ? argument > -1 && 1 / argument < 0 : argument !== undefined;
+	};
+	return mayTruncateToNegativeZero;
+}
+
+var arraySpliceTestObject;
+var hasRequiredArraySpliceTestObject;
+
+function requireArraySpliceTestObject () {
+	if (hasRequiredArraySpliceTestObject) return arraySpliceTestObject;
+	hasRequiredArraySpliceTestObject = 1;
+	var call = /*@__PURE__*/ requireFunctionCall();
+	var defineProperty = /*@__PURE__*/ requireObjectDefineProperty().f;
+
+	var stop = function () { throw new Error('Unexpected index access'); };
+	var guard = { get: stop, set: stop };
+
+	arraySpliceTestObject = function (method, start) {
+	  // Reject shims that copy skipped indices before trying a large length.
+	  var O = {};
+	  var length = 2;
+	  var reads = 0;
+	  O[1] = O;
+	  defineProperty(O, 'length', {
+	    get: function () { reads++; return length; },
+	    set: function (value) { length = value; }
+	  });
+	  defineProperty(O, 0, guard);
+	  var result = call(method, O, start, 1);
+	  if (reads !== 1 || length !== 2 - start || result.length !== 1 || result[0] !== O) stop();
+	  length = 0x1FFFFFFFFFFFFF;
+	  return defineProperty(O, length - 3, guard);
+	};
+	return arraySpliceTestObject;
+}
+
+var hasRequiredEs_array_splice;
+
+function requireEs_array_splice () {
+	if (hasRequiredEs_array_splice) return es_array_splice;
+	hasRequiredEs_array_splice = 1;
+	var $ = /*@__PURE__*/ require_export();
+	var apply = /*@__PURE__*/ requireFunctionApply();
+	var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
+	var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+	var isArray = /*@__PURE__*/ requireIsArray$3();
+	var toObject = /*@__PURE__*/ requireToObject();
+	var toAbsoluteIndex = /*@__PURE__*/ requireToAbsoluteIndex();
+	var toIntegerOrInfinity = /*@__PURE__*/ requireToIntegerOrInfinity();
+	var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
+	var getPrototypeOf = /*@__PURE__*/ requireObjectGetPrototypeOf();
+	var setArrayLength = /*@__PURE__*/ requireArraySetLength();
+	var doesNotExceedSafeInteger = /*@__PURE__*/ requireDoesNotExceedSafeInteger();
+	var arraySpeciesCreate = /*@__PURE__*/ requireArraySpeciesCreate();
+	var createProperty = /*@__PURE__*/ requireCreateProperty();
+	var deletePropertyOrThrow = /*@__PURE__*/ requireDeletePropertyOrThrow();
+	var arrayMethodHasSpeciesSupport = /*@__PURE__*/ requireArrayMethodHasSpeciesSupport();
+	var arrayMethodSetsPositiveLength = /*@__PURE__*/ requireArrayMethodSetsPositiveLength();
+	var mayTruncateToNegativeZero = /*@__PURE__*/ requireMayTruncateToNegativeZero();
+	var createSpliceTestObject = /*@__PURE__*/ requireArraySpliceTestObject();
+
+	var ArrayPrototype = Array.prototype;
+	var nativeSplice = ArrayPrototype.splice;
+	var max = Math.max;
+	var min = Math.min;
+	var NATIVE_ON_ARRAYS;
+	var NATIVE_WITH_FEW_ITEMS;
+	var NEGATIVE_ZERO_COUNT;
+
+	var rejectsOverflow = function () {
+	  var O = createSpliceTestObject(nativeSplice, 1);
+	  var length = O.length;
+	  try {
+	    apply(nativeSplice, O, arguments);
+	  } catch (error) {
+	    return error instanceof TypeError && O.length === length && !(length - 1 in O) && !(length in O);
+	  }
+	};
+
+	// V8 < 6.8, Firefox < 55, Safari < 14, Chakra and Hermes 0.12 - 0.13 miss the length limit.
+	// V8 7.1+ rounds length + insertCount before subtracting actualDeleteCount.
+	// https://issues.chromium.org/issues/42210878
+	// https://issues.chromium.org/issues/42210878#comment18
+	var FORCED = function () {
+	  if (typeof nativeSplice != 'function' || !arrayMethodHasSpeciesSupport('splice')) return true;
+	  var keepsLimit = rejectsOverflow(-1, 1, 0, 0);
+	  // A deletion count that truncates to -0 is kept as -0: V8 5.1 passes it to the species constructor,
+	  // V8 5.1 - 7.0 set it as the `length` of the result, V8 7.1 - 8.1 do both while elements follow the start.
+	  // https://issues.chromium.org/issues/42208335
+	  // https://github.com/v8/v8/commit/fd334b3216488011b368ec4652819e08c38d0d36
+	  // https://issues.chromium.org/issues/42200281
+	  NEGATIVE_ZERO_COUNT = !arrayMethodSetsPositiveLength(nativeSplice, [0, -0]);
+	  if (keepsLimit && !NEGATIVE_ZERO_COUNT) return false;
+	  NATIVE_WITH_FEW_ITEMS = keepsLimit || rejectsOverflow(-1, 0, 0);
+	  NATIVE_ON_ARRAYS = true;
+	  return true;
+	};
+
+	// `Array.prototype.splice` method
+	// https://tc39.es/ecma262/#sec-array.prototype.splice
+	$({ target: 'Array', proto: true, forced: FORCED }, {
+	  splice: function splice(start, deleteCount /* , ...items */) {
+	    var argumentsLength = arguments.length;
+	    // Keep native species lookup on arrays, unless the native keeps -0 from the deletion count on an array with
+	    // another prototype or an own `constructor` (unless `Array.prototype` or `Array` is changed); the check calls no
+	    // `constructor` getter, a proxy sees its traps. An array proxy can still report a length above 2^32 - 1.
+	    if ((NATIVE_WITH_FEW_ITEMS && (argumentsLength < 4 || deleteCount === 0) || NATIVE_ON_ARRAYS && isArray(this))
+	      && !(NEGATIVE_ZERO_COUNT && mayTruncateToNegativeZero(deleteCount) && isArray(this)
+	        && (hasOwn(this, 'constructor') || getPrototypeOf(this) !== ArrayPrototype))) {
+	      return apply(nativeSplice, this, arguments);
+	    }
+	    var O = toObject(this);
+	    var len = lengthOfArrayLike(O);
+	    var actualStart = toAbsoluteIndex(start, len);
+	    var insertCount, actualDeleteCount, newLen, A, k, from, to;
+	    if (argumentsLength === 0) {
+	      insertCount = actualDeleteCount = 0;
+	    } else if (argumentsLength === 1) {
+	      insertCount = 0;
+	      actualDeleteCount = len - actualStart;
+	    } else {
+	      insertCount = argumentsLength - 2;
+	      actualDeleteCount = min(max(toIntegerOrInfinity(deleteCount), 0), len - actualStart);
+	    }
+	    newLen = doesNotExceedSafeInteger(len - actualDeleteCount + insertCount);
+	    A = arraySpeciesCreate(O, actualDeleteCount);
+	    for (k = 0; k < actualDeleteCount; k++) {
+	      from = actualStart + k;
+	      if (hasIndex(O, from)) createProperty(A, k, O[from]);
+	    }
+	    setArrayLength(A, actualDeleteCount);
+	    if (insertCount < actualDeleteCount) {
+	      for (k = actualStart; k < len - actualDeleteCount; k++) {
+	        from = k + actualDeleteCount;
+	        to = k + insertCount;
+	        if (hasIndex(O, from)) O[to] = O[from];
+	        else deletePropertyOrThrow(O, to);
+	      }
+	      for (k = len; k > newLen; k--) deletePropertyOrThrow(O, k - 1);
+	    } else if (insertCount > actualDeleteCount) {
+	      for (k = len - actualDeleteCount; k > actualStart; k--) {
+	        from = k + actualDeleteCount - 1;
+	        to = k + insertCount - 1;
+	        if (hasIndex(O, from)) O[to] = O[from];
+	        else deletePropertyOrThrow(O, to);
+	      }
+	    }
+	    for (k = 0; k < insertCount; k++) {
+	      O[k + actualStart] = arguments[k + 2];
+	    }
+	    setArrayLength(O, newLen);
+	    return A;
+	  }
+	});
+	return es_array_splice;
+}
+
+var splice$3;
+var hasRequiredSplice$3;
+
+function requireSplice$3 () {
+	if (hasRequiredSplice$3) return splice$3;
+	hasRequiredSplice$3 = 1;
+	requireEs_array_species();
+	requireEs_array_splice();
+	var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
+
+	splice$3 = getBuiltInPrototypeMethod('Array', 'splice');
+	return splice$3;
+}
+
+var splice$2;
+var hasRequiredSplice$2;
+
+function requireSplice$2 () {
+	if (hasRequiredSplice$2) return splice$2;
+	hasRequiredSplice$2 = 1;
+	var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
+	var method = /*@__PURE__*/ requireSplice$3();
+
+	var ArrayPrototype = Array.prototype;
+
+	splice$2 = function (it) {
+	  var own = it.splice;
+	  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.splice) ? method : own;
+	};
+	return splice$2;
+}
+
+var splice$1;
+var hasRequiredSplice$1;
+
+function requireSplice$1 () {
+	if (hasRequiredSplice$1) return splice$1;
+	hasRequiredSplice$1 = 1;
+	var parent = /*@__PURE__*/ requireSplice$2();
+
+	splice$1 = parent;
+	return splice$1;
+}
+
+var splice;
+var hasRequiredSplice;
+
+function requireSplice () {
+	if (hasRequiredSplice) return splice;
+	hasRequiredSplice = 1;
+	splice = /*@__PURE__*/ requireSplice$1();
+	return splice;
+}
+
+var spliceExports = requireSplice();
+var _spliceInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(spliceExports);
 
 /**
  * Register a touch event, taking place before a gesture
