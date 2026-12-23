@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-23T17:01:24.787Z
+ * @date    2026-12-23T17:31:10.996Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -13816,8 +13816,12 @@ function createEdge(graph, from, to, type, attr) {
 /**
  * Get next token in the current dot file.
  * The token and token type are available as token and tokenType
+ * @param {boolean} options.allowHTMLLikeLabel Whether to accept an angle-delimited label value.
  */
 function getToken() {
+  let {
+    allowHTMLLikeLabel = false
+  } = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
   tokenType = TOKENTYPE.NULL;
   token = "";
 
@@ -13916,6 +13920,31 @@ function getToken() {
       token = Number(token); // convert to number
     }
     tokenType = TOKENTYPE.IDENTIFIER;
+    return;
+  }
+
+  // Only label values accept this subset of Graphviz HTML-like strings.
+  // Produce plain canvas text, not HTML, and leave quoted DOT strings alone.
+  if (allowHTMLLikeLabel && c === "<") {
+    const label = /<((?:[^<>]|<br\s*\/>)*)>/iy;
+    label.lastIndex = index;
+    const match = label.exec(dot);
+    if (!match) {
+      throw newSyntaxError("Expected a text-only label with optional <BR/> breaks");
+    }
+    const entities = {
+      amp: "&",
+      lt: "<",
+      gt: ">",
+      quot: '"',
+      apos: "'",
+      le: "≤",
+      ge: "≥"
+    };
+    token = match[1].replace(/[\t\r\n]/g, "").replace(/<br\s*\/>/gi, "\n").replace(/&(amp|lt|gt|quot|apos|le|ge);/g, (_, name) => entities[name]);
+    tokenType = TOKENTYPE.IDENTIFIER;
+    index = label.lastIndex;
+    c = dot.charAt(index);
     return;
   }
 
@@ -14337,7 +14366,9 @@ function parseAttributeList() {
       if (token != "=") {
         throw newSyntaxError("Equal sign = expected");
       }
-      getToken();
+      getToken({
+        allowHTMLLikeLabel: name === "label"
+      });
       if (tokenType != TOKENTYPE.IDENTIFIER) {
         throw newSyntaxError("Attribute value expected");
       }
