@@ -438,4 +438,73 @@ describe("dotparser", function () {
       expect(graph.edges.map((edge) => edge.id)).to.deep.equal(["e1"]);
     });
   });
+
+  describe("edge arrows", function () {
+    const getArrows = (attrs) =>
+      DOTToGraph(`digraph { a -> b [${attrs}] }`).edges[0].arrows;
+
+    const dot = { enabled: true, type: "circle" };
+    const box = { enabled: true, type: "box" };
+    const normal = { enabled: true };
+    const none = { enabled: false };
+
+    [
+      // Without dir only the head of the edge has an arrow.
+      ["arrowhead=dot", { to: dot }],
+      ["arrowhead=none", { to: none }],
+      ["arrowtail=box", "to"],
+      ["arrowhead=dot, arrowtail=box", { to: dot }],
+
+      ["dir=forward", { to: normal }],
+      ["arrowhead=dot, dir=forward", { to: dot }],
+      ["arrowtail=box, dir=forward", { to: normal }],
+
+      ["dir=back", { from: normal }],
+      ["arrowhead=dot, dir=back", { from: normal }],
+      ["arrowtail=box, dir=back", { from: box }],
+
+      ["dir=both", { to: normal, from: normal }],
+      ["arrowhead=dot, dir=both", { to: dot, from: normal }],
+      ["arrowtail=box, dir=both", { to: normal, from: box }],
+      ["arrowhead=dot, arrowtail=box, dir=both", { to: dot, from: box }],
+      ["arrowhead=none, arrowtail=box, dir=both", { to: none, from: box }],
+
+      ["dir=none", ""],
+      ["arrowhead=dot, dir=none", ""],
+      ["arrowtail=box, dir=none", ""],
+    ].forEach(([attrs, expected]) => {
+      const reversed = attrs.split(", ").toReversed().join(", ");
+
+      new Set([attrs, reversed]).forEach((list) => {
+        it(`converts [${list}]`, function () {
+          expect(getArrows(list)).to.deep.equal(expected);
+        });
+      });
+    });
+
+    it("keeps the other attributes of the edge", function () {
+      const graph = DOTToGraph(
+        "digraph { a -> b [label=x, arrowhead=dot, arrowtail=box, dir=both, color=red] }",
+      );
+
+      expect(graph.edges).to.deep.equal([
+        {
+          from: "a",
+          to: "b",
+          label: "x",
+          color: { color: "red" },
+          arrows: { to: dot, from: box },
+        },
+      ]);
+    });
+
+    it("uses the same arrows for all the edges of a subgraph", function () {
+      const graph = DOTToGraph("digraph { {a b} -> c [arrowhead=dot] }");
+
+      expect(graph.edges.map((edge) => edge.arrows)).to.deep.equal([
+        { to: dot },
+        { to: dot },
+      ]);
+    });
+  });
 });
