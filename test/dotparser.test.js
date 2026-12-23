@@ -399,6 +399,60 @@ describe("dotparser", function () {
     });
   });
 
+  describe("attributes of an edge chain", function () {
+    const getEdges = (data, attr) =>
+      DOTToGraph(data).edges.map((edge) => [edge.from, edge.to, edge[attr]]);
+
+    it("applies the attributes to all the edges", function () {
+      const { edges } = DOTToGraph("digraph { a -> b -> c [color=red] }");
+
+      expect(edges).to.deep.equal([
+        { from: "a", to: "b", arrows: "to", color: { color: "red" } },
+        { from: "b", to: "c", arrows: "to", color: { color: "red" } },
+      ]);
+    });
+
+    it("applies the attributes to the edges of a subgraph in the chain", function () {
+      const data = "digraph { a -> { b c } -> d [label=x] }";
+
+      expect(getEdges(data, "label")).to.have.deep.members([
+        ["a", "b", "x"],
+        ["a", "c", "x"],
+        ["b", "d", "x"],
+        ["c", "d", "x"],
+      ]);
+    });
+
+    it("overrides the default attributes in all the edges", function () {
+      const data = "digraph { edge [label=x]; a -> b -> c [label=y]; c -> d }";
+
+      expect(getEdges(data, "label")).to.deep.equal([
+        ["a", "b", "y"],
+        ["b", "c", "y"],
+        ["c", "d", "x"],
+      ]);
+    });
+
+    it("still accepts attributes in the middle of the chain", function () {
+      const data = "digraph { a -> b [label=x] -> c -> d [label=y] }";
+
+      expect(getEdges(data, "label")).to.deep.equal([
+        ["a", "b", "x"],
+        ["b", "c", "y"],
+        ["c", "d", "y"],
+      ]);
+    });
+
+    it("doesn't repeat the id attribute", function () {
+      const data = "digraph { a -> b -> c [id=e1] }";
+
+      expect(getEdges(data, "id")).to.deep.equal([
+        ["a", "b", undefined],
+        ["b", "c", "e1"],
+      ]);
+    });
+  });
+
   describe("id attribute (#1848)", function () {
     before(function () {
       this.jsdom_global = canvasMockify("<div id='mynetwork'></div>");
