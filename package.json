@@ -261,7 +261,7 @@
     "nyc": "18.0.0",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
-    "oxlint-tsgolint": "7.0.2009",
+    "oxlint-tsgolint": "7.1.2000",
     "postcss": "8.5.35",
     "semantic-release": "26.0.3",
     "serve": "14.2.8",
