@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-23T03:47:06.513Z
+ * @date    2026-12-23T16:33:27.747Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -1457,6 +1457,19 @@ function convertAttr(attr, mapping) {
 }
 
 /**
+ * Collect the edges of a graph and of all the subgraphs nested in it. Unlike
+ * nodes, edges are only stored in the (sub)graph where they were declared.
+ * @param {object} graph
+ * @returns {object[]} edges
+ */
+function collectEdges(graph) {
+  return [
+    ...(graph.subgraphs ?? []).flatMap(collectEdges),
+    ...(graph.edges ?? []),
+  ];
+}
+
+/**
  * Convert a string containing a graph in DOT language into a map containing
  * with nodes and edges in the format of graph.
  * @param {string} data         Text containing a graph in DOT-notation
@@ -1500,7 +1513,8 @@ function DOTToGraph(data) {
   }
 
   // copy the edges
-  if (dotData.edges) {
+  const dotEdges = collectEdges(dotData);
+  if (dotEdges.length > 0) {
     /**
      * Convert an edge in DOT format to an edge with VisGraph format
      * @param {object} dotEdge
@@ -1523,7 +1537,7 @@ function DOTToGraph(data) {
       return graphEdge;
     };
 
-    dotData.edges.forEach(function (dotEdge) {
+    dotEdges.forEach(function (dotEdge) {
       let from, to;
       if (dotEdge.from instanceof Object) {
         from = dotEdge.from.nodes;
@@ -1541,13 +1555,6 @@ function DOTToGraph(data) {
         };
       }
 
-      if (dotEdge.from instanceof Object && dotEdge.from.edges) {
-        dotEdge.from.edges.forEach(function (subEdge) {
-          const graphEdge = convertEdge(subEdge);
-          graphData.edges.push(graphEdge);
-        });
-      }
-
       forEach2(from, to, function (from, to) {
         const subEdge = createEdge(
           graphData,
@@ -1559,13 +1566,6 @@ function DOTToGraph(data) {
         const graphEdge = convertEdge(subEdge);
         graphData.edges.push(graphEdge);
       });
-
-      if (dotEdge.to instanceof Object && dotEdge.to.edges) {
-        dotEdge.to.edges.forEach(function (subEdge) {
-          const graphEdge = convertEdge(subEdge);
-          graphData.edges.push(graphEdge);
-        });
-      }
     });
   }
 

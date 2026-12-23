@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-23T03:48:12.071Z
+ * @date    2026-12-23T16:34:36.976Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -11114,6 +11114,181 @@
 	var forEachExports = requireForEach();
 	var _forEachInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(forEachExports);
 
+	var es_array_flatMap = {};
+
+	var flattenIntoArray;
+	var hasRequiredFlattenIntoArray;
+
+	function requireFlattenIntoArray () {
+		if (hasRequiredFlattenIntoArray) return flattenIntoArray;
+		hasRequiredFlattenIntoArray = 1;
+		var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
+		var isArray = /*@__PURE__*/ requireIsArray$3();
+		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
+		var doesNotExceedSafeInteger = /*@__PURE__*/ requireDoesNotExceedSafeInteger();
+		var bind = /*@__PURE__*/ requireFunctionBindContext();
+		var createProperty = /*@__PURE__*/ requireCreateProperty();
+
+		var CYCLE_CHECK_STRIDE = 256;
+
+		// `FlattenIntoArray` abstract operation
+		// https://tc39.es/ecma262/#sec-flattenintoarray
+		flattenIntoArray = function (target, source, sourceLen, start, depth, mapper, thisArg) {
+		  var mapFn = mapper && bind(mapper, thisArg);
+		  var frame = { source: source, length: sourceLen, index: 0, level: 0, parent: null };
+		  var ancestors = depth === Infinity && [source];
+
+		  var walk = function (stop, period) {
+		    while (frame !== stop) {
+		      var parent = frame;
+		      if (parent.index === parent.length) {
+		        if (ancestors) ancestors[parent.level] = undefined;
+		        frame = parent.parent;
+		        continue;
+		      }
+		      var index = parent.index++;
+		      if (!hasIndex(parent.source, index)) continue;
+		      var element = parent.source[index];
+		      if (mapFn && !parent.level) element = mapFn(element, index, source);
+		      if (parent.level < depth && isArray(element)) {
+		        var level = parent.level + 1;
+		        frame = { source: element, length: lengthOfArrayLike(element), index: 0, level: level, parent: parent };
+		        if (ancestors) {
+		          // Full scans catch long rings shortly after the first repeat.
+		          // Between scans, a recurring array must eventually revisit a depth with the same remainder.
+		          var step = level % CYCLE_CHECK_STRIDE ? CYCLE_CHECK_STRIDE : 1;
+		          var earlier = ancestors[level - period] === element ? level - period : level - step;
+		          while (earlier >= 0 && ancestors[earlier] !== element) earlier -= step;
+		          createProperty(ancestors, level, element);
+		          // Follow the matching period on the call stack so a getter can still end the cycle.
+		          if (earlier >= 0) walk(parent, level - earlier);
+		        } else if (parent.index === parent.length) frame.parent = parent.parent;
+		      } else {
+		        doesNotExceedSafeInteger(start + 1);
+		        createProperty(target, start++, element);
+		      }
+		    }
+		  };
+		  walk(null, 1);
+		  return start;
+		};
+		return flattenIntoArray;
+	}
+
+	var hasRequiredEs_array_flatMap;
+
+	function requireEs_array_flatMap () {
+		if (hasRequiredEs_array_flatMap) return es_array_flatMap;
+		hasRequiredEs_array_flatMap = 1;
+		var $ = /*@__PURE__*/ require_export();
+		var flattenIntoArray = /*@__PURE__*/ requireFlattenIntoArray();
+		var aCallable = /*@__PURE__*/ requireACallable();
+		var toObject = /*@__PURE__*/ requireToObject();
+		var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
+		var arraySpeciesCreate = /*@__PURE__*/ requireArraySpeciesCreate();
+		var arrayMethodHasSpeciesSupport = /*@__PURE__*/ requireArrayMethodHasSpeciesSupport();
+		var fails = /*@__PURE__*/ requireFails();
+
+		var HAS_SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('flatMap');
+
+		// Rhino bug - holes of arrays returned by the callback are kept
+		// https://github.com/mozilla/rhino/issues/2588
+		var BROKEN_ON_SPARSE_RESULT = fails(function () {
+		  // eslint-disable-next-line no-sparse-arrays, es/no-array-prototype-flat -- detection
+		  return [1].flatMap(function () { return [, 1]; }).length !== 1;
+		});
+
+		// `Array.prototype.flatMap` method
+		// https://tc39.es/ecma262/#sec-array.prototype.flatmap
+		// with adding support of @@species
+		$({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT || BROKEN_ON_SPARSE_RESULT }, {
+		  flatMap: function flatMap(callbackfn /* , thisArg */) {
+		    var O = toObject(this);
+		    var sourceLen = lengthOfArrayLike(O);
+		    var A;
+		    aCallable(callbackfn);
+		    A = arraySpeciesCreate(O, 0);
+		    flattenIntoArray(A, O, sourceLen, 0, 1, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+		    return A;
+		  }
+		});
+		return es_array_flatMap;
+	}
+
+	var es_array_unscopables_flatMap = {};
+
+	var hasRequiredEs_array_unscopables_flatMap;
+
+	function requireEs_array_unscopables_flatMap () {
+		if (hasRequiredEs_array_unscopables_flatMap) return es_array_unscopables_flatMap;
+		hasRequiredEs_array_unscopables_flatMap = 1;
+		// this method was added to unscopables after implementation
+		// in popular engines, so it's moved to a separate module
+		var addToUnscopables = /*@__PURE__*/ requireAddToUnscopables();
+
+		// https://tc39.es/ecma262/#sec-array.prototype-%symbol.unscopables%
+		addToUnscopables('flatMap');
+		return es_array_unscopables_flatMap;
+	}
+
+	var flatMap$3;
+	var hasRequiredFlatMap$3;
+
+	function requireFlatMap$3 () {
+		if (hasRequiredFlatMap$3) return flatMap$3;
+		hasRequiredFlatMap$3 = 1;
+		requireEs_array_flatMap();
+		requireEs_array_species();
+		requireEs_array_unscopables_flatMap();
+		var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
+
+		flatMap$3 = getBuiltInPrototypeMethod('Array', 'flatMap');
+		return flatMap$3;
+	}
+
+	var flatMap$2;
+	var hasRequiredFlatMap$2;
+
+	function requireFlatMap$2 () {
+		if (hasRequiredFlatMap$2) return flatMap$2;
+		hasRequiredFlatMap$2 = 1;
+		var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
+		var method = /*@__PURE__*/ requireFlatMap$3();
+
+		var ArrayPrototype = Array.prototype;
+
+		flatMap$2 = function (it) {
+		  var own = it.flatMap;
+		  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.flatMap) ? method : own;
+		};
+		return flatMap$2;
+	}
+
+	var flatMap$1;
+	var hasRequiredFlatMap$1;
+
+	function requireFlatMap$1 () {
+		if (hasRequiredFlatMap$1) return flatMap$1;
+		hasRequiredFlatMap$1 = 1;
+		var parent = /*@__PURE__*/ requireFlatMap$2();
+
+		flatMap$1 = parent;
+		return flatMap$1;
+	}
+
+	var flatMap;
+	var hasRequiredFlatMap;
+
+	function requireFlatMap () {
+		if (hasRequiredFlatMap) return flatMap;
+		hasRequiredFlatMap = 1;
+		flatMap = /*@__PURE__*/ requireFlatMap$1();
+		return flatMap;
+	}
+
+	var flatMapExports = requireFlatMap();
+	var _flatMapInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(flatMapExports);
+
 	/* eslint-disable no-unused-vars */
 
 	// mapping of attributes from DOT (the keys) to vis.js (the values)
@@ -12302,6 +12477,17 @@
 	}
 
 	/**
+	 * Collect the edges of a graph and of all the subgraphs nested in it. Unlike
+	 * nodes, edges are only stored in the (sub)graph where they were declared.
+	 * @param {object} graph
+	 * @returns {object[]} edges
+	 */
+	function collectEdges(graph) {
+	  var _context2;
+	  return [..._flatMapInstanceProperty(_context2 = graph.subgraphs ?? []).call(_context2, collectEdges), ...(graph.edges ?? [])];
+	}
+
+	/**
 	 * Convert a string containing a graph in DOT language into a map containing
 	 * with nodes and edges in the format of graph.
 	 * @param {string} data         Text containing a graph in DOT-notation
@@ -12318,8 +12504,8 @@
 
 	  // copy the nodes
 	  if (dotData.nodes) {
-	    var _context2;
-	    _forEachInstanceProperty(_context2 = dotData.nodes).call(_context2, function (dotNode) {
+	    var _context3;
+	    _forEachInstanceProperty(_context3 = dotData.nodes).call(_context3, function (dotNode) {
 	      const graphNode = convertAttr(dotNode.attr, NODE_ATTR_MAPPING);
 
 	      // In DOT, the "id" attribute only names the output element. Edges refer to
@@ -12341,8 +12527,8 @@
 	  }
 
 	  // copy the edges
-	  if (dotData.edges) {
-	    var _context3;
+	  const dotEdges = collectEdges(dotData);
+	  if (dotEdges.length > 0) {
 	    /**
 	     * Convert an edge in DOT format to an edge with VisGraph format
 	     * @param {object} dotEdge
@@ -12363,7 +12549,7 @@
 	      }
 	      return graphEdge;
 	    };
-	    _forEachInstanceProperty(_context3 = dotData.edges).call(_context3, function (dotEdge) {
+	    _forEachInstanceProperty(dotEdges).call(dotEdges, function (dotEdge) {
 	      let from, to;
 	      if (dotEdge.from instanceof Object) {
 	        from = dotEdge.from.nodes;
@@ -12379,25 +12565,11 @@
 	          id: dotEdge.to
 	        };
 	      }
-	      if (dotEdge.from instanceof Object && dotEdge.from.edges) {
-	        var _context4;
-	        _forEachInstanceProperty(_context4 = dotEdge.from.edges).call(_context4, function (subEdge) {
-	          const graphEdge = convertEdge(subEdge);
-	          graphData.edges.push(graphEdge);
-	        });
-	      }
 	      forEach2(from, to, function (from, to) {
 	        const subEdge = createEdge(graphData, from.id, to.id, dotEdge.type, dotEdge.attr);
 	        const graphEdge = convertEdge(subEdge);
 	        graphData.edges.push(graphEdge);
 	      });
-	      if (dotEdge.to instanceof Object && dotEdge.to.edges) {
-	        var _context5;
-	        _forEachInstanceProperty(_context5 = dotEdge.to.edges).call(_context5, function (subEdge) {
-	          const graphEdge = convertEdge(subEdge);
-	          graphData.edges.push(graphEdge);
-	        });
-	      }
 	    });
 	  }
 
