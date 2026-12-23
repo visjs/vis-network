@@ -333,6 +333,66 @@ describe("dotparser", function () {
     expect(labels).to.deep.equal([String.raw`a\Nb`, String.raw`node c\Nd`]);
   });
 
+  describe("attribute lists", function () {
+    const getNodes = (data) =>
+      DOTToGraph(data).nodes.map(({ id, shape, mass }) => [id, shape, mass]);
+
+    it("adds the new default attributes to the previous ones", function () {
+      const data = `digraph {
+        node [shape=box]; a;
+        node [mass=2]; b;
+        node [shape=dot]; c;
+      }`;
+
+      expect(getNodes(data)).to.deep.equal([
+        ["a", "box", undefined],
+        ["b", "box", 2],
+        ["c", "dot", 2],
+      ]);
+    });
+
+    it("keeps the default attributes of a subgraph inside of it", function () {
+      const data = `digraph {
+        node [shape=box];
+        subgraph { node [mass=2]; a }
+        b;
+      }`;
+
+      expect(getNodes(data)).to.deep.equal([
+        ["a", "box", 2],
+        ["b", "box", undefined],
+      ]);
+    });
+
+    it("adds up the default attributes of edges", function () {
+      const data = "digraph { edge [color=red]; edge [label=x]; a -> b }";
+
+      expect(DOTToGraph(data).edges).to.deep.equal([
+        {
+          from: "a",
+          to: "b",
+          arrows: "to",
+          color: { color: "red" },
+          label: "x",
+        },
+      ]);
+    });
+
+    [
+      "[shape=box, mass=2]",
+      "[shape=box; mass=2;]",
+      "[shape=box mass=2]",
+      "[shape=box][mass=2]",
+      "[shape=box, mass=2] []",
+    ].forEach((list) => {
+      it(`reads all the attributes of ${list}`, function () {
+        expect(getNodes(`digraph { a ${list} }`)).to.deep.equal([
+          ["a", "box", 2],
+        ]);
+      });
+    });
+  });
+
   it("preserves an explicitly empty label instead of using the node name", function () {
     const graph = DOTToGraph('digraph { a [label=""]; b; }');
 
