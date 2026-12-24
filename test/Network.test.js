@@ -409,6 +409,110 @@ describe("Network", function () {
     }
   });
 
+  describe("switching to the hierarchical layout", function () {
+    // Physics would be turned on by the layout if it wasn't disabled here too.
+    const hierarchical = (enabled) => ({
+      layout: { hierarchical: { enabled } },
+      physics: false,
+    });
+
+    const createLeveledNetwork = (container, smooth) =>
+      new Network(
+        container,
+        {
+          nodes: [
+            { id: 1, level: 0 },
+            { id: 2, level: 1 },
+            { id: 3, level: 1 },
+            { id: 4, level: 3 },
+          ],
+          edges: [
+            { id: "1-2", from: 1, to: 2 },
+            { id: "1-3", from: 1, to: 3 },
+            { id: "3-4", from: 3, to: 4 },
+          ].map((edge) => (smooth === undefined ? edge : { ...edge, smooth })),
+        },
+        { physics: false, layout: { randomSeed: 1 } },
+      );
+
+    const expectFreeSupportNodesInTheMiddle = (network) => {
+      Object.values(network.body.edges).forEach(({ edgeType, from, to }) => {
+        if (edgeType.via !== undefined) {
+          expect(edgeType.via.x).to.equal((from.x + to.x) / 2);
+          expect(edgeType.via.y).to.equal((from.y + to.y) / 2);
+          expect(edgeType.via.options.fixed).to.include({ x: false, y: false });
+        }
+      });
+    };
+
+    [
+      ["default edges", undefined],
+      ["smooth: true", true],
+      ["dynamic edges", { enabled: true, type: "dynamic" }],
+    ].forEach(([name, smooth]) => {
+      it(`places nodes with levels the same as with straight edges, ${name}`, function () {
+        const straight = createLeveledNetwork(this.container, false);
+        const network = createLeveledNetwork(this.container, smooth);
+
+        try {
+          expect(network.body.nodes).to.include.keys("edgeId:1-2");
+
+          for (let i = 0; i < 2; ++i) {
+            straight.setOptions(hierarchical(true));
+            network.setOptions(hierarchical(true));
+
+            expect(network.getPositions([1, 2, 3, 4])).to.deep.equal(
+              straight.getPositions([1, 2, 3, 4]),
+            );
+            expectFreeSupportNodesInTheMiddle(network);
+
+            straight.setOptions(hierarchical(false));
+            network.setOptions(hierarchical(false));
+          }
+        } finally {
+          straight.destroy();
+          network.destroy();
+        }
+      });
+    });
+
+    it("places clusters with a level the same as with straight edges", function () {
+      const straight = createLeveledNetwork(this.container, false);
+      const network = createLeveledNetwork(this.container);
+
+      try {
+        const [expected, actual] = [straight, network].map((instance) => {
+          instance.cluster({
+            joinCondition: ({ id }) => id === 3 || id === 4,
+            clusterNodeProperties: { id: "cluster", level: 1 },
+          });
+          instance.setOptions(hierarchical(true));
+          return instance.getPositions([1, 2, "cluster"]);
+        });
+
+        expect(actual).to.deep.equal(expected);
+        expectFreeSupportNodesInTheMiddle(network);
+      } finally {
+        straight.destroy();
+        network.destroy();
+      }
+    });
+
+    it("still throws if only some of the nodes have a level", function () {
+      const network = createLeveledNetwork(this.container);
+
+      try {
+        network.body.data.nodes.add({ id: 5 });
+
+        expect(() => network.setOptions(hierarchical(true))).to.throw(
+          "levels have to be defined for all nodes",
+        );
+      } finally {
+        network.destroy();
+      }
+    });
+  });
+
   describe("Node", function () {
     it("has known font options", function () {
       const network = createNetwork({});
