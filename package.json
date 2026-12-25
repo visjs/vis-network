@@ -256,12 +256,12 @@
     "jsdom": "31.3.0",
     "jsdom-global": "3.0.2",
     "keycharm": "0.4.0",
-    "lint-staged": "17.7.0",
+    "lint-staged": "17.7.1",
     "mocha": "12.0.3",
     "nyc": "18.0.0",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
-    "oxlint-tsgolint": "7.0.2009",
+    "oxlint-tsgolint": "7.1.2000",
     "postcss": "8.5.35",
     "semantic-release": "26.0.3",
     "serve": "14.2.8",
@@ -272,7 +272,7 @@
     "uuid": "14.0.3",
     "vis-data": "8.0.6",
     "vis-dev-utils": "7.3.0",
-    "vis-util": "6.0.3"
+    "vis-util": "6.0.4"
   },
   "peerDependencies": {
     "@egjs/hammerjs": "^2.0.0",
