@@ -44,6 +44,20 @@ class DummyLayoutEngine {
  **************************************************************/
 
 describe("Network Label", function () {
+  const networks = [];
+
+  /**
+   * Create a network that is destroyed when the test ends.
+   * @param container
+   * @param data
+   * @param options
+   */
+  function createTestNetwork(container, data, options) {
+    const network = new Network(container, data, options);
+    networks.push(network);
+    return network;
+  }
+
   /**
    * Retrieve options object from a NodesHandler instance
    *
@@ -460,6 +474,13 @@ describe("Network Label", function () {
     this.container = document.getElementById("mynetwork");
   });
 
+  afterEach(function () {
+    // A network that is still stabilizing would redraw after `window` is gone.
+    for (const network of networks.splice(0)) {
+      network.destroy();
+    }
+  });
+
   after(function () {
     this.jsdom_global();
   });
@@ -622,7 +643,7 @@ describe("Network Label", function () {
           util.deepExtend(options, newOptions);
         }
 
-        const network = new Network(container, data, options);
+        const network = createTestNetwork(container, data, options);
         return [network, data, options];
       }
 
@@ -805,7 +826,7 @@ describe("Network Label", function () {
           util.deepExtend(options, newOptions);
         }
 
-        const network = new Network(container, data, options);
+        const network = createTestNetwork(container, data, options);
         return [network, data, options];
       }
 
@@ -940,7 +961,7 @@ describe("Network Label", function () {
           },
         };
 
-        const network = new Network(container, data, options);
+        const network = createTestNetwork(container, data, options);
         return [network, data];
       }
 
@@ -1217,7 +1238,7 @@ describe("Network Label", function () {
         },
       };
 
-      const network = new Network(container, data, options);
+      const network = createTestNetwork(container, data, options);
 
       expect(modBold(1).color).to.equal("red"); // Group value
       expect(fontOption(1).multi).to.be.true; // Group value
@@ -1659,7 +1680,7 @@ describe("Network Label", function () {
         enabled: false,
       },
     };
-    const network = new Network(container, data, options);
+    const network = createTestNetwork(container, data, options);
 
     const nodes_expected = [
       { nodeId: 100, minWdt: -1, maxWdt: 200, minHgt: -1, valign: "middle" },
@@ -1799,7 +1820,7 @@ describe("Network Label", function () {
     };
 
     options = {};
-    void new Network(container, data, options);
+    createTestNetwork(container, data, options);
   });
 
   describe("visible function", function () {
