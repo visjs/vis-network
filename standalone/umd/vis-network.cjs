@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-24T23:09:29.362Z
+ * @date    2026-12-25T17:04:02.265Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -14162,7 +14162,7 @@
   /**
    * parse an attribute statement like "node [shape=circle fontSize=16]".
    * Available keywords are 'node', 'edge', 'graph'.
-   * The previous list with default attributes will be replaced
+   * The attributes are added to the previous default attributes.
    * @param {object} graph
    * @returns {string | null} keyword Returns the name of the parsed attribute
    *                                  (node, edge, graph), or null if nothing
@@ -14174,19 +14174,19 @@
       getToken();
 
       // node attributes
-      graph.node = parseAttributeList();
+      graph.node = merge(merge({}, graph.node), parseAttributeList());
       return "node";
     } else if (token === "edge") {
       getToken();
 
       // edge attributes
-      graph.edge = parseAttributeList();
+      graph.edge = merge(merge({}, graph.edge), parseAttributeList());
       return "edge";
     } else if (token === "graph") {
       getToken();
 
       // graph attributes
-      graph.graph = parseAttributeList();
+      graph.graph = merge(merge({}, graph.graph), parseAttributeList());
       return "graph";
     }
     return null;
@@ -14361,7 +14361,7 @@
     // parse attributes
     while (token === "[") {
       getToken();
-      attr = {};
+      attr ??= {}; // consecutive lists are a single set of attributes
       while (token !== "" && token != "]") {
         if (tokenType != TOKENTYPE.IDENTIFIER) {
           throw newSyntaxError("Attribute name expected");
@@ -14398,7 +14398,7 @@
         });
         attr_names.push(name);
         getToken();
-        if (token == ",") {
+        if (token === "," || token === ";") {
           getToken();
         }
       }
