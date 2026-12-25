@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-25T17:04:02.265Z
+ * @date    2026-12-25T18:33:25.436Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -37927,19 +37927,25 @@
     }
 
     /**
-     * Validate the selection: remove ids of nodes which no longer exist
+     * Forget removed nodes and edges without emitting selection events.
      * @private
      */
     updateSelection() {
-      for (const node in this._selectionAccumulator.getNodes()) {
+      let changed = false;
+      for (const node of this._selectionAccumulator.getNodes()) {
         if (!Object.prototype.hasOwnProperty.call(this.body.nodes, node.id)) {
           this._selectionAccumulator.deleteNodes(node);
+          changed = true;
         }
       }
-      for (const edge in this._selectionAccumulator.getEdges()) {
+      for (const edge of this._selectionAccumulator.getEdges()) {
         if (!Object.prototype.hasOwnProperty.call(this.body.edges, edge.id)) {
           this._selectionAccumulator.deleteEdges(edge);
+          changed = true;
         }
+      }
+      if (changed) {
+        this.commitWithoutEmitting();
       }
     }
 
