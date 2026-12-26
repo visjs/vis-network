@@ -63,6 +63,25 @@ describe("Node Shapes", function (): void {
     return labelModule;
   };
 
+  it("uses the box dimensions for every borderRadius", function (): void {
+    const x = 20;
+    const y = -30;
+    for (const borderRadius of [0, 6, 100]) {
+      const options = generateOptions();
+      options.shapeProperties.borderRadius = borderRadius;
+      const box = new Box(options, generateBody(), generateLabelModule());
+
+      box.updateBoundingBox(x, y, {}, false, false);
+
+      expect(box.boundingBox).to.deep.equal({
+        left: x - box.width / 2,
+        right: x + box.width / 2,
+        top: y - box.height / 2,
+        bottom: y + box.height / 2,
+      });
+    }
+  });
+
   const img0 = deepFreeze({});
   const img1 = deepFreeze({
     src: "img1.svg",
@@ -90,10 +109,10 @@ describe("Node Shapes", function (): void {
       Clazz: Box,
       distanceToBorder: 42,
       boundingBox: {
-        bottom: -924,
-        left: -128,
-        right: 128,
-        top: -979,
+        bottom: -926.5,
+        left: -124.5,
+        right: 124.5,
+        top: -975.5,
       },
     },
     {
