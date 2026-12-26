@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T14:35:39.939Z
+ * @date    2026-12-26T15:46:13.269Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -13383,6 +13383,93 @@ const Popup = Popup$1;
 const VALIDATOR_PRINT_STYLE = VALIDATOR_PRINT_STYLE$1;
 const Validator = Validator$1;
 
+var es_array_find = {};
+
+var hasRequiredEs_array_find;
+
+function requireEs_array_find () {
+	if (hasRequiredEs_array_find) return es_array_find;
+	hasRequiredEs_array_find = 1;
+	var $ = /*@__PURE__*/ require_export();
+	var $find = /*@__PURE__*/ requireArrayIteration().find;
+	var addToUnscopables = /*@__PURE__*/ requireAddToUnscopables();
+
+	var FIND = 'find';
+	var SKIPS_HOLES = true;
+
+	// Shouldn't skip holes
+	// eslint-disable-next-line es/no-array-prototype-find, unicorn/no-unused-builtin-method-return -- testing
+	if (FIND in []) Array(1)[FIND](function () { SKIPS_HOLES = false; });
+
+	// `Array.prototype.find` method
+	// https://tc39.es/ecma262/#sec-array.prototype.find
+	$({ target: 'Array', proto: true, forced: SKIPS_HOLES }, {
+	  find: function find(callbackfn /* , that = undefined */) {
+	    return $find(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+	  }
+	});
+
+	// https://tc39.es/ecma262/#sec-array.prototype-%symbol.unscopables%
+	addToUnscopables(FIND);
+	return es_array_find;
+}
+
+var find$3;
+var hasRequiredFind$3;
+
+function requireFind$3 () {
+	if (hasRequiredFind$3) return find$3;
+	hasRequiredFind$3 = 1;
+	requireEs_array_find();
+	var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
+
+	find$3 = getBuiltInPrototypeMethod('Array', 'find');
+	return find$3;
+}
+
+var find$2;
+var hasRequiredFind$2;
+
+function requireFind$2 () {
+	if (hasRequiredFind$2) return find$2;
+	hasRequiredFind$2 = 1;
+	var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
+	var method = /*@__PURE__*/ requireFind$3();
+
+	var ArrayPrototype = Array.prototype;
+
+	find$2 = function (it) {
+	  var own = it.find;
+	  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.find) ? method : own;
+	};
+	return find$2;
+}
+
+var find$1;
+var hasRequiredFind$1;
+
+function requireFind$1 () {
+	if (hasRequiredFind$1) return find$1;
+	hasRequiredFind$1 = 1;
+	var parent = /*@__PURE__*/ requireFind$2();
+
+	find$1 = parent;
+	return find$1;
+}
+
+var find;
+var hasRequiredFind;
+
+function requireFind () {
+	if (hasRequiredFind) return find;
+	hasRequiredFind = 1;
+	find = /*@__PURE__*/ requireFind$1();
+	return find;
+}
+
+var findExports = requireFind();
+var _findInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(findExports);
+
 var es_array_flatMap = {};
 
 var flattenIntoArray;
@@ -14121,9 +14208,23 @@ function parseSubgraph(graph) {
 
   // open angle bracket
   if (token === "{") {
+    var _context2, _context3;
     getToken();
     if (!subgraph) {
       subgraph = {};
+    }
+
+    // a subgraph can be declared in several parts with the same name
+    const declared = subgraph.id !== undefined && ((_context2 = graph.subgraphs) == null ? void 0 : _bindInstanceProperty(_context3 = Function.call).call(_context3, _findInstanceProperty(_context2), _context2))?.(_ref => {
+      let {
+        id
+      } = _ref;
+      return id === subgraph.id;
+    });
+    if (declared) {
+      subgraph = declared;
+    } else {
+      subgraph.nodes = [];
     }
     subgraph.parent = graph;
     subgraph.node = graph.node;
@@ -14146,10 +14247,19 @@ function parseSubgraph(graph) {
     delete subgraph.parent;
 
     // register at the parent graph
-    if (!graph.subgraphs) {
-      graph.subgraphs = [];
+    if (!declared) {
+      if (!graph.subgraphs) {
+        graph.subgraphs = [];
+      }
+      graph.subgraphs.push(subgraph);
     }
-    graph.subgraphs.push(subgraph);
+
+    // An edge only connects the nodes declared so far, not the ones that a later
+    // part of the subgraph adds.
+    return {
+      ...subgraph,
+      nodes: [...subgraph.nodes]
+    };
   }
   return subgraph;
 }
@@ -14534,8 +14644,8 @@ function convertAttr(attr, mapping) {
  * @returns {object[]} edges
  */
 function collectEdges(graph) {
-  var _context2;
-  return [..._flatMapInstanceProperty(_context2 = graph.subgraphs ?? []).call(_context2, collectEdges), ...(graph.edges ?? [])];
+  var _context4;
+  return [..._flatMapInstanceProperty(_context4 = graph.subgraphs ?? []).call(_context4, collectEdges), ...(graph.edges ?? [])];
 }
 
 /**
@@ -14555,8 +14665,8 @@ function DOTToGraph(data) {
 
   // copy the nodes
   if (dotData.nodes) {
-    var _context3;
-    _forEachInstanceProperty(_context3 = dotData.nodes).call(_context3, function (dotNode) {
+    var _context5;
+    _forEachInstanceProperty(_context5 = dotData.nodes).call(_context5, function (dotNode) {
       const graphNode = convertAttr(dotNode.attr, NODE_ATTR_MAPPING);
 
       // In DOT, the "id" attribute only names the output element. Edges refer to

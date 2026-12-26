@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T14:35:39.939Z
+ * @date    2026-12-26T15:46:13.269Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -902,6 +902,16 @@ function parseSubgraph(graph) {
     if (!subgraph) {
       subgraph = {};
     }
+
+    // a subgraph can be declared in several parts with the same name
+    const declared =
+      subgraph.id !== undefined &&
+      graph.subgraphs?.find(({ id }) => id === subgraph.id);
+    if (declared) {
+      subgraph = declared;
+    } else {
+      subgraph.nodes = [];
+    }
     subgraph.parent = graph;
     subgraph.node = graph.node;
     subgraph.edge = graph.edge;
@@ -923,10 +933,16 @@ function parseSubgraph(graph) {
     delete subgraph.parent;
 
     // register at the parent graph
-    if (!graph.subgraphs) {
-      graph.subgraphs = [];
+    if (!declared) {
+      if (!graph.subgraphs) {
+        graph.subgraphs = [];
+      }
+      graph.subgraphs.push(subgraph);
     }
-    graph.subgraphs.push(subgraph);
+
+    // An edge only connects the nodes declared so far, not the ones that a later
+    // part of the subgraph adds.
+    return { ...subgraph, nodes: [...subgraph.nodes] };
   }
 
   return subgraph;

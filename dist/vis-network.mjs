@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T14:36:49.093Z
+ * @date    2026-12-26T15:47:19.141Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -9975,7 +9975,301 @@ function requireIndexOf () {
 var indexOfExports = requireIndexOf();
 var _indexOfInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(indexOfExports);
 
-var es_array_includes = {};
+var es_array_find = {};
+
+var toStringTagSupport;
+var hasRequiredToStringTagSupport;
+
+function requireToStringTagSupport () {
+	if (hasRequiredToStringTagSupport) return toStringTagSupport;
+	hasRequiredToStringTagSupport = 1;
+	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+
+	var TO_STRING_TAG = wellKnownSymbol('toStringTag');
+	var test = {};
+	// eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
+	test[TO_STRING_TAG] = 'z';
+
+	toStringTagSupport = String(test) === '[object z]';
+	return toStringTagSupport;
+}
+
+var classof;
+var hasRequiredClassof;
+
+function requireClassof () {
+	if (hasRequiredClassof) return classof;
+	hasRequiredClassof = 1;
+	var TO_STRING_TAG_SUPPORT = /*@__PURE__*/ requireToStringTagSupport();
+	var isCallable = /*@__PURE__*/ requireIsCallable();
+	var classofRaw = /*@__PURE__*/ requireClassofRaw();
+	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+
+	var TO_STRING_TAG = wellKnownSymbol('toStringTag');
+	var $Object = Object;
+
+	// ES3 wrong here
+	var CORRECT_ARGUMENTS = classofRaw(function () { return arguments; }()) === 'Arguments';
+
+	// fallback for IE11 Script Access Denied error
+	var tryGet = function (it, key) {
+	  try {
+	    return it[key];
+	  } catch (error) { /* empty */ }
+	};
+
+	// getting tag from ES6+ `Object.prototype.toString`
+	classof = TO_STRING_TAG_SUPPORT ? classofRaw : function (it) {
+	  var O, tag, result;
+	  return it === undefined ? 'Undefined' : it === null ? 'Null'
+	    // @@toStringTag case
+	    : typeof (tag = tryGet(O = $Object(it), TO_STRING_TAG)) == 'string' ? tag
+	    // builtinTag case
+	    : CORRECT_ARGUMENTS ? classofRaw(O)
+	    // ES3 arguments fallback
+	    : (result = classofRaw(O)) === 'Object' && isCallable(O.callee) ? 'Arguments' : result;
+	};
+	return classof;
+}
+
+var inspectSource;
+var hasRequiredInspectSource;
+
+function requireInspectSource () {
+	if (hasRequiredInspectSource) return inspectSource;
+	hasRequiredInspectSource = 1;
+	var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
+	var isCallable = /*@__PURE__*/ requireIsCallable();
+	var store = /*@__PURE__*/ requireSharedStore();
+
+	var functionToString = uncurryThis(Function.toString);
+
+	// this helper broken in `core-js@3.4.1-3.4.4`, so we can't use `shared` helper
+	if (!isCallable(store.inspectSource)) {
+	  store.inspectSource = function (it) {
+	    return functionToString(it);
+	  };
+	}
+
+	inspectSource = store.inspectSource;
+	return inspectSource;
+}
+
+var isConstructor;
+var hasRequiredIsConstructor;
+
+function requireIsConstructor () {
+	if (hasRequiredIsConstructor) return isConstructor;
+	hasRequiredIsConstructor = 1;
+	var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
+	var fails = /*@__PURE__*/ requireFails();
+	var isCallable = /*@__PURE__*/ requireIsCallable();
+	var classof = /*@__PURE__*/ requireClassof();
+	var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
+	var inspectSource = /*@__PURE__*/ requireInspectSource();
+
+	var noop = function () { /* empty */ };
+	var constructTarget = noop;
+	var construct = getBuiltIn('Reflect', 'construct');
+	var constructorRegExp = /^\s*(?:class|function)\b/;
+	var exec = uncurryThis(constructorRegExp.exec);
+	var INCORRECT_TO_STRING = !constructorRegExp.test(noop);
+
+	var isConstructorModern = function isConstructor(argument) {
+	  if (!isCallable(argument)) return false;
+	  try {
+	    construct(constructTarget, [], argument);
+	    return true;
+	  } catch (error) {
+	    return false;
+	  }
+	};
+
+	var isConstructorLegacy = function isConstructor(argument) {
+	  if (!isCallable(argument)) return false;
+	  switch (classof(argument)) {
+	    case 'AsyncFunction':
+	    case 'GeneratorFunction':
+	    case 'AsyncGeneratorFunction': return false;
+	  }
+	  try {
+	    // we can't check .prototype since constructors produced by .bind haven't it
+	    // `Function#toString` throws on some built-it function in some legacy engines
+	    // (for example, `DOMQuad` and similar in FF41-)
+	    return INCORRECT_TO_STRING || !!exec(constructorRegExp, inspectSource(argument));
+	  } catch (error) {
+	    return true;
+	  }
+	};
+
+	isConstructorLegacy.sham = true;
+
+	// `IsConstructor` abstract operation
+	// https://tc39.es/ecma262/#sec-isconstructor
+	isConstructor = !construct || fails(function () {
+	  var called;
+	  var Proxy = getBuiltIn('Proxy');
+	  // a construct trap avoids reading the new target's .prototype
+	  if (Proxy) constructTarget = new Proxy(noop, { construct: function () { return {}; } });
+	  return isConstructorModern(isConstructorModern.call)
+	    || !isConstructorModern(Object)
+	    || !isConstructorModern(function () { called = true; })
+	    || called;
+	}) ? isConstructorLegacy : isConstructorModern;
+	return isConstructor;
+}
+
+var arraySpeciesConstructor;
+var hasRequiredArraySpeciesConstructor;
+
+function requireArraySpeciesConstructor () {
+	if (hasRequiredArraySpeciesConstructor) return arraySpeciesConstructor;
+	hasRequiredArraySpeciesConstructor = 1;
+	var isArray = /*@__PURE__*/ requireIsArray$3();
+	var isConstructor = /*@__PURE__*/ requireIsConstructor();
+	var isObject = /*@__PURE__*/ requireIsObject();
+	var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
+	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
+
+	var SPECIES = wellKnownSymbol('species');
+	var $Array = Array;
+	var ArrayPrototype = $Array.prototype;
+
+	// `%Array%` of another realm: its `.prototype` is an array of that realm with `.constructor` pointing back
+	var isForeignArrayConstructor = function (C) {
+	  var prototype = C.prototype;
+	  return isArray(prototype) && prototype.constructor === C && !isPrototypeOf(ArrayPrototype, prototype);
+	};
+
+	// a part of `ArraySpeciesCreate` abstract operation
+	// https://tc39.es/ecma262/#sec-arrayspeciescreate
+	arraySpeciesConstructor = function (originalArray) {
+	  var C;
+	  if (isArray(originalArray)) {
+	    C = originalArray.constructor;
+	    if (C !== $Array && isConstructor(C) && isForeignArrayConstructor(C)) C = undefined;
+	    else if (isObject(C)) {
+	      C = C[SPECIES];
+	      if (C === null) C = undefined;
+	    }
+	  } return C === undefined ? $Array : C;
+	};
+	return arraySpeciesConstructor;
+}
+
+var arraySpeciesCreate;
+var hasRequiredArraySpeciesCreate;
+
+function requireArraySpeciesCreate () {
+	if (hasRequiredArraySpeciesCreate) return arraySpeciesCreate;
+	hasRequiredArraySpeciesCreate = 1;
+	var arraySpeciesConstructor = /*@__PURE__*/ requireArraySpeciesConstructor();
+
+	// `ArraySpeciesCreate` abstract operation
+	// https://tc39.es/ecma262/#sec-arrayspeciescreate
+	arraySpeciesCreate = function (originalArray, length) {
+	  return new (arraySpeciesConstructor(originalArray))(length);
+	};
+	return arraySpeciesCreate;
+}
+
+var createProperty;
+var hasRequiredCreateProperty;
+
+function requireCreateProperty () {
+	if (hasRequiredCreateProperty) return createProperty;
+	hasRequiredCreateProperty = 1;
+	var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
+	var definePropertyModule = /*@__PURE__*/ requireObjectDefineProperty();
+	var createPropertyDescriptor = /*@__PURE__*/ requireCreatePropertyDescriptor();
+
+	createProperty = function (object, key, value) {
+	  if (DESCRIPTORS) definePropertyModule.f(object, key, createPropertyDescriptor(0, value));
+	  else object[key] = value;
+	};
+	return createProperty;
+}
+
+var arrayIteration;
+var hasRequiredArrayIteration;
+
+function requireArrayIteration () {
+	if (hasRequiredArrayIteration) return arrayIteration;
+	hasRequiredArrayIteration = 1;
+	var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
+	var bind = /*@__PURE__*/ requireFunctionBindContext();
+	var IndexedObject = /*@__PURE__*/ requireIndexedObject();
+	var toObject = /*@__PURE__*/ requireToObject();
+	var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
+	var arraySpeciesCreate = /*@__PURE__*/ requireArraySpeciesCreate();
+	var createProperty = /*@__PURE__*/ requireCreateProperty();
+
+	// `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterReject }` methods implementation
+	var createMethod = function (TYPE) {
+	  var IS_MAP = TYPE === 1;
+	  var IS_FILTER = TYPE === 2;
+	  var IS_SOME = TYPE === 3;
+	  var IS_EVERY = TYPE === 4;
+	  var IS_FIND_INDEX = TYPE === 6;
+	  var IS_FILTER_REJECT = TYPE === 7;
+	  var NO_HOLES = TYPE === 5 || IS_FIND_INDEX;
+	  return function ($this, callbackfn, that) {
+	    var O = toObject($this);
+	    var self = IndexedObject(O);
+	    var length = lengthOfArrayLike(self);
+	    var boundFunction = bind(callbackfn, that);
+	    var index = 0;
+	    var resIndex = 0;
+	    var target = IS_MAP ? arraySpeciesCreate($this, length) : IS_FILTER || IS_FILTER_REJECT ? arraySpeciesCreate($this, 0) : undefined;
+	    var value, result;
+	    for (;length > index; index++) if (NO_HOLES || hasIndex(self, index)) {
+	      value = self[index];
+	      result = boundFunction(value, index, O);
+	      if (TYPE) {
+	        if (IS_MAP) createProperty(target, index, result);    // map
+	        else if (result) switch (TYPE) {
+	          case 3: return true;                                // some
+	          case 5: return value;                               // find
+	          case 6: return index;                               // findIndex
+	          case 2: createProperty(target, resIndex++, value);  // filter
+	        } else switch (TYPE) {
+	          case 4: return false;                               // every
+	          case 7: createProperty(target, resIndex++, value);  // filterReject
+	        }
+	      }
+	    }
+	    return IS_FIND_INDEX ? -1 : IS_SOME || IS_EVERY ? IS_EVERY : target;
+	  };
+	};
+
+	arrayIteration = {
+	  // `Array.prototype.forEach` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.foreach
+	  forEach: createMethod(0),
+	  // `Array.prototype.map` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.map
+	  map: createMethod(1),
+	  // `Array.prototype.filter` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.filter
+	  filter: createMethod(2),
+	  // `Array.prototype.some` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.some
+	  some: createMethod(3),
+	  // `Array.prototype.every` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.every
+	  every: createMethod(4),
+	  // `Array.prototype.find` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.find
+	  find: createMethod(5),
+	  // `Array.prototype.findIndex` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.findindex
+	  findIndex: createMethod(6),
+	  // `Array.prototype.filterReject` method
+	  // https://github.com/tc39/proposal-array-filtering
+	  filterReject: createMethod(7)
+	};
+	return arrayIteration;
+}
 
 var addToUnscopables;
 var hasRequiredAddToUnscopables;
@@ -9986,6 +10280,93 @@ function requireAddToUnscopables () {
 	addToUnscopables = function () { /* empty */ };
 	return addToUnscopables;
 }
+
+var hasRequiredEs_array_find;
+
+function requireEs_array_find () {
+	if (hasRequiredEs_array_find) return es_array_find;
+	hasRequiredEs_array_find = 1;
+	var $ = /*@__PURE__*/ require_export();
+	var $find = /*@__PURE__*/ requireArrayIteration().find;
+	var addToUnscopables = /*@__PURE__*/ requireAddToUnscopables();
+
+	var FIND = 'find';
+	var SKIPS_HOLES = true;
+
+	// Shouldn't skip holes
+	// eslint-disable-next-line es/no-array-prototype-find, unicorn/no-unused-builtin-method-return -- testing
+	if (FIND in []) Array(1)[FIND](function () { SKIPS_HOLES = false; });
+
+	// `Array.prototype.find` method
+	// https://tc39.es/ecma262/#sec-array.prototype.find
+	$({ target: 'Array', proto: true, forced: SKIPS_HOLES }, {
+	  find: function find(callbackfn /* , that = undefined */) {
+	    return $find(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+	  }
+	});
+
+	// https://tc39.es/ecma262/#sec-array.prototype-%symbol.unscopables%
+	addToUnscopables(FIND);
+	return es_array_find;
+}
+
+var find$3;
+var hasRequiredFind$3;
+
+function requireFind$3 () {
+	if (hasRequiredFind$3) return find$3;
+	hasRequiredFind$3 = 1;
+	requireEs_array_find();
+	var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
+
+	find$3 = getBuiltInPrototypeMethod('Array', 'find');
+	return find$3;
+}
+
+var find$2;
+var hasRequiredFind$2;
+
+function requireFind$2 () {
+	if (hasRequiredFind$2) return find$2;
+	hasRequiredFind$2 = 1;
+	var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
+	var method = /*@__PURE__*/ requireFind$3();
+
+	var ArrayPrototype = Array.prototype;
+
+	find$2 = function (it) {
+	  var own = it.find;
+	  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.find) ? method : own;
+	};
+	return find$2;
+}
+
+var find$1;
+var hasRequiredFind$1;
+
+function requireFind$1 () {
+	if (hasRequiredFind$1) return find$1;
+	hasRequiredFind$1 = 1;
+	var parent = /*@__PURE__*/ requireFind$2();
+
+	find$1 = parent;
+	return find$1;
+}
+
+var find;
+var hasRequiredFind;
+
+function requireFind () {
+	if (hasRequiredFind) return find;
+	hasRequiredFind = 1;
+	find = /*@__PURE__*/ requireFind$1();
+	return find;
+}
+
+var findExports = requireFind();
+var _findInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(findExports);
+
+var es_array_includes = {};
 
 var hasRequiredEs_array_includes;
 
@@ -10287,301 +10668,7 @@ function requireIsArray () {
 var isArrayExports = requireIsArray();
 var _Array$isArray = /*@__PURE__*/getDefaultExportFromCjs(isArrayExports);
 
-var toStringTagSupport;
-var hasRequiredToStringTagSupport;
-
-function requireToStringTagSupport () {
-	if (hasRequiredToStringTagSupport) return toStringTagSupport;
-	hasRequiredToStringTagSupport = 1;
-	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-	var TO_STRING_TAG = wellKnownSymbol('toStringTag');
-	var test = {};
-	// eslint-disable-next-line unicorn/no-immediate-mutation -- ES3 syntax limitation
-	test[TO_STRING_TAG] = 'z';
-
-	toStringTagSupport = String(test) === '[object z]';
-	return toStringTagSupport;
-}
-
-var classof;
-var hasRequiredClassof;
-
-function requireClassof () {
-	if (hasRequiredClassof) return classof;
-	hasRequiredClassof = 1;
-	var TO_STRING_TAG_SUPPORT = /*@__PURE__*/ requireToStringTagSupport();
-	var isCallable = /*@__PURE__*/ requireIsCallable();
-	var classofRaw = /*@__PURE__*/ requireClassofRaw();
-	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-	var TO_STRING_TAG = wellKnownSymbol('toStringTag');
-	var $Object = Object;
-
-	// ES3 wrong here
-	var CORRECT_ARGUMENTS = classofRaw(function () { return arguments; }()) === 'Arguments';
-
-	// fallback for IE11 Script Access Denied error
-	var tryGet = function (it, key) {
-	  try {
-	    return it[key];
-	  } catch (error) { /* empty */ }
-	};
-
-	// getting tag from ES6+ `Object.prototype.toString`
-	classof = TO_STRING_TAG_SUPPORT ? classofRaw : function (it) {
-	  var O, tag, result;
-	  return it === undefined ? 'Undefined' : it === null ? 'Null'
-	    // @@toStringTag case
-	    : typeof (tag = tryGet(O = $Object(it), TO_STRING_TAG)) == 'string' ? tag
-	    // builtinTag case
-	    : CORRECT_ARGUMENTS ? classofRaw(O)
-	    // ES3 arguments fallback
-	    : (result = classofRaw(O)) === 'Object' && isCallable(O.callee) ? 'Arguments' : result;
-	};
-	return classof;
-}
-
 var es_array_forEach = {};
-
-var inspectSource;
-var hasRequiredInspectSource;
-
-function requireInspectSource () {
-	if (hasRequiredInspectSource) return inspectSource;
-	hasRequiredInspectSource = 1;
-	var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-	var isCallable = /*@__PURE__*/ requireIsCallable();
-	var store = /*@__PURE__*/ requireSharedStore();
-
-	var functionToString = uncurryThis(Function.toString);
-
-	// this helper broken in `core-js@3.4.1-3.4.4`, so we can't use `shared` helper
-	if (!isCallable(store.inspectSource)) {
-	  store.inspectSource = function (it) {
-	    return functionToString(it);
-	  };
-	}
-
-	inspectSource = store.inspectSource;
-	return inspectSource;
-}
-
-var isConstructor;
-var hasRequiredIsConstructor;
-
-function requireIsConstructor () {
-	if (hasRequiredIsConstructor) return isConstructor;
-	hasRequiredIsConstructor = 1;
-	var uncurryThis = /*@__PURE__*/ requireFunctionUncurryThis();
-	var fails = /*@__PURE__*/ requireFails();
-	var isCallable = /*@__PURE__*/ requireIsCallable();
-	var classof = /*@__PURE__*/ requireClassof();
-	var getBuiltIn = /*@__PURE__*/ requireGetBuiltIn();
-	var inspectSource = /*@__PURE__*/ requireInspectSource();
-
-	var noop = function () { /* empty */ };
-	var constructTarget = noop;
-	var construct = getBuiltIn('Reflect', 'construct');
-	var constructorRegExp = /^\s*(?:class|function)\b/;
-	var exec = uncurryThis(constructorRegExp.exec);
-	var INCORRECT_TO_STRING = !constructorRegExp.test(noop);
-
-	var isConstructorModern = function isConstructor(argument) {
-	  if (!isCallable(argument)) return false;
-	  try {
-	    construct(constructTarget, [], argument);
-	    return true;
-	  } catch (error) {
-	    return false;
-	  }
-	};
-
-	var isConstructorLegacy = function isConstructor(argument) {
-	  if (!isCallable(argument)) return false;
-	  switch (classof(argument)) {
-	    case 'AsyncFunction':
-	    case 'GeneratorFunction':
-	    case 'AsyncGeneratorFunction': return false;
-	  }
-	  try {
-	    // we can't check .prototype since constructors produced by .bind haven't it
-	    // `Function#toString` throws on some built-it function in some legacy engines
-	    // (for example, `DOMQuad` and similar in FF41-)
-	    return INCORRECT_TO_STRING || !!exec(constructorRegExp, inspectSource(argument));
-	  } catch (error) {
-	    return true;
-	  }
-	};
-
-	isConstructorLegacy.sham = true;
-
-	// `IsConstructor` abstract operation
-	// https://tc39.es/ecma262/#sec-isconstructor
-	isConstructor = !construct || fails(function () {
-	  var called;
-	  var Proxy = getBuiltIn('Proxy');
-	  // a construct trap avoids reading the new target's .prototype
-	  if (Proxy) constructTarget = new Proxy(noop, { construct: function () { return {}; } });
-	  return isConstructorModern(isConstructorModern.call)
-	    || !isConstructorModern(Object)
-	    || !isConstructorModern(function () { called = true; })
-	    || called;
-	}) ? isConstructorLegacy : isConstructorModern;
-	return isConstructor;
-}
-
-var arraySpeciesConstructor;
-var hasRequiredArraySpeciesConstructor;
-
-function requireArraySpeciesConstructor () {
-	if (hasRequiredArraySpeciesConstructor) return arraySpeciesConstructor;
-	hasRequiredArraySpeciesConstructor = 1;
-	var isArray = /*@__PURE__*/ requireIsArray$3();
-	var isConstructor = /*@__PURE__*/ requireIsConstructor();
-	var isObject = /*@__PURE__*/ requireIsObject();
-	var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
-	var wellKnownSymbol = /*@__PURE__*/ requireWellKnownSymbol();
-
-	var SPECIES = wellKnownSymbol('species');
-	var $Array = Array;
-	var ArrayPrototype = $Array.prototype;
-
-	// `%Array%` of another realm: its `.prototype` is an array of that realm with `.constructor` pointing back
-	var isForeignArrayConstructor = function (C) {
-	  var prototype = C.prototype;
-	  return isArray(prototype) && prototype.constructor === C && !isPrototypeOf(ArrayPrototype, prototype);
-	};
-
-	// a part of `ArraySpeciesCreate` abstract operation
-	// https://tc39.es/ecma262/#sec-arrayspeciescreate
-	arraySpeciesConstructor = function (originalArray) {
-	  var C;
-	  if (isArray(originalArray)) {
-	    C = originalArray.constructor;
-	    if (C !== $Array && isConstructor(C) && isForeignArrayConstructor(C)) C = undefined;
-	    else if (isObject(C)) {
-	      C = C[SPECIES];
-	      if (C === null) C = undefined;
-	    }
-	  } return C === undefined ? $Array : C;
-	};
-	return arraySpeciesConstructor;
-}
-
-var arraySpeciesCreate;
-var hasRequiredArraySpeciesCreate;
-
-function requireArraySpeciesCreate () {
-	if (hasRequiredArraySpeciesCreate) return arraySpeciesCreate;
-	hasRequiredArraySpeciesCreate = 1;
-	var arraySpeciesConstructor = /*@__PURE__*/ requireArraySpeciesConstructor();
-
-	// `ArraySpeciesCreate` abstract operation
-	// https://tc39.es/ecma262/#sec-arrayspeciescreate
-	arraySpeciesCreate = function (originalArray, length) {
-	  return new (arraySpeciesConstructor(originalArray))(length);
-	};
-	return arraySpeciesCreate;
-}
-
-var createProperty;
-var hasRequiredCreateProperty;
-
-function requireCreateProperty () {
-	if (hasRequiredCreateProperty) return createProperty;
-	hasRequiredCreateProperty = 1;
-	var DESCRIPTORS = /*@__PURE__*/ requireDescriptors();
-	var definePropertyModule = /*@__PURE__*/ requireObjectDefineProperty();
-	var createPropertyDescriptor = /*@__PURE__*/ requireCreatePropertyDescriptor();
-
-	createProperty = function (object, key, value) {
-	  if (DESCRIPTORS) definePropertyModule.f(object, key, createPropertyDescriptor(0, value));
-	  else object[key] = value;
-	};
-	return createProperty;
-}
-
-var arrayIteration;
-var hasRequiredArrayIteration;
-
-function requireArrayIteration () {
-	if (hasRequiredArrayIteration) return arrayIteration;
-	hasRequiredArrayIteration = 1;
-	var hasIndex = /*@__PURE__*/ requireArrayHasIndex();
-	var bind = /*@__PURE__*/ requireFunctionBindContext();
-	var IndexedObject = /*@__PURE__*/ requireIndexedObject();
-	var toObject = /*@__PURE__*/ requireToObject();
-	var lengthOfArrayLike = /*@__PURE__*/ requireLengthOfArrayLike();
-	var arraySpeciesCreate = /*@__PURE__*/ requireArraySpeciesCreate();
-	var createProperty = /*@__PURE__*/ requireCreateProperty();
-
-	// `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterReject }` methods implementation
-	var createMethod = function (TYPE) {
-	  var IS_MAP = TYPE === 1;
-	  var IS_FILTER = TYPE === 2;
-	  var IS_SOME = TYPE === 3;
-	  var IS_EVERY = TYPE === 4;
-	  var IS_FIND_INDEX = TYPE === 6;
-	  var IS_FILTER_REJECT = TYPE === 7;
-	  var NO_HOLES = TYPE === 5 || IS_FIND_INDEX;
-	  return function ($this, callbackfn, that) {
-	    var O = toObject($this);
-	    var self = IndexedObject(O);
-	    var length = lengthOfArrayLike(self);
-	    var boundFunction = bind(callbackfn, that);
-	    var index = 0;
-	    var resIndex = 0;
-	    var target = IS_MAP ? arraySpeciesCreate($this, length) : IS_FILTER || IS_FILTER_REJECT ? arraySpeciesCreate($this, 0) : undefined;
-	    var value, result;
-	    for (;length > index; index++) if (NO_HOLES || hasIndex(self, index)) {
-	      value = self[index];
-	      result = boundFunction(value, index, O);
-	      if (TYPE) {
-	        if (IS_MAP) createProperty(target, index, result);    // map
-	        else if (result) switch (TYPE) {
-	          case 3: return true;                                // some
-	          case 5: return value;                               // find
-	          case 6: return index;                               // findIndex
-	          case 2: createProperty(target, resIndex++, value);  // filter
-	        } else switch (TYPE) {
-	          case 4: return false;                               // every
-	          case 7: createProperty(target, resIndex++, value);  // filterReject
-	        }
-	      }
-	    }
-	    return IS_FIND_INDEX ? -1 : IS_SOME || IS_EVERY ? IS_EVERY : target;
-	  };
-	};
-
-	arrayIteration = {
-	  // `Array.prototype.forEach` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.foreach
-	  forEach: createMethod(0),
-	  // `Array.prototype.map` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.map
-	  map: createMethod(1),
-	  // `Array.prototype.filter` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.filter
-	  filter: createMethod(2),
-	  // `Array.prototype.some` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.some
-	  some: createMethod(3),
-	  // `Array.prototype.every` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.every
-	  every: createMethod(4),
-	  // `Array.prototype.find` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.find
-	  find: createMethod(5),
-	  // `Array.prototype.findIndex` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.findindex
-	  findIndex: createMethod(6),
-	  // `Array.prototype.filterReject` method
-	  // https://github.com/tc39/proposal-array-filtering
-	  filterReject: createMethod(7)
-	};
-	return arrayIteration;
-}
 
 var arrayForEach;
 var hasRequiredArrayForEach;
@@ -11539,9 +11626,23 @@ function parseSubgraph(graph) {
 
   // open angle bracket
   if (token === "{") {
+    var _context2, _context3;
     getToken();
     if (!subgraph) {
       subgraph = {};
+    }
+
+    // a subgraph can be declared in several parts with the same name
+    const declared = subgraph.id !== undefined && ((_context2 = graph.subgraphs) == null ? void 0 : _bindInstanceProperty(_context3 = Function.call).call(_context3, _findInstanceProperty(_context2), _context2))?.(_ref => {
+      let {
+        id
+      } = _ref;
+      return id === subgraph.id;
+    });
+    if (declared) {
+      subgraph = declared;
+    } else {
+      subgraph.nodes = [];
     }
     subgraph.parent = graph;
     subgraph.node = graph.node;
@@ -11564,10 +11665,19 @@ function parseSubgraph(graph) {
     delete subgraph.parent;
 
     // register at the parent graph
-    if (!graph.subgraphs) {
-      graph.subgraphs = [];
+    if (!declared) {
+      if (!graph.subgraphs) {
+        graph.subgraphs = [];
+      }
+      graph.subgraphs.push(subgraph);
     }
-    graph.subgraphs.push(subgraph);
+
+    // An edge only connects the nodes declared so far, not the ones that a later
+    // part of the subgraph adds.
+    return {
+      ...subgraph,
+      nodes: [...subgraph.nodes]
+    };
   }
   return subgraph;
 }
@@ -11952,8 +12062,8 @@ function convertAttr(attr, mapping) {
  * @returns {object[]} edges
  */
 function collectEdges(graph) {
-  var _context2;
-  return [..._flatMapInstanceProperty(_context2 = graph.subgraphs ?? []).call(_context2, collectEdges), ...(graph.edges ?? [])];
+  var _context4;
+  return [..._flatMapInstanceProperty(_context4 = graph.subgraphs ?? []).call(_context4, collectEdges), ...(graph.edges ?? [])];
 }
 
 /**
@@ -11973,8 +12083,8 @@ function DOTToGraph(data) {
 
   // copy the nodes
   if (dotData.nodes) {
-    var _context3;
-    _forEachInstanceProperty(_context3 = dotData.nodes).call(_context3, function (dotNode) {
+    var _context5;
+    _forEachInstanceProperty(_context5 = dotData.nodes).call(_context5, function (dotNode) {
       const graphNode = convertAttr(dotNode.attr, NODE_ATTR_MAPPING);
 
       // In DOT, the "id" attribute only names the output element. Edges refer to
