@@ -248,7 +248,8 @@
           { id: 18, label: "18" },
         ];
         var edges = [
-          { from: 0, to: 1 },
+          // The hierarchical layout converts this dynamic curve to a static one.
+          { id: 0, from: 0, to: 1, smooth: { enabled: true, type: "dynamic" } },
           { from: 0, to: 6 },
           { from: 0, to: 13 },
           { from: 0, to: 11 },
