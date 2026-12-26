@@ -28,7 +28,9 @@
     <p>
       You can change any settings you want while the network is initialized
       using the vis Dataset, setOptions and setData. Finally you can destroy the
-      network and completely reinitialize it.
+      network and completely reinitialize it. Here the DataSet uses
+      <code>@id</code> as the node identifier. Edges still refer to those values
+      with <code>from</code> and <code>to</code>.
     </p>
 
     <h4>DataSet (change the data while it's loaded and initialzed):</h4>
@@ -87,13 +89,13 @@
 
         // create an array with nodes
         nodesArray = [
-          { id: 1, label: "Node 1" },
-          { id: 2, label: "Node 2" },
-          { id: 3, label: "Node 3" },
-          { id: 4, label: "Node 4" },
-          { id: 5, label: "Node 5" },
+          { "@id": 1, label: "Node 1" },
+          { "@id": 2, label: "Node 2" },
+          { "@id": 3, label: "Node 3" },
+          { "@id": 4, label: "Node 4" },
+          { "@id": 5, label: "Node 5" },
         ];
-        nodes = new vis.DataSet(nodesArray);
+        nodes = new vis.DataSet(nodesArray, { fieldId: "@id" });
 
         // create an array with edges
         edgesArray = [
@@ -116,19 +118,19 @@
 
       function addNode() {
         var newId = (Math.random() * 1e7).toString(32);
-        nodes.add({ id: newId, label: "I'm new!" });
+        nodes.add({ "@id": newId, label: "I'm new!" });
         nodeIds.push(newId);
       }
 
       function changeNode1() {
         var newColor =
           "#" + Math.floor(Math.random() * 255 * 255 * 255).toString(16);
-        nodes.update([{ id: 1, color: { background: newColor } }]);
+        nodes.update([{ "@id": 1, color: { background: newColor } }]);
       }
 
       function removeRandomNode() {
         var randomNodeId = nodeIds[Math.floor(Math.random() * nodeIds.length)];
-        nodes.remove({ id: randomNodeId });
+        nodes.remove({ "@id": randomNodeId });
 
         var index = nodeIds.indexOf(randomNodeId);
         nodeIds.splice(index, 1);
@@ -155,7 +157,7 @@
       }
 
       function setTheData() {
-        nodes = new vis.DataSet(nodesArray);
+        nodes = new vis.DataSet(nodesArray, { fieldId: "@id" });
         edges = new vis.DataSet(edgesArray);
         network.setData({ nodes: nodes, edges: edges });
       }

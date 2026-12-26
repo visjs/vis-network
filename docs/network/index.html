@@ -669,7 +669,11 @@ var locales = {
               Override all the data in the network. If stabilization is enabled
               in the <a href="physics.html">physics module</a>, the network will
               stabilize again. This method is also performed when first
-              initializing the network.
+              initializing the network. A DataSet or DataView can use a custom
+              <code>fieldId</code>, such as <code>@id</code>. Use those field
+              values for edge endpoints (<code>from</code> and <code>to</code>)
+              and network methods. Manipulation callbacks still use
+              <code>id</code>.
             </td>
           </tr>
           <tr

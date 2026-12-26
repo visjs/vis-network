@@ -17,12 +17,22 @@
 // Definitions: https://github.com/DefinitelyTyped/DefinitelyTyped
 
 import { DataInterface, DataSet, DataView } from "vis-data";
-export type DataInterfaceEdges = DataInterface<Edge, "id">;
-export type DataInterfaceNodes = DataInterface<Node, "id">;
-export type DataSetEdges = DataSet<Edge, "id">;
-export type DataSetNodes = DataSet<Node, "id">;
-export type DataViewEdges = DataView<Edge, "id">;
-export type DataViewNodes = DataView<Node, "id">;
+
+type KeyedNode<K extends string> = Node & Partial<Record<K, IdType>>;
+type KeyedEdge<K extends string> = Edge & Partial<Record<K, IdType>>;
+
+export type DataInterfaceEdges<K extends string = "id"> = DataInterface<
+  KeyedEdge<K>,
+  K
+>;
+export type DataInterfaceNodes<K extends string = "id"> = DataInterface<
+  KeyedNode<K>,
+  K
+>;
+export type DataSetEdges<K extends string = "id"> = DataSet<KeyedEdge<K>, K>;
+export type DataSetNodes<K extends string = "id"> = DataSet<KeyedNode<K>, K>;
+export type DataViewEdges<K extends string = "id"> = DataView<KeyedEdge<K>, K>;
+export type DataViewNodes<K extends string = "id"> = DataView<KeyedNode<K>, K>;
 
 export type IdType = string | number;
 export type DirectionType = "from" | "to";
@@ -74,7 +84,10 @@ export type NetworkEvents =
  * The network visualization works smooth on any modern browser for up to a few thousand nodes and edges.
  * To handle a larger amount of nodes, Network has clustering support. Network uses HTML canvas for rendering.
  */
-export class Network {
+export class Network<
+  NodeKey extends string = "id",
+  EdgeKey extends string = "id",
+> {
   /**
    * Creates an instance of Network.
    *
@@ -82,7 +95,11 @@ export class Network {
    * @param data network data
    * @param [options] optional network options
    */
-  public constructor(container: HTMLElement, data: Data, options?: Options);
+  public constructor(
+    container: HTMLElement,
+    data: Data<NodeKey, EdgeKey>,
+    options?: Options,
+  );
 
   /**
    * 	Remove the network from the DOM and remove all Hammer bindings and references.
@@ -97,7 +114,9 @@ export class Network {
    *
    * @param data network data
    */
-  public setData(data: Data): void;
+  public setData<N extends string = "id", E extends string = "id">(
+    data: Data<N, E>,
+  ): void;
 
   /**
    * Set the options.
@@ -767,9 +786,12 @@ export interface Position {
   y: number;
 }
 
-export interface Data {
-  nodes?: Node[] | DataInterfaceNodes;
-  edges?: Edge[] | DataInterfaceEdges;
+export interface Data<
+  NodeKey extends string = "id",
+  EdgeKey extends string = "id",
+> {
+  nodes?: Node[] | DataInterfaceNodes<NodeKey>;
+  edges?: Edge[] | DataInterfaceEdges<EdgeKey>;
 }
 
 export interface Node extends NodeOptions {

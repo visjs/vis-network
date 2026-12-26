@@ -11,7 +11,7 @@
  *   }
  */
 import { expect } from "chai";
-import { DataSet } from "vis-data/esnext";
+import { DataSet, DataView } from "vis-data/esnext";
 
 import {
   edges as worldCup2014Edges,
@@ -430,6 +430,100 @@ describe("Network", function () {
       drag({ x: 100, y: 100 }, { x: 140, y: 85 });
       expect(network.getPosition(1)).to.deep.equal({ x: 20, y: 10 });
       expect(network.getViewPosition()).to.deep.equal({ x: -40, y: 15 });
+    } finally {
+      network.destroy();
+    }
+  });
+
+  it("uses the node and edge fieldId for selection and live updates", function () {
+    const nodes = new DataSet([{ "@id": 0, id: "other" }, { "@id": 2 }], {
+      fieldId: "@id",
+    });
+    const edges = new DataSet([{ key: "a", from: 0, to: 2 }], {
+      fieldId: "key",
+    });
+    const network = new Network(
+      this.container,
+      { nodes, edges },
+      { physics: false },
+    );
+    try {
+      network.selectNodes([0]);
+      expect(network.getSelectedNodes()).to.deep.equal([0]);
+      expect(network.getSelectedEdges()).to.deep.equal(["a"]);
+
+      nodes.update({ "@id": 0, id: "changed", label: "zero" });
+      edges.update({ key: "a", id: "other", label: "link" });
+      expect(network.body.nodes[0].options.label).to.equal("zero");
+      expect(network.body.edges.a.options.label).to.equal("link");
+      expect(network.getConnectedEdges(0)).to.deep.equal(["a"]);
+      expect(network.getConnectedNodes(2)).to.deep.equal([0]);
+      expect(nodes.get(0).id).to.equal("changed");
+
+      edges.remove("a");
+      nodes.add({ "@id": 3 });
+      edges.add({ key: "b", from: 2, to: 3 });
+      expect(network.getConnectedEdges(2)).to.deep.equal(["b"]);
+      expect(nodes.get(3)).not.to.have.property("id");
+      expect(edges.get("b")).not.to.have.property("id");
+    } finally {
+      network.destroy();
+    }
+  });
+
+  it("stores positions by fieldId for nodes in a filtered DataView", function () {
+    const nodes = new DataSet([{ key: "A" }, { key: "B" }], { fieldId: "key" });
+    const view = new DataView(nodes, { filter: (node) => node.key === "A" });
+    const network = new Network(
+      this.container,
+      { nodes: view },
+      { physics: false },
+    );
+    try {
+      network.moveNode("A", 12, 34);
+      network.storePositions();
+      expect(nodes.get()).to.deep.equal([
+        { key: "A", x: 12, y: 34 },
+        { key: "B" },
+      ]);
+    } finally {
+      network.destroy();
+      view.dispose();
+    }
+  });
+
+  it("writes edits back using each DataSet's fieldId", function () {
+    const nodes = new DataSet([{ key: 1 }, { key: 2 }], { fieldId: "key" });
+    const edges = new DataSet([{ link: 3, from: 1, to: 2 }], {
+      fieldId: "link",
+    });
+    const network = new Network(
+      this.container,
+      { nodes, edges },
+      {
+        physics: false,
+        manipulation: {
+          enabled: false,
+          editNode: ({ id }, save) => save({ id, label: "updated" }),
+          editEdge: {
+            editWithoutDrag: (edge, save) =>
+              save({ ...edge, label: "updated" }),
+          },
+        },
+      },
+    );
+    try {
+      network.selectNodes([1]);
+      network.editNode();
+      network.selectEdges([3]);
+      network.editEdgeMode();
+      expect(nodes.get()).to.deep.equal([
+        { key: 1, label: "updated" },
+        { key: 2 },
+      ]);
+      expect(edges.get()).to.deep.equal([
+        { link: 3, from: 1, to: 2, label: "updated" },
+      ]);
     } finally {
       network.destroy();
     }
