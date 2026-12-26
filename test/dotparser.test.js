@@ -230,6 +230,61 @@ describe("dotparser", function () {
     });
   });
 
+  describe("quoted strings that look like DOT syntax", function () {
+    [
+      "strict",
+      "graph",
+      "digraph",
+      "subgraph",
+      "node",
+      "edge",
+      "{",
+      "}",
+      "[",
+      "]",
+      ";",
+      "=",
+      ",",
+      "->",
+      "--",
+      "",
+    ].forEach((name) => {
+      it(`accepts "${name}" as the name of a node`, function () {
+        const data = `digraph { "${name}" [label=x]; a -> "${name}" -> b; "${name}" }`;
+        const { nodes, edges } = DOTToGraph(data);
+
+        expect(nodes).to.deep.equal([
+          { id: name, label: "x" },
+          { id: "a", label: "a" },
+          { id: "b", label: "b" },
+        ]);
+        expect(edges).to.deep.equal([
+          { from: "a", to: name, arrows: "to" },
+          { from: name, to: "b", arrows: "to" },
+        ]);
+      });
+    });
+
+    it("accepts them as the names of graphs and subgraphs", function () {
+      const data = 'graph "graph" { subgraph "{" { a } }';
+
+      expect(parseDOT(data)).to.deep.equal({
+        type: "graph",
+        id: "graph",
+        nodes: [{ id: "a" }],
+        subgraphs: [{ type: "subgraph", id: "{", nodes: [{ id: "a" }] }],
+      });
+    });
+
+    it("still reads quoted attribute names and values", function () {
+      const { nodes } = DOTToGraph(
+        'digraph { a ["label"="]", "shape"="box"] }',
+      );
+
+      expect(nodes).to.deep.equal([{ id: "a", label: "]", shape: "box" }]);
+    });
+  });
+
   /**
    * DOT-format examples taken from #3015
    */
