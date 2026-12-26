@@ -435,6 +435,45 @@ describe("Network", function () {
     }
   });
 
+  it("pans the view in editEdgeMode when no control node is dragged", function () {
+    const network = new Network(
+      this.container,
+      {
+        nodes: [
+          { id: 1, x: -100, y: 0, shape: "dot" },
+          { id: 2, x: 100, y: 0, shape: "dot" },
+        ],
+        edges: [{ id: "1-2", from: 1, to: 2 }],
+      },
+      { physics: false },
+    );
+
+    function pan(from, to) {
+      const events = network.body.eventListeners;
+      events.onTouch({ center: from });
+      events.onDragStart({ center: from, srcEvent: {} });
+      events.onDrag({ center: to, srcEvent: {} });
+      events.onDragEnd({ center: to });
+    }
+
+    try {
+      network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+      // Click the edge to select it before editing it.
+      network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+      network.selectEdges(["1-2"]);
+      network.editEdgeMode();
+
+      pan({ x: 200, y: 200 }, { x: 240, y: 185 });
+      expect(network.getViewPosition()).to.deep.equal({ x: -40, y: 15 });
+
+      // The second drag has to continue from where the first one ended.
+      pan({ x: 300, y: 300 }, { x: 310, y: 320 });
+      expect(network.getViewPosition()).to.deep.equal({ x: -50, y: -5 });
+    } finally {
+      network.destroy();
+    }
+  });
+
   it("can deal with null data", function () {
     // While we're at it, try out other silly values as well
     // All the following are wrong, but none should lead to a crash
