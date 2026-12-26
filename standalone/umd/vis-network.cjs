@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T04:42:33.364Z
+ * @date    2026-12-26T12:21:47.925Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -35401,6 +35401,10 @@
       for (const dsNode of dataset.get()) {
         const id = dsNode.id;
         const bodyNode = this.body.nodes[id];
+        if (bodyNode === undefined) {
+          // Filtered out by a DataView, there is no position to store.
+          continue;
+        }
         const x = Math.round(bodyNode.x);
         const y = Math.round(bodyNode.y);
         if (dsNode.x !== x || dsNode.y !== y) {
