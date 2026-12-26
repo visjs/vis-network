@@ -5,7 +5,6 @@
  * TODO - add tests for:
  * ====
  *
- * - html entities
  * - html unclosed or unopened tags
  * - html tag combinations with no font defined (e.g. bold within mono)
  * - Unit tests for bad font shorthands.
@@ -492,6 +491,54 @@ describe("Network Label", function () {
     checkProcessedLabels(label, normal_text, normal_expected); // normal as usual
     checkProcessedLabels(label, html_text, html_unchanged_expected); // html unchanged
     checkProcessedLabels(label, markdown_text, multi_expected);
+  });
+
+  it("handles html entities", function () {
+    const options = getOptions();
+    options.font.multi = "html";
+
+    const label = new Label({}, options);
+    const text = [
+      "& Co",
+      "&amp; Co",
+      "a &lt; b",
+      "R&amp;D",
+      "&(x",
+      "<b>a&lt;</b> &amp;lt;",
+      "first\n&",
+    ];
+    const expected = [
+      { lines: [{ blocks: [{ text: "& Co" }] }] },
+      { lines: [{ blocks: [{ text: "& Co" }] }] },
+      { lines: [{ blocks: [{ text: "a < b" }] }] },
+      { lines: [{ blocks: [{ text: "R&D" }] }] },
+      { lines: [{ blocks: [{ text: "&(x" }] }] },
+      {
+        lines: [{ blocks: [{ text: "a<", mod: "bold" }, { text: " &lt;" }] }],
+      },
+      {
+        lines: [{ blocks: [{ text: "first" }] }, { blocks: [{ text: "&" }] }],
+      },
+    ];
+
+    checkProcessedLabels(label, text, expected);
+  });
+
+  it("handles escaped characters in markdown labels", function () {
+    const options = getOptions();
+    options.font.multi = "md";
+
+    const label = new Label({}, options);
+    const text = ["2 \\* 3", "\\_id_", "a\\\\b", "*b\\*b*", "end\\"];
+    const expected = [
+      { lines: [{ blocks: [{ text: "2 * 3" }] }] },
+      { lines: [{ blocks: [{ text: "_id_" }] }] },
+      { lines: [{ blocks: [{ text: "a\\b" }] }] },
+      { lines: [{ blocks: [{ text: "b*b", mod: "bold" }] }] },
+      { lines: [{ blocks: [{ text: "end\\" }] }] },
+    ];
+
+    checkProcessedLabels(label, text, expected);
   });
 
   it("handles normal text with widthConstraint.maximum", function () {
