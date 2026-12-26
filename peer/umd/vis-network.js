@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T15:46:13.269Z
+ * @date    2026-12-26T16:08:26.370Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -13444,6 +13444,7 @@
 	let c = ""; // current token character in expr
 	let token = ""; // current token
 	let tokenType = TOKENTYPE.NULL; // type of the token
+	let identifier = ""; // value of the token if it is an identifier
 
 	/**
 	 * Get the first character from the dot file.
@@ -13661,7 +13662,7 @@
 
 	/**
 	 * Get next token in the current dot file.
-	 * The token and token type are available as token and tokenType
+	 * The token and token type are available as token/identifier and tokenType
 	 * @param {boolean} options.allowHTMLLikeLabel Whether to accept an angle-delimited label value.
 	 */
 	function getToken() {
@@ -13766,6 +13767,7 @@
 	      token = Number(token); // convert to number
 	    }
 	    tokenType = TOKENTYPE.IDENTIFIER;
+	    identifier = token;
 	    return;
 	  }
 
@@ -13789,6 +13791,7 @@
 	    };
 	    token = match[1].replace(/[\t\r\n]/g, "").replace(/<br\s*\/>/gi, "\n").replace(/&(amp|lt|gt|quot|apos|le|ge);/g, (_, name) => entities[name]);
 	    tokenType = TOKENTYPE.IDENTIFIER;
+	    identifier = token;
 	    index = label.lastIndex;
 	    c = dot.charAt(index);
 	    return;
@@ -13823,6 +13826,8 @@
 	    }
 	    next();
 	    tokenType = TOKENTYPE.IDENTIFIER;
+	    identifier = token;
+	    token = `"${token}"`;
 	    return;
 	  }
 
@@ -13858,7 +13863,7 @@
 
 	  // optional graph id
 	  if (tokenType === TOKENTYPE.IDENTIFIER) {
-	    graph.id = token;
+	    graph.id = identifier;
 	    getToken();
 	  }
 
@@ -13928,7 +13933,7 @@
 	  if (tokenType != TOKENTYPE.IDENTIFIER) {
 	    throw newSyntaxError("Identifier expected");
 	  }
-	  const id = token; // id can be a string or a number
+	  const id = identifier; // id can be a string or a number
 	  getToken();
 	  if (token === "=") {
 	    // id statement
@@ -13936,7 +13941,7 @@
 	    if (tokenType != TOKENTYPE.IDENTIFIER) {
 	      throw newSyntaxError("Identifier expected");
 	    }
-	    graph[id] = token;
+	    graph[id] = identifier;
 	    getToken();
 	    // TODO: implement comma separated list with "a_list: ID=ID [','] [a_list] "
 	  } else {
@@ -13960,7 +13965,7 @@
 
 	    // optional graph id
 	    if (tokenType === TOKENTYPE.IDENTIFIER) {
-	      subgraph.id = token;
+	      subgraph.id = identifier;
 	      getToken();
 	    }
 	  }
@@ -14093,7 +14098,7 @@
 	      if (tokenType != TOKENTYPE.IDENTIFIER) {
 	        throw newSyntaxError("Identifier or subgraph expected");
 	      }
-	      to = token;
+	      to = identifier;
 	      addNode(graph, {
 	        id: to
 	      });
@@ -14230,7 +14235,7 @@
 	      if (tokenType != TOKENTYPE.IDENTIFIER) {
 	        throw newSyntaxError("Attribute name expected");
 	      }
-	      const name = token;
+	      const name = identifier;
 	      getToken();
 	      if (token != "=") {
 	        throw newSyntaxError("Equal sign = expected");
@@ -14241,7 +14246,7 @@
 	      if (tokenType != TOKENTYPE.IDENTIFIER) {
 	        throw newSyntaxError("Attribute value expected");
 	      }
-	      let value = token;
+	      let value = identifier;
 
 	      // convert from dot style to vis
 	      if (name === "style") {
