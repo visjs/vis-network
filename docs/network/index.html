@@ -2763,6 +2763,18 @@ var network = new vis.Network(container, data);
           alter or extend the returned nodes, edges and options if you like.
         </p>
 
+        <p>
+          To import a multiline node or edge label, for example
+          <code>label=&lt;Height &amp;le; 2.5&lt;br/&gt;samples = 42&gt;</code>,
+          use an angle-delimited text label with <code>&lt;BR/&gt;</code>
+          breaks. The converter outputs plain text and recognizes
+          <code>&amp;amp;</code>, <code>&amp;lt;</code>, <code>&amp;gt;</code>,
+          <code>&amp;quot;</code>, <code>&amp;apos;</code>,
+          <code>&amp;le;</code> and <code>&amp;ge;</code>. This is not a full
+          Graphviz HTML renderer: tables, formatting tags and break attributes
+          are not supported. Double-quoted labels keep their usual DOT behavior.
+        </p>
+
         <p>Example usage:</p>
 
         <pre class="prettyprint lang-js">
