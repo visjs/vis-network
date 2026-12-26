@@ -524,6 +524,29 @@ describe("Network", function () {
       });
     });
 
+    it("switches and restores dynamic curves for numeric edge IDs", function () {
+      const network = createLeveledNetwork(this.container, false);
+
+      try {
+        network.body.data.edges.add({
+          id: 0,
+          from: 1,
+          to: 4,
+          smooth: { enabled: true, type: "dynamic" },
+        });
+
+        network.setOptions(hierarchical(true));
+        expect(network.body.edges[0].options.smooth.type).to.equal(
+          "horizontal",
+        );
+
+        network.setOptions(hierarchical(false));
+        expect(network.body.edges[0].options.smooth.type).to.equal("dynamic");
+      } finally {
+        network.destroy();
+      }
+    });
+
     it("places clusters with a level the same as with straight edges", function () {
       const straight = createLeveledNetwork(this.container, false);
       const network = createLeveledNetwork(this.container);
