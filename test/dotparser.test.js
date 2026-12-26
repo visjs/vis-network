@@ -445,6 +445,52 @@ describe("dotparser", function () {
       ]);
     });
 
+    it("accepts empty subgraphs as endpoints", function () {
+      const data = "digraph { a -> {} -> b; subgraph s {} -> c; c -> d }";
+      const { nodes, edges } = DOTToGraph(data);
+
+      expect(nodes.map(({ id }) => id)).to.deep.equal(["a", "b", "c", "d"]);
+      expect(edges).to.deep.equal([{ from: "c", to: "d", arrows: "to" }]);
+    });
+
+    it("connects all the nodes of a subgraph declared in several parts", function () {
+      const data = `digraph {
+        subgraph s { b }
+        a -> subgraph s { c }
+        subgraph s { d }
+        subgraph s {} -> e
+      }`;
+      const edges = DOTToGraph(data).edges.map(({ from, to }) => [from, to]);
+
+      expect(edges).to.deep.equal([
+        ["a", "b"],
+        ["a", "c"],
+        ["b", "e"],
+        ["c", "e"],
+        ["d", "e"],
+      ]);
+    });
+
+    it("continues the subgraphs nested in a subgraph declared in several parts", function () {
+      const data = `digraph {
+        subgraph s { subgraph t { b } }
+        subgraph s { a -> subgraph t { c } }
+      }`;
+
+      expect(DOTToGraph(data).edges).to.deep.equal([
+        { from: "a", to: "b", arrows: "to" },
+        { from: "a", to: "c", arrows: "to" },
+      ]);
+    });
+
+    it("keeps subgraphs with the same name but different parents apart", function () {
+      const data = "digraph { subgraph s { b } { a -> subgraph s { c } } }";
+
+      expect(DOTToGraph(data).edges).to.deep.equal([
+        { from: "a", to: "c", arrows: "to" },
+      ]);
+    });
+
     it("uses the default attributes of the subgraph", function () {
       const data = `digraph {
         edge [color=red];
