@@ -1248,6 +1248,55 @@ describe("Network", function () {
       assertNumEdges(network, numEdges, numEdges - 3);
     });
 
+    describe("edges added to an existing cluster", function () {
+      const drawnEdges = (network) =>
+        network.body.edgeIndices.map((id) => {
+          const { fromId, toId } = network.body.edges[id];
+          return `${fromId}-${toId}`;
+        });
+
+      beforeEach(function () {
+        this.edges = new DataSet([
+          { id: "inside", from: 1, to: 2 },
+          { id: "outgoing", from: 1, to: 3 },
+        ]);
+        this.network = new Network(
+          document.getElementById("mynetwork"),
+          { nodes: [{ id: 1 }, { id: 2 }, { id: 3 }], edges: this.edges },
+          { physics: false },
+        );
+        clusterTo(this.network, "c", [1, 2]);
+        expect(drawnEdges(this.network)).to.deep.equal(["c-3"]);
+      });
+
+      afterEach(function () {
+        this.network.destroy();
+      });
+
+      it("connects a removed and readded edge to the cluster", function () {
+        this.edges.remove("outgoing");
+        expect(drawnEdges(this.network)).to.deep.equal([]);
+
+        this.edges.add({ id: "outgoing", from: 1, to: 3 });
+        expect(drawnEdges(this.network)).to.deep.equal(["c-3"]);
+
+        this.network.openCluster("c");
+        expect(drawnEdges(this.network)).to.have.members(["1-2", "1-3"]);
+      });
+
+      it("hides edges between nodes of the same cluster", function () {
+        this.edges.remove("inside");
+        this.edges.add([
+          { id: "inside", from: 1, to: 2 },
+          { id: "new", from: 2, to: 1 },
+        ]);
+        expect(drawnEdges(this.network)).to.deep.equal(["c-3"]);
+
+        this.network.openCluster("c");
+        expect(drawnEdges(this.network)).to.have.members(["1-2", "1-3", "2-1"]);
+      });
+    });
+
     /**
      * Check on fix for #1315
      */
