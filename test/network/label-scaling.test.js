@@ -75,6 +75,56 @@ describe("Label scaling", function () {
     });
   });
 
+  [
+    {
+      scaling: { customScalingFunction: null, min: null, label: null },
+      max: 9,
+    },
+    { scaling: null, max: 8 },
+  ].forEach(({ scaling, max }) => {
+    it(`sets an edge back to the global options with ${JSON.stringify(scaling)}`, function () {
+      createNetwork({
+        edges: { scaling: { min: 2, max: 8, label: { min: 10 } } },
+      });
+      const edges = network.body.data.edges;
+      edges.update({
+        id: 5,
+        scaling: {
+          customScalingFunction: () => 0,
+          min: 4,
+          max: 9,
+          label: { min: 20 },
+        },
+      });
+      const { options } = network.body.edges[5];
+      expect(options.width).to.equal(4);
+      expect(options.font.size).to.equal(20);
+
+      edges.update({ id: 5, scaling });
+      expect(options.scaling.min).to.equal(2);
+      expect(options.scaling.max).to.equal(max);
+      expect(options.scaling.label.min).to.equal(10);
+      expect(options.width).to.equal(max);
+      expect(options.font.size).to.equal(30);
+    });
+  });
+
+  it("sets an edge back after the global options were set back", function () {
+    createNetwork({});
+    network.setOptions({ edges: { scaling: null } });
+    network.body.data.edges.update({
+      id: 5,
+      scaling: { customScalingFunction: null, max: null },
+    });
+    expect(network.body.edges[5].options.width).to.equal(15);
+  });
+
+  it("does not lose the global options with null", function () {
+    createNetwork({ edges: { scaling: { min: null } } });
+    const widths = values.map((id) => network.body.edges[id].options.width);
+    expect(widths).to.deep.equal([0, 7.5, 15]);
+  });
+
   it("applies changed global options to the existing nodes and edges", function () {
     createNetwork({});
     const scaling = { label: { drawThreshold: 1 } };
