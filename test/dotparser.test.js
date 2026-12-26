@@ -8,6 +8,64 @@ import { Network } from "../lib/network/Network.js";
 import { canvasMockify } from "./canvas-mock.js";
 
 describe("dotparser", function () {
+  it("connects DOT ports to their nodes without creating extra nodes", function () {
+    const { nodes, edges } = DOTToGraph(
+      'digraph { A; 2; "C:literal"; A:out -> 2 : in /* compass */ : w -> "C:literal":e }',
+    );
+    expect(nodes.map(({ id }) => id)).to.deep.equal(["A", 2, "C:literal"]);
+    expect(edges.map(({ from, to }) => [from, to])).to.deep.equal([
+      ["A", 2],
+      [2, "C:literal"],
+    ]);
+  });
+
+  it("preserves colon-separated attribute values and quoted ports", function () {
+    const { nodes, edges } = DOTToGraph(
+      'graph { A:"out:1" [label=before:after]; A -- { B:west; C }; }',
+    );
+    expect(nodes.map(({ id, label }) => [id, label])).to.deep.equal([
+      ["A", "before:after"],
+      ["B", "B"],
+      ["C", "C"],
+    ]);
+    expect(edges.map(({ from, to }) => [from, to])).to.deep.equal([
+      ["A", "B"],
+      ["A", "C"],
+    ]);
+  });
+
+  it("preserves multiline DOT labels when resolving ports in a subgraph", function () {
+    const { nodes, edges } = DOTToGraph(
+      'digraph { subgraph { A [id="svg-A",label=<first:row<BR/>second>]; A:out -> "B:literal":in } }',
+    );
+    expect(nodes.map(({ id, label }) => [id, label])).to.deep.equal([
+      ["A", "first:row\nsecond"],
+      ["B:literal", "B:literal"],
+    ]);
+    expect(edges.map(({ from, to }) => [from, to])).to.deep.equal([
+      ["A", "B:literal"],
+    ]);
+  });
+
+  it("keeps colons in graph names and assignments", function () {
+    const graph = parseDOT(
+      "digraph top:name { setting=foo:bar; subgraph sub:name { A:p } }",
+    );
+    expect(graph.id).to.equal("top:name");
+    expect(graph.setting).to.equal("foo:bar");
+    expect(graph.subgraphs[0].id).to.equal("sub:name");
+    expect(graph.nodes.map(({ id }) => id)).to.deep.equal(["A"]);
+  });
+
+  it("rejects a missing port or compass identifier", function () {
+    expect(() => parseDOT("graph { A: -- B }")).to.throw(
+      "Port identifier expected",
+    );
+    expect(() => parseDOT("graph { A -- B:port: }")).to.throw(
+      "Port identifier expected",
+    );
+  });
+
   it("should parse a DOT file into JSON", async function () {
     const fixtureUrl = new URL("./dot.txt", import.meta.url);
     const data = await readFile(fixtureUrl, "utf8");

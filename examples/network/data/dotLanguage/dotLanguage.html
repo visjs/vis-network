@@ -6,13 +6,16 @@
     <script src="../../../../standalone/umd/vis-network.min.js"></script>
   </head>
   <body>
-    <p>Network supports the DOT language.</p>
+    <p>
+      This DOT graph connects nodes 2 and 3 using port-qualified endpoints. The
+      port names are not separate nodes.
+    </p>
     <div id="mynetwork"></div>
 
     <script type="text/javascript">
       var container = document.getElementById("mynetwork");
       var dot =
-        "dinetwork {node[shape=circle]; 1 -> 1 -> 2; 2 -> 3; 2 -- 4; 2 -> 1 }";
+        "digraph {node[shape=circle]; 1 -> 1 -> 2; 2:out -> 3:in; 2 -> 4; 2 -> 1 }";
       var data = vis.parseDOTNetwork(dot);
       var network = new vis.Network(container, data);
     </script>
