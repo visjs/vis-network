@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T14:01:41.416Z
+ * @date    2026-12-26T14:35:39.939Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -25,7 +25,7 @@
  */
 
 import Emitter from 'component-emitter';
-import { selectiveDeepExtend, Hammer, deepExtend, topMost, overrideOpacity, forEach, bridgeObject, mergeOptions, isString, selectiveNotDeepExtend, parseColor, fillIfDefined, VALIDATOR_PRINT_STYLE, getAbsoluteTop, getAbsoluteLeft, Popup, Alea, recursiveDOMDelete, HSVToHex, easingFunctions, Validator, Configurator, Activator } from 'vis-util/esnext/esm/vis-util.js';
+import { selectiveDeepExtend, Hammer, deepExtend, topMost, overrideOpacity, forEach, bridgeObject, mergeOptions, selectiveNotDeepExtend, parseColor, fillIfDefined, VALIDATOR_PRINT_STYLE, getAbsoluteTop, getAbsoluteLeft, Popup, Alea, recursiveDOMDelete, HSVToHex, easingFunctions, Validator, Configurator, Activator } from 'vis-util/esnext/esm/vis-util.js';
 import { v4 } from 'uuid';
 import { isDataViewLike, DataSet } from 'vis-data/esnext/esm/vis-data.js';
 import keycharm from 'keycharm';
@@ -6937,15 +6937,16 @@ class Edge {
 
     // handle multiple input cases for color
     if (newOptions.color !== undefined && newOptions.color !== null) {
-      const fromColor = isString(newOptions.color)
-        ? {
-            color: newOptions.color,
-            highlight: newOptions.color,
-            hover: newOptions.color,
-            inherit: false,
-            opacity: 1,
-          }
-        : newOptions.color;
+      const fromColor =
+        typeof newOptions.color === "string"
+          ? {
+              color: newOptions.color,
+              highlight: newOptions.color,
+              hover: newOptions.color,
+              inherit: false,
+              opacity: 1,
+            }
+          : newOptions.color;
       const toColor = parentOptions.color;
 
       // If passed, fill in values from default options - required in the case of no prototype bridging
@@ -6960,7 +6961,7 @@ class Edge {
         }
       }
 
-      if (isString(toColor)) {
+      if (typeof toColor === "string") {
         toColor.color = toColor;
         toColor.highlight = toColor;
         toColor.hover = toColor;

@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T14:01:41.416Z
+ * @date    2026-12-26T14:35:39.939Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -19982,7 +19982,7 @@ class Edge {
 
     // handle multiple input cases for color
     if (newOptions.color !== undefined && newOptions.color !== null) {
-      const fromColor = isString(newOptions.color) ? {
+      const fromColor = typeof newOptions.color === "string" ? {
         color: newOptions.color,
         highlight: newOptions.color,
         hover: newOptions.color,
@@ -20002,7 +20002,7 @@ class Edge {
           }
         }
       }
-      if (isString(toColor)) {
+      if (typeof toColor === "string") {
         toColor.color = toColor;
         toColor.highlight = toColor;
         toColor.hover = toColor;
