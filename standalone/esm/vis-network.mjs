@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T12:42:22.593Z
+ * @date    2026-12-26T14:01:41.416Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -21230,20 +21230,6 @@ class Box extends NodeBase {
     this.performFill(ctx, values);
     this.updateBoundingBox(x, y, ctx, selected, hover);
     this.labelModule.draw(ctx, this.left + this.textSize.width / 2 + this.margin.left, this.top + this.textSize.height / 2 + this.margin.top, selected, hover);
-  }
-
-  /**
-   *
-   * @param {number} x width
-   * @param {number} y height
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {boolean} selected
-   * @param {boolean} hover
-   */
-  updateBoundingBox(x, y, ctx, selected, hover) {
-    this._updateBoundingBox(x, y, ctx, selected, hover);
-    const borderRadius = this.options.shapeProperties.borderRadius; // only effective for box
-    this._addBoundingBoxMargin(borderRadius);
   }
 
   /**
