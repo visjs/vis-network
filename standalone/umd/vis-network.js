@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T12:21:47.925Z
+ * @date    2026-12-26T12:37:33.163Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -29295,7 +29295,7 @@
         for (const edgeId in _this.body.edges) {
           if (Object.prototype.hasOwnProperty.call(_this.body.edges, edgeId)) {
             const edge = _this.body.edges[edgeId];
-            const edgeData = _this.body.data.edges.get(edgeId);
+            const edgeData = _this.body.data.edges.get(edge.id);
 
             // only forcibly remove the smooth curve if the data has been set of the edge has the smooth curves defined.
             // this is because a change in the global would not affect these curves.
@@ -29520,8 +29520,8 @@
      * Refreshes Edge Handler
      */
     refresh() {
-      forEach(this.body.edges, (edge, edgeId) => {
-        const data = this.body.data.edges.get(edgeId);
+      forEach(this.body.edges, edge => {
+        const data = this.body.data.edges.get(edge.id);
         if (data !== undefined) {
           edge.setOptions(data);
         }
