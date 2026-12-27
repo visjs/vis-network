@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-27T11:40:11.573Z
+ * @date    2026-12-27T12:33:39.256Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -35750,7 +35750,7 @@ class View {
           throw new TypeError('The option "offset.y" has to be a finite number.');
         }
       } else {
-        options.offset.x = 0;
+        options.offset.y = 0;
       }
     } else {
       options.offset = {
@@ -35775,7 +35775,7 @@ class View {
           throw new TypeError('The option "position.y" has to be a finite number.');
         }
       } else {
-        options.position.x = 0;
+        options.position.y = 0;
       }
     } else {
       options.position = this.getViewPosition();
