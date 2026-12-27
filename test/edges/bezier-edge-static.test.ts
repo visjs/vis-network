@@ -1,12 +1,11 @@
-import { expect } from "chai";
-import { assert, spy } from "sinon";
+import { describe, it, vi } from "vitest";
 
 import { BezierEdgeStatic } from "../../lib/network/modules/components/edges/index.ts";
 import { deepFreeze } from "../helpers/index.ts";
 import { body, mockedBody } from "./helpers.ts";
 
 describe("BezierEdgeStatic", function (): void {
-  it("constructor", function (): void {
+  it("constructor", function ({ expect }): void {
     const options = deepFreeze({
       id: "E",
       from: 1,
@@ -18,19 +17,23 @@ describe("BezierEdgeStatic", function (): void {
 
     const edge = new BezierEdgeStatic(options, body as any, {} as any);
 
-    expect(edge).to.have.ownProperty("options").that.equals(options);
-    expect(edge).to.have.ownProperty("from").that.equals(body.nodes[1]);
-    expect(edge).to.have.ownProperty("to").that.equals(body.nodes[3]);
-    expect(edge).to.have.ownProperty("id").that.equals("E");
+    expect(Object.hasOwn(edge, "options")).toBe(true);
+    expect(edge.options).toBe(options);
+    expect(Object.hasOwn(edge, "from")).toBe(true);
+    expect(edge.from).toBe(body.nodes[1]);
+    expect(Object.hasOwn(edge, "to")).toBe(true);
+    expect(edge.to).toBe(body.nodes[3]);
+    expect(Object.hasOwn(edge, "id")).toBe(true);
+    expect(edge.id).toBe("E");
   });
 
   describe("drawLine", function (): void {
-    it("solid", function (): void {
+    it("solid", function ({ expect }): void {
       const ctx = {
-        beginPath: spy(),
-        moveTo: spy(),
-        quadraticCurveTo: spy(),
-        stroke: spy(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        quadraticCurveTo: vi.fn(),
+        stroke: vi.fn(),
       };
 
       const edge = new BezierEdgeStatic(
@@ -49,35 +52,34 @@ describe("BezierEdgeStatic", function (): void {
       // @ts-expect-error TODO: mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       edge.drawLine(ctx, { dashes: false }, false, false, body.nodes[2]);
 
-      assert.calledOnce(ctx.beginPath);
-      assert.alwaysCalledOn(ctx.beginPath, ctx);
-      assert.alwaysCalledWithExactly(ctx.beginPath);
+      expect(ctx.beginPath).toHaveBeenCalledExactlyOnceWith();
+      // Every call must have ctx as its `this` value.
+      expect(ctx.beginPath.mock.contexts.every((c) => c === ctx)).toBe(true);
 
-      assert.calledOnce(ctx.moveTo);
-      assert.alwaysCalledOn(ctx.moveTo, ctx);
-      assert.alwaysCalledWithExactly(ctx.moveTo, 100, -100);
+      expect(ctx.moveTo).toHaveBeenCalledExactlyOnceWith(100, -100);
+      expect(ctx.moveTo.mock.contexts.every((c) => c === ctx)).toBe(true);
 
-      assert.calledOnce(ctx.quadraticCurveTo);
-      assert.alwaysCalledOn(ctx.quadraticCurveTo, ctx);
-      assert.alwaysCalledWithExactly(
-        ctx.quadraticCurveTo,
+      expect(ctx.quadraticCurveTo).toHaveBeenCalledExactlyOnceWith(
         200,
         -200,
         300,
         -300,
       );
+      expect(ctx.quadraticCurveTo.mock.contexts.every((c) => c === ctx)).toBe(
+        true,
+      );
 
-      assert.calledTwice(ctx.stroke);
-      assert.alwaysCalledOn(ctx.stroke, ctx);
-      assert.alwaysCalledWithExactly(ctx.stroke);
+      expect(ctx.stroke).toHaveBeenCalledTimes(2);
+      expect(ctx.stroke.mock.calls).toEqual([[], []]);
+      expect(ctx.stroke.mock.contexts.every((c) => c === ctx)).toBe(true);
     });
 
-    it("dashed", function (): void {
+    it("dashed", function ({ expect }): void {
       const ctx = {
-        beginPath: spy(),
-        lineTo: spy(),
-        moveTo: spy(),
-        stroke: spy(),
+        beginPath: vi.fn(),
+        lineTo: vi.fn(),
+        moveTo: vi.fn(),
+        stroke: vi.fn(),
       };
 
       const edge = new BezierEdgeStatic(
@@ -101,24 +103,23 @@ describe("BezierEdgeStatic", function (): void {
         body.nodes[2],
       );
 
-      assert.calledOnce(ctx.beginPath);
-      assert.alwaysCalledOn(ctx.beginPath, ctx);
-      assert.alwaysCalledWithExactly(ctx.beginPath);
+      expect(ctx.beginPath).toHaveBeenCalledExactlyOnceWith();
+      // Every call must have ctx as its `this` value.
+      expect(ctx.beginPath.mock.contexts.every((c) => c === ctx)).toBe(true);
 
-      assert.callCount(ctx.lineTo, 71);
-      assert.alwaysCalledOn(ctx.lineTo, ctx);
+      expect(ctx.lineTo).toHaveBeenCalledTimes(71);
+      expect(ctx.lineTo.mock.contexts.every((c) => c === ctx)).toBe(true);
 
-      assert.callCount(ctx.moveTo, 72);
-      assert.alwaysCalledOn(ctx.moveTo, ctx);
+      expect(ctx.moveTo).toHaveBeenCalledTimes(72);
+      expect(ctx.moveTo.mock.contexts.every((c) => c === ctx)).toBe(true);
 
-      assert.calledOnce(ctx.stroke);
-      assert.alwaysCalledOn(ctx.stroke, ctx);
-      assert.alwaysCalledWithExactly(ctx.stroke);
+      expect(ctx.stroke).toHaveBeenCalledExactlyOnceWith();
+      expect(ctx.stroke.mock.contexts.every((c) => c === ctx)).toBe(true);
     });
   });
 
   describe("getViaNode", function (): void {
-    [
+    it.for([
       { type: "continuous", from: 1, to: 3, node: { x: 300, y: -500 } },
       { type: "continuous", from: 3, to: 1, node: { x: 100, y: 100 } },
       { type: "continuous", from: 6, to: "T", node: { x: -400, y: -400 } },
@@ -136,8 +137,9 @@ describe("BezierEdgeStatic", function (): void {
       { type: "straightCross", from: 6, to: "T", node: { x: -400, y: -400 } },
       { type: "vertical", from: 1, to: 3, node: { x: 100, y: -500 } },
       { type: "vertical", from: 3, to: 1, node: { x: 300, y: 100 } },
-    ].forEach(({ from, node, to, type }): void => {
-      it(`${type} (${from} → ${to})`, function (): void {
+    ])(
+      "$type ($from → $to)",
+      function ({ from, node, to, type }, { expect }): void {
         const edge = new BezierEdgeStatic(
           {
             id: "E",
@@ -154,18 +156,16 @@ describe("BezierEdgeStatic", function (): void {
 
         const viaNode = edge.getViaNode();
 
-        expect(viaNode).to.be.an("object");
-        expect(viaNode, "x")
-          .to.have.ownProperty("x")
-          .that.is.closeTo(node.x, 0.5);
-        expect(viaNode, "y")
-          .to.have.ownProperty("y")
-          .that.is.closeTo(node.y, 0.5);
-      });
-    });
+        expect(Object.prototype.toString.call(viaNode)).toBe("[object Object]");
+        expect(Object.hasOwn(viaNode, "x"), "x").toBe(true);
+        expect(viaNode.x, "x").toBeCloseTo(node.x, 0);
+        expect(Object.hasOwn(viaNode, "y"), "y").toBe(true);
+        expect(viaNode.y, "y").toBeCloseTo(node.y, 0);
+      },
+    );
   });
 
-  it("getPoint", function (): void {
+  it("getPoint", function ({ expect }): void {
     const edge = new BezierEdgeStatic(
       {
         id: "E",
@@ -179,14 +179,14 @@ describe("BezierEdgeStatic", function (): void {
       {} as any,
     );
 
-    expect(edge.getPoint(0.5)).to.deep.equal({
+    expect(edge.getPoint(0.5)).toStrictEqual({
       x: 250,
       y: -350,
     });
   });
 
   describe("findBorderPosition", function (): void {
-    it("2 nodes", function (): void {
+    it("2 nodes", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new BezierEdgeStatic(
@@ -205,11 +205,11 @@ describe("BezierEdgeStatic", function (): void {
       // @ts-expect-error TODO: accessing a protected member from a test; mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       const { x, y } = edge._findBorderPosition(body.nodes.O, null);
 
-      expect(x, "x").to.be.closeTo(100, 0.5);
-      expect(y, "y").to.be.closeTo(-101, 0.5);
+      expect(x, "x").toBeCloseTo(100, 0);
+      expect(y, "y").toBeCloseTo(-101, 0);
     });
 
-    it("from node", function (): void {
+    it("from node", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new BezierEdgeStatic(
@@ -228,11 +228,11 @@ describe("BezierEdgeStatic", function (): void {
       // @ts-expect-error TODO: accessing a protected member from a test; mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       const { x, y } = edge._findBorderPosition(body.nodes[1], null);
 
-      expect(x, "x").to.be.closeTo(151, 0.5);
-      expect(y, "y").to.be.closeTo(-199, 0.5);
+      expect(x, "x").toBeCloseTo(151, 0);
+      expect(y, "y").toBeCloseTo(-199, 0);
     });
 
-    it("to node", function (): void {
+    it("to node", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new BezierEdgeStatic(
@@ -251,12 +251,12 @@ describe("BezierEdgeStatic", function (): void {
       // @ts-expect-error TODO: accessing a protected member from a test; mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       const { x, y } = edge._findBorderPosition(body.nodes[3], null);
 
-      expect(x, "x").to.be.closeTo(100, 0.5);
-      expect(y, "y").to.be.closeTo(-101, 0.5);
+      expect(x, "x").toBeCloseTo(100, 0);
+      expect(y, "y").toBeCloseTo(-101, 0);
     });
   });
 
-  it("_getDistanceToEdge", function (): void {
+  it("_getDistanceToEdge", function ({ expect }): void {
     const edge = new BezierEdgeStatic(
       {
         id: "E",
@@ -271,6 +271,6 @@ describe("BezierEdgeStatic", function (): void {
     );
 
     // @ts-expect-error TODO: accessing a protected member from a test; drop when this legacy test is modernized
-    expect(edge._getDistanceToEdge(10, -10, 20, -20, 10, 20)).to.equal(30);
+    expect(edge._getDistanceToEdge(10, -10, 20, -20, 10, 20)).toBe(30);
   });
 });

@@ -28,6 +28,24 @@ export default defineConfig<OxlintConfig>({
         "eslint/no-unused-expressions": "off",
       },
     },
+    {
+      files: ["**/*.test.js", "**/*.test.ts"],
+      rules: {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: [
+              {
+                name: "vitest",
+                importNames: ["expect"],
+                message:
+                  "Destructure `expect` from the test callback context instead of importing it from `vitest`. The context-bound form helps concurrent tests attribute failures to the correct test.",
+              },
+            ],
+          },
+        ],
+      },
+    },
   ],
   ignorePatterns,
 });

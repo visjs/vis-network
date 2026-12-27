@@ -1,4 +1,4 @@
-import { expect } from "chai";
+import { describe, it } from "vitest";
 
 import {
   BezierEdgeDynamic,
@@ -10,7 +10,7 @@ import { deepFreeze } from "../helpers/index.ts";
 import { body, mockedBody } from "./helpers.ts";
 
 describe("EdgeBase", function (): void {
-  it("constructor", function (): void {
+  it("constructor", function ({ expect }): void {
     const options = deepFreeze({
       id: "E",
       from: 1,
@@ -20,18 +20,23 @@ describe("EdgeBase", function (): void {
     // @ts-expect-error TODO: EdgeBase is abstract; drop when this legacy test is modernized
     const edge = new EdgeBase(options, body as any, {} as any);
 
-    expect(edge).to.have.ownProperty("options").that.equals(options);
-    expect(edge).to.have.ownProperty("from").that.equals(body.nodes[1]);
-    expect(edge).to.have.ownProperty("to").that.equals(body.nodes[3]);
-    expect(edge).to.have.ownProperty("id").that.equals("E");
+    expect(Object.hasOwn(edge, "options")).toBe(true);
+    expect(edge.options).toBe(options);
+    expect(Object.hasOwn(edge, "from")).toBe(true);
+    expect(edge.from).toBe(body.nodes[1]);
+    expect(Object.hasOwn(edge, "to")).toBe(true);
+    expect(edge.to).toBe(body.nodes[3]);
+    expect(Object.hasOwn(edge, "id")).toBe(true);
+    expect(edge.id).toBe("E");
   });
 
-  for (const [Edge, type] of [
-    [BezierEdgeStatic, "curvedCW"],
-    [BezierEdgeDynamic, "dynamic"],
-    [CubicBezierEdge, "cubicBezier"],
-  ] as const) {
-    it(`detects the last segment of a ${type} edge`, function (): void {
+  it.for([
+    { Edge: BezierEdgeStatic, type: "curvedCW" },
+    { Edge: BezierEdgeDynamic, type: "dynamic" },
+    { Edge: CubicBezierEdge, type: "cubicBezier" },
+  ] as const)(
+    "detects the last segment of a $type edge",
+    function ({ Edge, type }, { expect }): void {
       const edge = new Edge(
         { id: "E", from: 1, to: 3, smooth: { type, roundness: 0.5 } },
         mockedBody(),
@@ -42,14 +47,14 @@ describe("EdgeBase", function (): void {
         edge.getDistanceToEdge(from.x, from.y, to.x, to.y, x, y);
 
       const point = edge.getPoint(0.95);
-      expect(distance(point.x, point.y)).to.be.lessThan(10);
-      expect(distance(to.x, to.y)).to.equal(0);
-      expect(distance(to.x + 20, to.y)).to.be.greaterThan(10);
-    });
-  }
+      expect(distance(point.x, point.y)).toBeLessThan(10);
+      expect(distance(to.x, to.y)).toBe(0);
+      expect(distance(to.x + 20, to.y)).toBeGreaterThan(10);
+    },
+  );
 
   describe("shadow", function (): void {
-    it("enable", function (): void {
+    it("enable", function ({ expect }): void {
       const ctx = {
         shadowColor: null,
         shadowBlur: null,
@@ -69,7 +74,7 @@ describe("EdgeBase", function (): void {
         }),
       );
 
-      expect(ctx).to.deep.equal({
+      expect(ctx).toStrictEqual({
         shadowColor: "#00FFFF",
         shadowBlur: 123,
         shadowOffsetX: 456,
@@ -77,7 +82,7 @@ describe("EdgeBase", function (): void {
       });
     });
 
-    it("disable", function (): void {
+    it("disable", function ({ expect }): void {
       const ctx = {
         shadowColor: null,
         shadowBlur: null,
@@ -93,7 +98,7 @@ describe("EdgeBase", function (): void {
         }),
       );
 
-      expect(ctx).to.deep.equal({
+      expect(ctx).toStrictEqual({
         shadowColor: "rgba(0,0,0,0)",
         shadowBlur: 0,
         shadowOffsetX: 0,

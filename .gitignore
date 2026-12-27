@@ -15,7 +15,7 @@ npm-debug.log
 .*.sw[op]
 .commits.tmp
 gen/
-.nyc_output/
+/.vitest/
 coverage/
 .rpt2_cache
 
