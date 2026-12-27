@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-27T12:33:39.256Z
+ * @date    2026-12-27T13:43:54.603Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -17843,7 +17843,7 @@
 	    let i, t, x, y;
 	    let lastX = x1;
 	    let lastY = y1;
-	    for (i = 1; i < 10; i++) {
+	    for (i = 1; i <= 10; i++) {
 	      t = 0.1 * i;
 	      x = Math.pow(1 - t, 2) * x1 + 2 * t * (1 - t) * via.x + Math.pow(t, 2) * x2;
 	      y = Math.pow(1 - t, 2) * y1 + 2 * t * (1 - t) * via.y + Math.pow(t, 2) * y2;
@@ -18244,7 +18244,7 @@
 	    let lastX = x1;
 	    let lastY = y1;
 	    const vec = [0, 0, 0, 0];
-	    for (let i = 1; i < 10; i++) {
+	    for (let i = 1; i <= 10; i++) {
 	      const t = 0.1 * i;
 	      vec[0] = Math.pow(1 - t, 3);
 	      vec[1] = 3 * t * Math.pow(1 - t, 2);
