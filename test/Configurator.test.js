@@ -1,129 +1,140 @@
-import { expect } from "chai";
 import { Configurator } from "vis-util/esnext";
+import { afterEach, beforeEach, describe, it } from "vitest";
 
 import { Network } from "../lib/network/Network.js";
 import { configureOptions } from "../lib/network/options.ts";
 import { canvasMockify } from "./canvas-mock.js";
 
 describe("Configurator", function () {
+  let cleanupCanvasMock;
+  let container;
+
   beforeEach(function () {
-    this.jsdomGlobalCleanup = canvasMockify(
+    cleanupCanvasMock = canvasMockify(
       "<div id='mynetwork'></div><div id='other'></div>",
     );
-    this.container = document.getElementById("mynetwork");
+    container = document.getElementById("mynetwork");
   });
 
   afterEach(function () {
-    this.jsdomGlobalCleanup();
-    this.container.remove();
-    this.container = undefined;
+    cleanupCanvasMock();
+    container.remove();
+    container = undefined;
   });
 
   describe("constructor", function () {
-    it("sets extends options with default options", function () {
+    it("sets extends options with default options", function ({ expect }) {
       const config = new Configurator();
-      expect(config.options).to.deep.equal(config.defaultOptions);
+      expect(config.options).toStrictEqual(config.defaultOptions);
     });
   });
 
   describe("setOptions", function () {
-    it("with undefined will not modify defaults", function () {
-      const config = new Configurator(Network, this.container);
+    it("with undefined will not modify defaults", function ({ expect }) {
+      const config = new Configurator(Network, container);
       config.setOptions();
-      expect(config.options).to.deep.equal(config.defaultOptions);
+      expect(config.options).toStrictEqual(config.defaultOptions);
     });
 
-    it("with undefined will set enabled to false", function () {
-      const config = new Configurator(Network, this.container);
+    it("with undefined will set enabled to false", function ({ expect }) {
+      const config = new Configurator(Network, container);
       config.options.enabled = false;
       config.setOptions();
-      expect(config.options.enabled).to.equal(false);
+      expect(config.options.enabled).toBe(false);
     });
 
-    it("with string sets filter and set enabled to true", function () {
-      const config = new Configurator(Network, this.container);
+    it("with string sets filter and set enabled to true", function ({
+      expect,
+    }) {
+      const config = new Configurator(Network, container);
       config.setOptions("stringFilter!");
-      expect(config.options.filter).to.equal("stringFilter!");
-      expect(config.options.enabled).to.equal(true);
+      expect(config.options.filter).toBe("stringFilter!");
+      expect(config.options.enabled).toBe(true);
     });
 
-    it("with array sets filter and set enabled to true", function () {
-      const config = new Configurator(Network, this.container);
+    it("with array sets filter and set enabled to true", function ({ expect }) {
+      const config = new Configurator(Network, container);
       config.setOptions(["array", "Filter", "!"]);
-      expect(config.options.filter).to.equal("array,Filter,!");
-      expect(config.options.enabled).to.equal(true);
+      expect(config.options.filter).toBe("array,Filter,!");
+      expect(config.options.enabled).toBe(true);
     });
 
-    it("with object sets filter", function () {
-      const config = new Configurator(Network, this.container);
+    it("with object sets filter", function ({ expect }) {
+      const config = new Configurator(Network, container);
       config.setOptions({
         container: "newContainer",
         filter: "newFilter",
         showButton: "newShowButton",
         enabled: false,
       });
-      expect(config.options.container).to.equal("newContainer");
-      expect(config.options.filter).to.equal("newFilter");
-      expect(config.options.showButton).to.equal("newShowButton");
-      expect(config.options.enabled).to.equal(false);
+      expect(config.options.container).toBe("newContainer");
+      expect(config.options.filter).toBe("newFilter");
+      expect(config.options.showButton).toBe("newShowButton");
+      expect(config.options.enabled).toBe(false);
     });
 
-    it("with object and filter is false enabled will be false", function () {
-      const config = new Configurator(Network, this.container);
+    it("with object and filter is false enabled will be false", function ({
+      expect,
+    }) {
+      const config = new Configurator(Network, container);
       config.setOptions({ filter: false });
-      expect(config.options.enabled).to.equal(false);
+      expect(config.options.enabled).toBe(false);
     });
 
-    it("with boolean true sets filter", function () {
-      const config = new Configurator(Network, this.container);
+    it("with boolean true sets filter", function ({ expect }) {
+      const config = new Configurator(Network, container);
       config.setOptions(true);
-      expect(config.options.enabled).to.equal(true);
+      expect(config.options.enabled).toBe(true);
     });
 
-    it("with boolean false sets filter", function () {
-      const config = new Configurator(Network, this.container);
+    it("with boolean false sets filter", function ({ expect }) {
+      const config = new Configurator(Network, container);
       config.setOptions(false);
-      expect(config.options.enabled).to.equal(false);
+      expect(config.options.enabled).toBe(false);
     });
 
-    it("with function sets filter", function () {
-      const config = new Configurator(Network, this.container);
+    it("with function sets filter", function ({ expect }) {
+      const config = new Configurator(Network, container);
       config.setOptions(function () {});
-      expect(config.options.enabled).to.equal(true);
+      expect(config.options.enabled).toBe(true);
     });
 
-    it("with null raises exception", function () {
-      const config = new Configurator(Network, this.container);
+    it("with null raises exception", function ({ expect }) {
+      const config = new Configurator(Network, container);
       expect(function () {
         config.setOptions(null);
-      }).to.throw(TypeError);
+      }).toThrow(TypeError);
     });
   });
 
   describe("setModuleOptions", function () {
-    it("creates no new dom elements if enabled is false", function () {
-      const config = new Configurator(Network, this.container);
+    it("creates no new dom elements if enabled is false", function ({
+      expect,
+    }) {
+      const config = new Configurator(Network, container);
       config.setModuleOptions();
-      expect(this.container.children.length).to.equal(0);
+      expect(container.children.length).toBe(0);
     });
 
-    it("adds div with vis-configuration-wrapper class when enabled", function () {
-      const config = new Configurator(Network, this.container);
+    it("adds div with vis-configuration-wrapper class when enabled", function ({
+      expect,
+    }) {
+      const config = new Configurator(Network, container);
       config.options.enabled = true;
       config.setModuleOptions();
-      expect(this.container.children.length).to.equal(1);
-      expect(this.container.children[0].className).to.equal(
-        "vis-configuration-wrapper",
-      );
+      expect(container.children.length).toBe(1);
+      expect(container.children[0].className).toBe("vis-configuration-wrapper");
     });
 
-    it("overwrites config.container with config.options.container", function () {
-      const config = new Configurator(Network, this.container);
+    it("overwrites config.container with config.options.container", function ({
+      expect,
+    }) {
+      const config = new Configurator(Network, container);
       config.options.enabled = true;
       config.options.container = document.getElementById("other");
       config.setModuleOptions();
-      expect(config.container).to.equal(config.options.container);
-      expect(config.container.children[0].className).to.equal(
+      expect(config.container).toBe(config.options.container);
+      expect(config.container.children[0].className).toBe(
         "vis-configuration-wrapper",
       );
     });
@@ -131,12 +142,8 @@ describe("Configurator", function () {
 
   // TODO: This test needs work
   describe("getOptions", function () {
-    xit("creates no new dom elements if enabled is false", function () {
-      const config = new Configurator(
-        Network,
-        this.container,
-        configureOptions,
-      );
+    it.skip("creates no new dom elements if enabled is false", function () {
+      const config = new Configurator(Network, container, configureOptions);
       config.getOptions();
     });
   });

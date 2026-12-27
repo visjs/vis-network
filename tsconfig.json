@@ -15,7 +15,7 @@
     "sourceMap": true,
     "strict": true,
     "target": "ESNext",
-    "types": ["node", "mocha"]
+    "types": ["node"]
   },
   "exclude": ["**/__snapshots__/", "node_modules/"]
 }
