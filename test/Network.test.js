@@ -344,6 +344,45 @@ describe("Network", function () {
     }
   });
 
+  it("ignores box borderRadius in getBoundingBox() and fit()", function () {
+    const nodes = new DataSet([
+      { id: 1, x: -300, y: 0 },
+      { id: 2, x: 500, y: 100 },
+    ]);
+    const network = new Network(
+      this.container,
+      { nodes, edges: [] },
+      { physics: false, nodes: { shape: "box" } },
+    );
+
+    const canvas = network.canvas.frame.canvas;
+    try {
+      // Give the shared jsdom canvas a viewport so fit() computes the zoom.
+      Object.defineProperties(canvas, {
+        clientWidth: { value: 400, configurable: true },
+        clientHeight: { value: 300, configurable: true },
+      });
+
+      const fitWithRadius = (borderRadius) => {
+        nodes.update({ id: 1, shapeProperties: { borderRadius } });
+        network.fit();
+        return {
+          bounds: { ...network.getBoundingBox(1) },
+          scale: network.getScale(),
+          position: network.getViewPosition(),
+        };
+      };
+
+      const square = fitWithRadius(0);
+      expect(square.scale).to.be.below(1);
+      expect(fitWithRadius(100)).to.deep.equal(square);
+    } finally {
+      delete canvas.clientWidth;
+      delete canvas.clientHeight;
+      network.destroy();
+    }
+  });
+
   it("does not crash when dataChanged is triggered when setting options on first initialization ", function () {
     // The init should succeed without an error thrown.
     let options = {
@@ -407,6 +446,54 @@ describe("Network", function () {
       const network = new Network(container, awkwardData[n], {}); // Should not throw
       expect(network).to.be.an.instanceof(Network);
     }
+  });
+
+  describe("selection after data removal", function () {
+    it("keeps only surviving nodes and edges in the selection", function () {
+      const [network, { nodes, edges }] = createSampleNetwork({
+        physics: false,
+      });
+      try {
+        const [first, second] = edges.getIds();
+        network.setSelection(
+          { nodes: [1, 11], edges: [first, second] },
+          { highlightEdges: false },
+        );
+        let deselections = 0;
+        network.on("deselectNode", () => deselections++);
+        network.on("deselectEdge", () => deselections++);
+        edges.remove(first);
+        nodes.remove(1);
+        expect(network.getSelection()).to.deep.equal({
+          nodes: [11],
+          edges: [second],
+        });
+        // The next pointer interaction should not report data removals as user deselections.
+        network.selectionHandler.commitAndEmit({ x: 0, y: 0 }, {});
+        expect(deselections).to.equal(0);
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("keeps the manipulation toolbar usable after deleting the selection", function () {
+      const [network] = createSampleNetwork({
+        physics: false,
+        manipulation: true,
+      });
+      const container = document.getElementById("mynetwork");
+      try {
+        network.selectNodes([1]);
+        network.enableEditMode();
+        expect(container.querySelector(".vis-delete")).not.to.be.null;
+        network.deleteSelected();
+        expect(container.querySelector(".vis-delete")).to.be.null;
+        expect(() => network.deleteSelected()).not.to.throw();
+        expect(container.querySelector(".vis-add")).not.to.be.null;
+      } finally {
+        network.destroy();
+      }
+    });
   });
 
   describe("switching to the hierarchical layout", function () {
@@ -474,6 +561,29 @@ describe("Network", function () {
           network.destroy();
         }
       });
+    });
+
+    it("switches and restores dynamic curves for numeric edge IDs", function () {
+      const network = createLeveledNetwork(this.container, false);
+
+      try {
+        network.body.data.edges.add({
+          id: 0,
+          from: 1,
+          to: 4,
+          smooth: { enabled: true, type: "dynamic" },
+        });
+
+        network.setOptions(hierarchical(true));
+        expect(network.body.edges[0].options.smooth.type).to.equal(
+          "horizontal",
+        );
+
+        network.setOptions(hierarchical(false));
+        expect(network.body.edges[0].options.smooth.type).to.equal("dynamic");
+      } finally {
+        network.destroy();
+      }
     });
 
     it("places clusters with a level the same as with straight edges", function () {
