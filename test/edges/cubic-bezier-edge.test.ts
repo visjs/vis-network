@@ -1,12 +1,11 @@
-import { expect } from "chai";
-import { assert, spy, stub } from "sinon";
+import { describe, it, vi } from "vitest";
 
 import { CubicBezierEdge } from "../../lib/network/modules/components/edges/index.ts";
 import { deepFreeze } from "../helpers/index.ts";
 import { body, mockedBody } from "./helpers.ts";
 
 describe("CubicBezierEdge", function (): void {
-  it("constructor", function (): void {
+  it("constructor", function ({ expect }): void {
     const options = deepFreeze({
       id: "E",
       from: 1,
@@ -18,19 +17,23 @@ describe("CubicBezierEdge", function (): void {
 
     const edge = new CubicBezierEdge(options, body as any, {} as any);
 
-    expect(edge).to.have.ownProperty("options").that.equals(options);
-    expect(edge).to.have.ownProperty("from").that.equals(body.nodes[1]);
-    expect(edge).to.have.ownProperty("to").that.equals(body.nodes[3]);
-    expect(edge).to.have.ownProperty("id").that.equals("E");
+    expect(Object.hasOwn(edge, "options")).toBe(true);
+    expect(edge.options).toBe(options);
+    expect(Object.hasOwn(edge, "from")).toBe(true);
+    expect(edge.from).toBe(body.nodes[1]);
+    expect(Object.hasOwn(edge, "to")).toBe(true);
+    expect(edge.to).toBe(body.nodes[3]);
+    expect(Object.hasOwn(edge, "id")).toBe(true);
+    expect(edge.id).toBe("E");
   });
 
   describe("drawLine", function (): void {
-    it("solid", function (): void {
+    it("solid", function ({ expect }): void {
       const ctx = {
-        beginPath: spy(),
-        lineTo: spy(),
-        moveTo: spy(),
-        stroke: spy(),
+        beginPath: vi.fn(),
+        lineTo: vi.fn(),
+        moveTo: vi.fn(),
+        stroke: vi.fn(),
       };
 
       const edge = new CubicBezierEdge(
@@ -49,32 +52,40 @@ describe("CubicBezierEdge", function (): void {
       // @ts-expect-error TODO: mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       edge.drawLine(ctx, { dashes: false }, false, false, body.nodes[2]);
 
-      assert.calledOnce(ctx.beginPath);
-      assert.alwaysCalledOn(ctx.beginPath, ctx);
-      assert.alwaysCalledWithExactly(ctx.beginPath);
+      expect(ctx.beginPath).toHaveBeenCalledOnce();
+      expect(
+        ctx.beginPath.mock.contexts.every((context) => context === ctx),
+      ).toBe(true);
+      expect(ctx.beginPath.mock.calls).toEqual([[]]);
 
-      assert.calledOnce(ctx.lineTo);
-      assert.alwaysCalledOn(ctx.lineTo, ctx);
-      assert.alwaysCalledWithExactly(ctx.lineTo, 300, -300);
+      expect(ctx.lineTo).toHaveBeenCalledOnce();
+      expect(ctx.lineTo.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
+      expect(ctx.lineTo.mock.calls).toEqual([[300, -300]]);
 
-      assert.calledOnce(ctx.moveTo);
-      assert.alwaysCalledOn(ctx.moveTo, ctx);
-      assert.alwaysCalledWithExactly(ctx.moveTo, 100, -100);
+      expect(ctx.moveTo).toHaveBeenCalledOnce();
+      expect(ctx.moveTo.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
+      expect(ctx.moveTo.mock.calls).toEqual([[100, -100]]);
 
-      assert.calledTwice(ctx.stroke);
-      assert.alwaysCalledOn(ctx.stroke, ctx);
-      assert.alwaysCalledWithExactly(ctx.stroke);
+      expect(ctx.stroke).toHaveBeenCalledTimes(2);
+      expect(ctx.stroke.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
+      expect(ctx.stroke.mock.calls).toEqual([[], []]);
     });
 
-    it("dashed", function (): void {
+    it("dashed", function ({ expect }): void {
       const ctx = {
-        beginPath: spy(),
-        lineTo: spy(),
-        moveTo: spy(),
-        restore: spy(),
-        save: spy(),
-        setLineDash: spy(),
-        stroke: spy(),
+        beginPath: vi.fn(),
+        lineTo: vi.fn(),
+        moveTo: vi.fn(),
+        restore: vi.fn(),
+        save: vi.fn(),
+        setLineDash: vi.fn(),
+        stroke: vi.fn(),
       };
 
       const edge = new CubicBezierEdge(
@@ -93,43 +104,57 @@ describe("CubicBezierEdge", function (): void {
       // @ts-expect-error TODO: mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       edge.drawLine(ctx, { dashes: [1, 2, 3] }, false, false, body.nodes[2]);
 
-      assert.calledOnce(ctx.beginPath);
-      assert.alwaysCalledOn(ctx.beginPath, ctx);
-      assert.alwaysCalledWithExactly(ctx.beginPath);
+      expect(ctx.beginPath).toHaveBeenCalledOnce();
+      expect(
+        ctx.beginPath.mock.contexts.every((context) => context === ctx),
+      ).toBe(true);
+      expect(ctx.beginPath.mock.calls).toEqual([[]]);
 
-      assert.calledOnce(ctx.lineTo);
-      assert.alwaysCalledOn(ctx.lineTo, ctx);
-      assert.alwaysCalledWithExactly(ctx.lineTo, 300, -300);
+      expect(ctx.lineTo).toHaveBeenCalledOnce();
+      expect(ctx.lineTo.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
+      expect(ctx.lineTo.mock.calls).toEqual([[300, -300]]);
 
-      assert.calledOnce(ctx.moveTo);
-      assert.alwaysCalledOn(ctx.moveTo, ctx);
-      assert.alwaysCalledWithExactly(ctx.moveTo, 100, -100);
+      expect(ctx.moveTo).toHaveBeenCalledOnce();
+      expect(ctx.moveTo.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
+      expect(ctx.moveTo.mock.calls).toEqual([[100, -100]]);
 
-      assert.calledOnce(ctx.restore);
-      assert.alwaysCalledOn(ctx.restore, ctx);
-      assert.alwaysCalledWithExactly(ctx.restore);
+      expect(ctx.restore).toHaveBeenCalledOnce();
+      expect(
+        ctx.restore.mock.contexts.every((context) => context === ctx),
+      ).toBe(true);
+      expect(ctx.restore.mock.calls).toEqual([[]]);
 
-      assert.calledOnce(ctx.save);
-      assert.alwaysCalledOn(ctx.save, ctx);
-      assert.alwaysCalledWithExactly(ctx.save);
+      expect(ctx.save).toHaveBeenCalledOnce();
+      expect(ctx.save.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
+      expect(ctx.save.mock.calls).toEqual([[]]);
 
-      assert.callCount(ctx.setLineDash, 4);
-      assert.alwaysCalledOn(ctx.setLineDash, ctx);
-      assert.calledWithExactly(ctx.setLineDash.getCall(0), [1, 2, 3]);
-      assert.calledWithExactly(ctx.setLineDash.getCall(1), [5, 5]);
-      assert.calledWithExactly(ctx.setLineDash.getCall(2), [1, 2, 3]);
-      assert.calledWithExactly(ctx.setLineDash.getCall(3), [0]);
+      expect(ctx.setLineDash).toHaveBeenCalledTimes(4);
+      expect(
+        ctx.setLineDash.mock.contexts.every((context) => context === ctx),
+      ).toBe(true);
+      expect(ctx.setLineDash).toHaveBeenNthCalledWith(1, [1, 2, 3]);
+      expect(ctx.setLineDash).toHaveBeenNthCalledWith(2, [5, 5]);
+      expect(ctx.setLineDash).toHaveBeenNthCalledWith(3, [1, 2, 3]);
+      expect(ctx.setLineDash).toHaveBeenNthCalledWith(4, [0]);
 
-      assert.calledTwice(ctx.stroke);
-      assert.alwaysCalledOn(ctx.stroke, ctx);
-      assert.alwaysCalledWithExactly(ctx.stroke);
+      expect(ctx.stroke).toHaveBeenCalledTimes(2);
+      expect(ctx.stroke.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
+      expect(ctx.stroke.mock.calls).toEqual([[], []]);
     });
 
-    it("same node", function (): void {
+    it("same node", function ({ expect }): void {
       const ctx = {
-        arc: spy(),
-        beginPath: spy(),
-        stroke: spy(),
+        arc: vi.fn(),
+        beginPath: vi.fn(),
+        stroke: vi.fn(),
       };
 
       const edge = new CubicBezierEdge(
@@ -153,30 +178,30 @@ describe("CubicBezierEdge", function (): void {
       // @ts-expect-error TODO: mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       edge.drawLine(ctx, { dashes: false }, false, false, body.nodes[2]);
 
-      assert.calledOnce(ctx.arc);
-      assert.alwaysCalledOn(ctx.arc, ctx);
-      assert.alwaysCalledWithExactly(
-        ctx.arc,
-        421,
-        -442,
-        42,
-        0,
-        6.283185307179586,
-        false,
+      expect(ctx.arc).toHaveBeenCalledOnce();
+      expect(ctx.arc.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
       );
+      expect(ctx.arc.mock.calls).toEqual([
+        [421, -442, 42, 0, 6.283185307179586, false],
+      ]);
 
-      assert.calledOnce(ctx.beginPath);
-      assert.alwaysCalledOn(ctx.beginPath, ctx);
-      assert.alwaysCalledWithExactly(ctx.beginPath);
+      expect(ctx.beginPath).toHaveBeenCalledOnce();
+      expect(
+        ctx.beginPath.mock.contexts.every((context) => context === ctx),
+      ).toBe(true);
+      expect(ctx.beginPath.mock.calls).toEqual([[]]);
 
-      assert.calledOnce(ctx.stroke);
-      assert.alwaysCalledOn(ctx.stroke, ctx);
-      assert.alwaysCalledWithExactly(ctx.stroke);
+      expect(ctx.stroke).toHaveBeenCalledOnce();
+      expect(ctx.stroke.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
+      expect(ctx.stroke.mock.calls).toEqual([[]]);
     });
   });
 
   describe("getViaNode", function (): void {
-    it("no forced direction", function (): void {
+    it("no forced direction", function ({ expect }): void {
       const edge = new CubicBezierEdge(
         {
           id: "E",
@@ -192,8 +217,8 @@ describe("CubicBezierEdge", function (): void {
 
       const viaNode = edge.getViaNode();
 
-      expect(viaNode).to.be.an("array");
-      expect(viaNode).to.deep.equal([
+      expect(Array.isArray(viaNode)).toBe(true);
+      expect(viaNode).toStrictEqual([
         {
           x: 100,
           y: -500,
@@ -205,7 +230,7 @@ describe("CubicBezierEdge", function (): void {
       ]);
     });
 
-    it("horizontal forced direction", function (): void {
+    it("horizontal forced direction", function ({ expect }): void {
       const edge = new CubicBezierEdge(
         {
           id: "E",
@@ -222,8 +247,8 @@ describe("CubicBezierEdge", function (): void {
 
       const viaNode = edge.getViaNode();
 
-      expect(viaNode).to.be.an("array");
-      expect(viaNode).to.deep.equal([
+      expect(Array.isArray(viaNode)).toBe(true);
+      expect(viaNode).toStrictEqual([
         {
           x: 500,
           y: -100,
@@ -236,7 +261,7 @@ describe("CubicBezierEdge", function (): void {
     });
   });
 
-  it("getPoint", function (): void {
+  it("getPoint", function ({ expect }): void {
     const edge = new CubicBezierEdge(
       {
         id: "E",
@@ -250,14 +275,14 @@ describe("CubicBezierEdge", function (): void {
       {} as any,
     );
 
-    expect(edge.getPoint(0.5)).to.deep.equal({
+    expect(edge.getPoint(0.5)).toStrictEqual({
       x: 200,
       y: -200,
     });
   });
 
   describe("findBorderPosition", function (): void {
-    it("2 nodes", function (): void {
+    it("2 nodes", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new CubicBezierEdge(
@@ -276,11 +301,11 @@ describe("CubicBezierEdge", function (): void {
       // @ts-expect-error TODO: accessing a protected member from a test; mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       const { x, y } = edge._findBorderPosition(body.nodes.O, null);
 
-      expect(x, "x").to.be.closeTo(100, 0.5);
-      expect(y, "y").to.be.closeTo(-101, 0.5);
+      expect(x, "x").toBeCloseTo(100, 0);
+      expect(y, "y").toBeCloseTo(-101, 0);
     });
 
-    it("from node", function (): void {
+    it("from node", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new CubicBezierEdge(
@@ -299,11 +324,11 @@ describe("CubicBezierEdge", function (): void {
       // @ts-expect-error TODO: accessing a protected member from a test; mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       const { x, y } = edge._findBorderPosition(body.nodes[1], null);
 
-      expect(x, "x").to.be.closeTo(109.5, 0.5);
-      expect(y, "y").to.be.closeTo(-210.5, 0.5);
+      expect(x, "x").toBeCloseTo(109.5, 0);
+      expect(y, "y").toBeCloseTo(-210.5, 0);
     });
 
-    it("to node", function (): void {
+    it("to node", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new CubicBezierEdge(
@@ -322,12 +347,12 @@ describe("CubicBezierEdge", function (): void {
       // @ts-expect-error TODO: accessing a protected member from a test; mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       const { x, y } = edge._findBorderPosition(body.nodes[3], null);
 
-      expect(x, "x").to.be.closeTo(100, 0.5);
-      expect(y, "y").to.be.closeTo(-101, 0.5);
+      expect(x, "x").toBeCloseTo(100, 0);
+      expect(y, "y").toBeCloseTo(-101, 0);
     });
   });
 
-  it("_getDistanceToEdge", function (): void {
+  it("_getDistanceToEdge", function ({ expect }): void {
     const edge = new CubicBezierEdge(
       {
         id: "E",
@@ -342,11 +367,11 @@ describe("CubicBezierEdge", function (): void {
     );
 
     // @ts-expect-error TODO: accessing a protected member from a test; drop when this legacy test is modernized
-    expect(edge._getDistanceToEdge(10, -10, 20, -20, 10, 20)).to.equal(30);
+    expect(edge._getDistanceToEdge(10, -10, 20, -20, 10, 20)).toBe(30);
   });
 
   describe("getColor", function (): void {
-    it("default", function (): void {
+    it("default", function ({ expect }): void {
       const body = mockedBody();
       const ctx = {};
       const values = { opacity: 0.5 };
@@ -365,12 +390,10 @@ describe("CubicBezierEdge", function (): void {
       );
 
       // @ts-expect-error TODO: stale extra arguments (getColor signature changed); drop when this legacy test is modernized
-      expect(edge.getColor(ctx, values, false, false)).to.equal(
-        "rgba(0,0,17,0.5)",
-      );
+      expect(edge.getColor(ctx, values, false, false)).toBe("rgba(0,0,17,0.5)");
     });
 
-    it("inherits from", function (): void {
+    it("inherits from", function ({ expect }): void {
       const body = mockedBody();
       const ctx = {};
       const values = { opacity: 0.5, inheritsColor: "from" };
@@ -389,12 +412,10 @@ describe("CubicBezierEdge", function (): void {
       );
 
       // @ts-expect-error TODO: stale extra arguments (getColor signature changed); drop when this legacy test is modernized
-      expect(edge.getColor(ctx, values, false, false)).to.equal(
-        "rgba(0,0,17,0.5)",
-      );
+      expect(edge.getColor(ctx, values, false, false)).toBe("rgba(0,0,17,0.5)");
     });
 
-    it("inherits to", function (): void {
+    it("inherits to", function ({ expect }): void {
       const body = mockedBody();
       const ctx = {};
       const values = { opacity: 0.5, inheritsColor: "to" };
@@ -413,20 +434,18 @@ describe("CubicBezierEdge", function (): void {
       );
 
       // @ts-expect-error TODO: stale extra arguments (getColor signature changed); drop when this legacy test is modernized
-      expect(edge.getColor(ctx, values, false, false)).to.equal(
-        "rgba(0,0,49,0.5)",
-      );
+      expect(edge.getColor(ctx, values, false, false)).toBe("rgba(0,0,49,0.5)");
     });
 
-    it("inherits both", function (): void {
+    it("inherits both", function ({ expect }): void {
       const body = mockedBody();
       const adsklgh = {
-        addColorStop: spy(),
+        addColorStop: vi.fn(),
       };
       const ctx = {
-        createLinearGradient: stub(),
+        createLinearGradient: vi.fn(),
       };
-      ctx.createLinearGradient.returns(adsklgh);
+      ctx.createLinearGradient.mockReturnValue(adsklgh);
       const values = { opacity: 0.5, inheritsColor: "both" };
 
       const edge = new CubicBezierEdge(
@@ -443,21 +462,22 @@ describe("CubicBezierEdge", function (): void {
       );
 
       // @ts-expect-error TODO: stale extra arguments (getColor signature changed); drop when this legacy test is modernized
-      expect(edge.getColor(ctx, values, false, false)).to.equal(adsklgh);
-      assert.calledTwice(adsklgh.addColorStop);
-      assert.calledWithExactly(adsklgh.addColorStop.getCall(0), 0, "#000013");
-      assert.calledWithExactly(adsklgh.addColorStop.getCall(1), 1, "#000033");
+      expect(edge.getColor(ctx, values, false, false)).toBe(adsklgh);
+      expect(adsklgh.addColorStop).toHaveBeenCalledTimes(2);
+      expect(adsklgh.addColorStop).toHaveBeenNthCalledWith(1, 0, "#000013");
+      expect(adsklgh.addColorStop).toHaveBeenNthCalledWith(2, 1, "#000033");
     });
   });
 
   describe("getLineWidth", function (): void {
-    [
+    it.for([
       { selected: false, hover: false, expected: 3 },
       { selected: true, hover: false, expected: 2 },
       { selected: false, hover: true, expected: 1.5 },
       { selected: true, hover: true, expected: 2 },
-    ].forEach(({ selected, hover, expected }): void => {
-      it(JSON.stringify({ selected, hover }), function (): void {
+    ])(
+      '{"selected":$selected,"hover":$hover}',
+      function ({ selected, hover, expected }, { expect }): void {
         const body = mockedBody();
 
         const edge = new CubicBezierEdge(
@@ -474,13 +494,13 @@ describe("CubicBezierEdge", function (): void {
           {} as any,
         );
 
-        expect(edge.getLineWidth(selected, hover)).to.equal(expected);
-      });
-    });
+        expect(edge.getLineWidth(selected, hover)).toBe(expected);
+      },
+    );
   });
 
   describe("findBorderPositions", function (): void {
-    [
+    it.for([
       {
         from: 1,
         to: 3,
@@ -529,37 +549,35 @@ describe("CubicBezierEdge", function (): void {
           },
         },
       },
-    ].forEach(({ from, to, expected }): void => {
-      it(`${from} → ${to}`, function (): void {
-        const body = mockedBody();
-        const ctx = {};
+    ])("$from → $to", function ({ from, to, expected }, { expect }): void {
+      const body = mockedBody();
+      const ctx = {};
 
-        const edge = new CubicBezierEdge(
-          {
-            id: "E",
-            from,
-            to,
-            smooth: {
-              roundness: 2,
-            },
-            selfReference: {
-              size: 42,
-              angle: Math.PI / 2,
-              renderBehindTheNode: true,
-            },
+      const edge = new CubicBezierEdge(
+        {
+          id: "E",
+          from,
+          to,
+          smooth: {
+            roundness: 2,
           },
-          body,
-          {} as any,
-        );
+          selfReference: {
+            size: 42,
+            angle: Math.PI / 2,
+            renderBehindTheNode: true,
+          },
+        },
+        body,
+        {} as any,
+      );
 
-        // @ts-expect-error TODO: mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
-        expect(edge.findBorderPositions(ctx)).to.deep.equal(expected);
-      });
+      // @ts-expect-error TODO: mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
+      expect(edge.findBorderPositions(ctx)).toStrictEqual(expected);
     });
   });
 
   describe("getArrowData", function (): void {
-    [
+    it.for([
       {
         from: 4,
         to: 4,
@@ -733,42 +751,43 @@ describe("CubicBezierEdge", function (): void {
           type: "bar",
         },
       },
-    ].forEach(({ from, to, smooth, values, position, expected }): void => {
-      it(
-        JSON.stringify({ from, to, smooth, values, position }),
-        function (): void {
-          const body = mockedBody();
-          const ctx = {};
+    ])(
+      "from=$from to=$to smooth=$smooth position=$position values=$values",
+      function (
+        { from, to, smooth, values, position, expected },
+        { expect },
+      ): void {
+        const body = mockedBody();
+        const ctx = {};
 
-          const viaNode = [body.nodes.O, body.nodes.T];
-          const selected = true;
-          const hover = true;
+        const viaNode = [body.nodes.O, body.nodes.T];
+        const selected = true;
+        const hover = true;
 
-          const edge = new CubicBezierEdge(
-            {
-              id: "E",
-              from,
-              to,
-              smooth: {
-                enabled: smooth,
-                roundness: 2,
-              },
-              selfReference: {
-                size: 13,
-                angle: Math.PI / 2,
-                renderBehindTheNode: true,
-              },
+        const edge = new CubicBezierEdge(
+          {
+            id: "E",
+            from,
+            to,
+            smooth: {
+              enabled: smooth,
+              roundness: 2,
             },
-            body,
-            {} as any,
-          );
+            selfReference: {
+              size: 13,
+              angle: Math.PI / 2,
+              renderBehindTheNode: true,
+            },
+          },
+          body,
+          {} as any,
+        );
 
-          expect(
-            // @ts-expect-error TODO: mock canvas context matches no arrow overload; drop when this legacy test is modernized
-            edge.getArrowData(ctx, position, viaNode, selected, hover, values),
-          ).to.deep.equal(expected);
-        },
-      );
-    });
+        expect(
+          // @ts-expect-error TODO: mock canvas context matches no arrow overload; drop when this legacy test is modernized
+          edge.getArrowData(ctx, position, viaNode, selected, hover, values),
+        ).toStrictEqual(expected);
+      },
+    );
   });
 });
