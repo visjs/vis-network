@@ -18,8 +18,8 @@
 
 import { DataInterface, DataSet, DataView } from "vis-data";
 
-type KeyedNode<K extends string> = Node & Partial<Record<K, IdType>>;
-type KeyedEdge<K extends string> = Edge & Partial<Record<K, IdType>>;
+export type KeyedNode<K extends string> = Node & Partial<Record<K, IdType>>;
+export type KeyedEdge<K extends string> = Edge & Partial<Record<K, IdType>>;
 
 export type DataInterfaceEdges<K extends string = "id"> = DataInterface<
   KeyedEdge<K>,
@@ -114,9 +114,7 @@ export class Network<
    *
    * @param data network data
    */
-  public setData<N extends string = "id", E extends string = "id">(
-    data: Data<N, E>,
-  ): void;
+  public setData(data: Data<NodeKey, EdgeKey>): void;
 
   /**
    * Set the options.
@@ -790,8 +788,13 @@ export interface Data<
   NodeKey extends string = "id",
   EdgeKey extends string = "id",
 > {
-  nodes?: Node[] | DataInterfaceNodes<NodeKey>;
-  edges?: Edge[] | DataInterfaceEdges<EdgeKey>;
+  // Each data source uses one of the allowed keys. Arrays always use id.
+  nodes?: {
+    [K in NodeKey]: DataInterfaceNodes<K> | (K extends "id" ? Node[] : never);
+  }[NodeKey];
+  edges?: {
+    [K in EdgeKey]: DataInterfaceEdges<K> | (K extends "id" ? Edge[] : never);
+  }[EdgeKey];
 }
 
 export interface Node extends NodeOptions {

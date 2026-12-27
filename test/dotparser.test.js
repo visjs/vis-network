@@ -230,6 +230,61 @@ describe("dotparser", function () {
     });
   });
 
+  describe("quoted strings that look like DOT syntax", function () {
+    [
+      "strict",
+      "graph",
+      "digraph",
+      "subgraph",
+      "node",
+      "edge",
+      "{",
+      "}",
+      "[",
+      "]",
+      ";",
+      "=",
+      ",",
+      "->",
+      "--",
+      "",
+    ].forEach((name) => {
+      it(`accepts "${name}" as the name of a node`, function () {
+        const data = `digraph { "${name}" [label=x]; a -> "${name}" -> b; "${name}" }`;
+        const { nodes, edges } = DOTToGraph(data);
+
+        expect(nodes).to.deep.equal([
+          { id: name, label: "x" },
+          { id: "a", label: "a" },
+          { id: "b", label: "b" },
+        ]);
+        expect(edges).to.deep.equal([
+          { from: "a", to: name, arrows: "to" },
+          { from: name, to: "b", arrows: "to" },
+        ]);
+      });
+    });
+
+    it("accepts them as the names of graphs and subgraphs", function () {
+      const data = 'graph "graph" { subgraph "{" { a } }';
+
+      expect(parseDOT(data)).to.deep.equal({
+        type: "graph",
+        id: "graph",
+        nodes: [{ id: "a" }],
+        subgraphs: [{ type: "subgraph", id: "{", nodes: [{ id: "a" }] }],
+      });
+    });
+
+    it("still reads quoted attribute names and values", function () {
+      const { nodes } = DOTToGraph(
+        'digraph { a ["label"="]", "shape"="box"] }',
+      );
+
+      expect(nodes).to.deep.equal([{ id: "a", label: "]", shape: "box" }]);
+    });
+  });
+
   /**
    * DOT-format examples taken from #3015
    */
@@ -501,6 +556,60 @@ describe("dotparser", function () {
       expect(DOTToGraph(data).edges).to.have.deep.members([
         { from: "a", to: "b", arrows: "to", color: { color: "blue" } },
         { from: "c", to: "d", arrows: "to", color: { color: "red" } },
+      ]);
+    });
+  });
+
+  describe("attributes of an edge chain", function () {
+    const getEdges = (data, attr) =>
+      DOTToGraph(data).edges.map((edge) => [edge.from, edge.to, edge[attr]]);
+
+    it("applies the attributes to all the edges", function () {
+      const { edges } = DOTToGraph("digraph { a -> b -> c [color=red] }");
+
+      expect(edges).to.deep.equal([
+        { from: "a", to: "b", arrows: "to", color: { color: "red" } },
+        { from: "b", to: "c", arrows: "to", color: { color: "red" } },
+      ]);
+    });
+
+    it("applies the attributes to the edges of a subgraph in the chain", function () {
+      const data = "digraph { a -> { b c } -> d [label=x] }";
+
+      expect(getEdges(data, "label")).to.have.deep.members([
+        ["a", "b", "x"],
+        ["a", "c", "x"],
+        ["b", "d", "x"],
+        ["c", "d", "x"],
+      ]);
+    });
+
+    it("overrides the default attributes in all the edges", function () {
+      const data = "digraph { edge [label=x]; a -> b -> c [label=y]; c -> d }";
+
+      expect(getEdges(data, "label")).to.deep.equal([
+        ["a", "b", "y"],
+        ["b", "c", "y"],
+        ["c", "d", "x"],
+      ]);
+    });
+
+    it("still accepts attributes in the middle of the chain", function () {
+      const data = "digraph { a -> b [label=x] -> c -> d [label=y] }";
+
+      expect(getEdges(data, "label")).to.deep.equal([
+        ["a", "b", "x"],
+        ["b", "c", "y"],
+        ["c", "d", "y"],
+      ]);
+    });
+
+    it("doesn't repeat the id attribute", function () {
+      const data = "digraph { a -> b -> c [id=e1] }";
+
+      expect(getEdges(data, "id")).to.deep.equal([
+        ["a", "b", undefined],
+        ["b", "c", "e1"],
       ]);
     });
   });

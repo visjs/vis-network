@@ -1,8 +1,13 @@
 import { expect } from "chai";
 
-import { EdgeBase } from "../../lib/network/modules/components/edges/index.ts";
+import {
+  BezierEdgeDynamic,
+  BezierEdgeStatic,
+  CubicBezierEdge,
+  EdgeBase,
+} from "../../lib/network/modules/components/edges/index.ts";
 import { deepFreeze } from "../helpers/index.ts";
-import { body } from "./helpers.ts";
+import { body, mockedBody } from "./helpers.ts";
 
 describe("EdgeBase", function (): void {
   it("constructor", function (): void {
@@ -20,6 +25,28 @@ describe("EdgeBase", function (): void {
     expect(edge).to.have.ownProperty("to").that.equals(body.nodes[3]);
     expect(edge).to.have.ownProperty("id").that.equals("E");
   });
+
+  for (const [Edge, type] of [
+    [BezierEdgeStatic, "curvedCW"],
+    [BezierEdgeDynamic, "dynamic"],
+    [CubicBezierEdge, "cubicBezier"],
+  ] as const) {
+    it(`detects the last segment of a ${type} edge`, function (): void {
+      const edge = new Edge(
+        { id: "E", from: 1, to: 3, smooth: { type, roundness: 0.5 } },
+        mockedBody(),
+        {},
+      );
+      const { from, to } = edge;
+      const distance = (x: number, y: number) =>
+        edge.getDistanceToEdge(from.x, from.y, to.x, to.y, x, y);
+
+      const point = edge.getPoint(0.95);
+      expect(distance(point.x, point.y)).to.be.lessThan(10);
+      expect(distance(to.x, to.y)).to.equal(0);
+      expect(distance(to.x + 20, to.y)).to.be.greaterThan(10);
+    });
+  }
 
   describe("shadow", function (): void {
     it("enable", function (): void {
