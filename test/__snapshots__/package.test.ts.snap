@@ -1,0 +1,759 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Package > Exported files 1`] = `
+Object {
+  "files": Object {
+    "HISTORY.md": Object {
+      "empty": false,
+    },
+    "LICENSE-APACHE-2.0": Object {
+      "empty": false,
+    },
+    "LICENSE-MIT": Object {
+      "empty": false,
+    },
+    "README.md": Object {
+      "empty": false,
+    },
+    "declarations/DOMutil.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/css-shim.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/css-shim.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/entry-esnext.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/entry-esnext.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/entry-peer.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/entry-peer.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/entry-standalone.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/entry-standalone.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/index-legacy-bundle.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/index-legacy-bundle.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/index-legacy.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/index-legacy.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/index.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/module/component-emitter.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/module/hammer.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/Images.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/Network.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/dotparser.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/gephiParser.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/gephiParser.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/locale-utils.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/locale-utils.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/locales.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/locales.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/ManipulationSystem.css.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/NavigationHandler.css.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/bezier-edge-dynamic.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/bezier-edge-dynamic.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/bezier-edge-static.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/bezier-edge-static.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/cubic-bezier-edge.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/cubic-bezier-edge.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/index.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/index.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/straight-edge.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/straight-edge.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/bezier-edge-base.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/bezier-edge-base.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/cubic-bezier-edge-base.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/cubic-bezier-edge-base.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/edge-base.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/edge-base.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/end-points.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/end-points.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/shapes.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/shapes.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/types.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/edges/util/types.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/nodes/util/shapes.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/nodes/util/shapes.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/shared/merge-scaling.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/shared/merge-scaling.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/layout-engine/index.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/layout-engine/index.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/selection/index.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/selection/index.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/selection/selection-accumulator.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/selection/selection-accumulator.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/view-handler/index.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/view-handler/index.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/options.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/options.d.ts.map": Object {
+      "empty": false,
+    },
+    "declarations/network/shapes.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/shapes.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/dist/vis-network.css": Object {
+      "empty": false,
+    },
+    "dist/dist/vis-network.min.css": Object {
+      "empty": false,
+    },
+    "dist/img/network/acceptDeleteIcon.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/addNodeIcon.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/backIcon.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/connectIcon.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/cross.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/cross2.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/deleteIcon.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/downArrow.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/editIcon.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/leftArrow.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/minus.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/plus.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/rightArrow.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/upArrow.png": Object {
+      "empty": false,
+    },
+    "dist/img/network/zoomExtends.png": Object {
+      "empty": false,
+    },
+    "dist/types/DOMutil.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/css-shim.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/css-shim.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/entry-esnext.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/entry-esnext.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/entry-peer.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/entry-peer.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/entry-standalone.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/entry-standalone.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/index-legacy-bundle.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/index-legacy-bundle.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/index-legacy.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/index-legacy.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/index.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/module/component-emitter.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/module/hammer.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/Images.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/Network.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/dotparser.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/gephiParser.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/gephiParser.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/locale-utils.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/locale-utils.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/locales.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/locales.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/ManipulationSystem.css.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/NavigationHandler.css.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/bezier-edge-dynamic.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/bezier-edge-dynamic.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/bezier-edge-static.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/bezier-edge-static.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/cubic-bezier-edge.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/cubic-bezier-edge.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/index.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/index.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/straight-edge.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/straight-edge.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/bezier-edge-base.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/bezier-edge-base.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/cubic-bezier-edge-base.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/cubic-bezier-edge-base.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/edge-base.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/edge-base.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/end-points.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/end-points.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/shapes.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/shapes.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/types.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/edges/util/types.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/nodes/util/shapes.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/nodes/util/shapes.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/shared/merge-scaling.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/shared/merge-scaling.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/layout-engine/index.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/layout-engine/index.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/selection/index.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/selection/index.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/selection/selection-accumulator.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/selection/selection-accumulator.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/view-handler/index.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/view-handler/index.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/options.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/options.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/shapes.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/shapes.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/vis-network.cjs": Object {
+      "empty": false,
+    },
+    "dist/vis-network.cjs.map": Object {
+      "empty": false,
+    },
+    "dist/vis-network.esm.js": Object {
+      "empty": false,
+    },
+    "dist/vis-network.esm.js.map": Object {
+      "empty": false,
+    },
+    "dist/vis-network.esm.min.js": Object {
+      "empty": false,
+    },
+    "dist/vis-network.esm.min.js.map": Object {
+      "empty": false,
+    },
+    "dist/vis-network.js": Object {
+      "empty": false,
+    },
+    "dist/vis-network.js.map": Object {
+      "empty": false,
+    },
+    "dist/vis-network.min.cjs": Object {
+      "empty": false,
+    },
+    "dist/vis-network.min.cjs.map": Object {
+      "empty": false,
+    },
+    "dist/vis-network.min.js": Object {
+      "empty": false,
+    },
+    "dist/vis-network.min.js.map": Object {
+      "empty": false,
+    },
+    "dist/vis-network.min.mjs": Object {
+      "empty": false,
+    },
+    "dist/vis-network.min.mjs.map": Object {
+      "empty": false,
+    },
+    "dist/vis-network.mjs": Object {
+      "empty": false,
+    },
+    "dist/vis-network.mjs.map": Object {
+      "empty": false,
+    },
+    "esnext/esm/index.d.ts": Object {
+      "empty": false,
+    },
+    "esnext/esm/index.js": Object {
+      "empty": false,
+    },
+    "esnext/esm/vis-network.d.ts": Object {
+      "empty": false,
+    },
+    "esnext/esm/vis-network.js": Object {
+      "empty": false,
+    },
+    "esnext/esm/vis-network.js.map": Object {
+      "empty": false,
+    },
+    "esnext/esm/vis-network.min.d.ts": Object {
+      "empty": false,
+    },
+    "esnext/esm/vis-network.min.js": Object {
+      "empty": false,
+    },
+    "esnext/esm/vis-network.min.js.map": Object {
+      "empty": false,
+    },
+    "esnext/esm/vis-network.min.mjs": Object {
+      "empty": false,
+    },
+    "esnext/esm/vis-network.min.mjs.map": Object {
+      "empty": false,
+    },
+    "esnext/esm/vis-network.mjs": Object {
+      "empty": false,
+    },
+    "esnext/esm/vis-network.mjs.map": Object {
+      "empty": false,
+    },
+    "esnext/index.d.ts": Object {
+      "empty": false,
+    },
+    "esnext/index.js": Object {
+      "empty": false,
+    },
+    "esnext/umd/index.d.ts": Object {
+      "empty": false,
+    },
+    "esnext/umd/index.js": Object {
+      "empty": false,
+    },
+    "esnext/umd/vis-network.cjs": Object {
+      "empty": false,
+    },
+    "esnext/umd/vis-network.cjs.map": Object {
+      "empty": false,
+    },
+    "esnext/umd/vis-network.d.ts": Object {
+      "empty": false,
+    },
+    "esnext/umd/vis-network.js": Object {
+      "empty": false,
+    },
+    "esnext/umd/vis-network.js.map": Object {
+      "empty": false,
+    },
+    "esnext/umd/vis-network.min.cjs": Object {
+      "empty": false,
+    },
+    "esnext/umd/vis-network.min.cjs.map": Object {
+      "empty": false,
+    },
+    "esnext/umd/vis-network.min.d.ts": Object {
+      "empty": false,
+    },
+    "esnext/umd/vis-network.min.js": Object {
+      "empty": false,
+    },
+    "esnext/umd/vis-network.min.js.map": Object {
+      "empty": false,
+    },
+    "package.json": Object {
+      "empty": false,
+    },
+    "peer/esm/index.d.ts": Object {
+      "empty": false,
+    },
+    "peer/esm/index.js": Object {
+      "empty": false,
+    },
+    "peer/esm/vis-network.d.ts": Object {
+      "empty": false,
+    },
+    "peer/esm/vis-network.js": Object {
+      "empty": false,
+    },
+    "peer/esm/vis-network.js.map": Object {
+      "empty": false,
+    },
+    "peer/esm/vis-network.min.d.ts": Object {
+      "empty": false,
+    },
+    "peer/esm/vis-network.min.js": Object {
+      "empty": false,
+    },
+    "peer/esm/vis-network.min.js.map": Object {
+      "empty": false,
+    },
+    "peer/esm/vis-network.min.mjs": Object {
+      "empty": false,
+    },
+    "peer/esm/vis-network.min.mjs.map": Object {
+      "empty": false,
+    },
+    "peer/esm/vis-network.mjs": Object {
+      "empty": false,
+    },
+    "peer/esm/vis-network.mjs.map": Object {
+      "empty": false,
+    },
+    "peer/index.d.ts": Object {
+      "empty": false,
+    },
+    "peer/index.js": Object {
+      "empty": false,
+    },
+    "peer/umd/index.d.ts": Object {
+      "empty": false,
+    },
+    "peer/umd/index.js": Object {
+      "empty": false,
+    },
+    "peer/umd/vis-network.cjs": Object {
+      "empty": false,
+    },
+    "peer/umd/vis-network.cjs.map": Object {
+      "empty": false,
+    },
+    "peer/umd/vis-network.d.ts": Object {
+      "empty": false,
+    },
+    "peer/umd/vis-network.js": Object {
+      "empty": false,
+    },
+    "peer/umd/vis-network.js.map": Object {
+      "empty": false,
+    },
+    "peer/umd/vis-network.min.cjs": Object {
+      "empty": false,
+    },
+    "peer/umd/vis-network.min.cjs.map": Object {
+      "empty": false,
+    },
+    "peer/umd/vis-network.min.d.ts": Object {
+      "empty": false,
+    },
+    "peer/umd/vis-network.min.js": Object {
+      "empty": false,
+    },
+    "peer/umd/vis-network.min.js.map": Object {
+      "empty": false,
+    },
+    "standalone/esm/index.d.ts": Object {
+      "empty": false,
+    },
+    "standalone/esm/index.js": Object {
+      "empty": false,
+    },
+    "standalone/esm/vis-network.d.ts": Object {
+      "empty": false,
+    },
+    "standalone/esm/vis-network.js": Object {
+      "empty": false,
+    },
+    "standalone/esm/vis-network.js.map": Object {
+      "empty": false,
+    },
+    "standalone/esm/vis-network.min.d.ts": Object {
+      "empty": false,
+    },
+    "standalone/esm/vis-network.min.js": Object {
+      "empty": false,
+    },
+    "standalone/esm/vis-network.min.js.map": Object {
+      "empty": false,
+    },
+    "standalone/esm/vis-network.min.mjs": Object {
+      "empty": false,
+    },
+    "standalone/esm/vis-network.min.mjs.map": Object {
+      "empty": false,
+    },
+    "standalone/esm/vis-network.mjs": Object {
+      "empty": false,
+    },
+    "standalone/esm/vis-network.mjs.map": Object {
+      "empty": false,
+    },
+    "standalone/index.d.ts": Object {
+      "empty": false,
+    },
+    "standalone/index.js": Object {
+      "empty": false,
+    },
+    "standalone/umd/index.d.ts": Object {
+      "empty": false,
+    },
+    "standalone/umd/index.js": Object {
+      "empty": false,
+    },
+    "standalone/umd/vis-network.cjs": Object {
+      "empty": false,
+    },
+    "standalone/umd/vis-network.cjs.map": Object {
+      "empty": false,
+    },
+    "standalone/umd/vis-network.d.ts": Object {
+      "empty": false,
+    },
+    "standalone/umd/vis-network.js": Object {
+      "empty": false,
+    },
+    "standalone/umd/vis-network.js.map": Object {
+      "empty": false,
+    },
+    "standalone/umd/vis-network.min.cjs": Object {
+      "empty": false,
+    },
+    "standalone/umd/vis-network.min.cjs.map": Object {
+      "empty": false,
+    },
+    "standalone/umd/vis-network.min.d.ts": Object {
+      "empty": false,
+    },
+    "standalone/umd/vis-network.min.js": Object {
+      "empty": false,
+    },
+    "standalone/umd/vis-network.min.js.map": Object {
+      "empty": false,
+    },
+    "styles/vis-network.css": Object {
+      "empty": false,
+    },
+    "styles/vis-network.css.map": Object {
+      "empty": false,
+    },
+    "styles/vis-network.min.css": Object {
+      "empty": false,
+    },
+    "styles/vis-network.min.css.map": Object {
+      "empty": false,
+    },
+  },
+  "name": "vis-network",
+}
+`;

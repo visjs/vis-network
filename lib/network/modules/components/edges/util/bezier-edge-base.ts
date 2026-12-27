@@ -126,7 +126,7 @@ export abstract class BezierEdgeBase<Via> extends EdgeBase<Via> {
     let i, t, x, y;
     let lastX = x1;
     let lastY = y1;
-    for (i = 1; i < 10; i++) {
+    for (i = 1; i <= 10; i++) {
       t = 0.1 * i;
       x =
         Math.pow(1 - t, 2) * x1 + 2 * t * (1 - t) * via.x + Math.pow(t, 2) * x2;
