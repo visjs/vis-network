@@ -44,7 +44,7 @@
       src="../../../dist/vis-network.min.js"
     ></script>
     <link
-      href="../../../dist/vis-network.min.css"
+      href="../../../styles/vis-network.min.css"
       rel="stylesheet"
       type="text/css"
     />
@@ -69,8 +69,13 @@
           desired size.
         </li>
         <li>
-          The arrow head points to the top with the point in the middle of the
-          top edge of the image.
+          The image at the end of each edge points toward the target node. The
+          center of its top edge is the default anchor.
+        </li>
+        <li>
+          Drag a node. The same image in the middle stays centered (<code
+            >imageAnchorY: 0.5</code
+          >) and upright (<code>imageRotation: 0</code>).
         </li>
       </ul>
 
@@ -88,6 +93,11 @@ const options = {
       }
     }
   }
+};
+options.edges.arrows.middle = {
+  ...options.edges.arrows.to,
+  imageAnchorY: 0.5,
+  imageRotation: 0
 };
       </code></pre>
     </div>
@@ -130,6 +140,11 @@ const options = {
             },
           },
         },
+      };
+      options.edges.arrows.middle = {
+        ...options.edges.arrows.to,
+        imageAnchorY: 0.5,
+        imageRotation: 0,
       };
       var network = new vis.Network(container, data, options);
     </script>

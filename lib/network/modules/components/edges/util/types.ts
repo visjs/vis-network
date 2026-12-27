@@ -66,7 +66,9 @@ export interface CachedImage {
 export interface ArrowData {
   angle: number;
   image?: CachedImage;
+  imageAnchorY?: number;
   imageHeight?: number;
+  imageRotation?: number;
   imageWidth?: number;
   length: number;
   point: Point;

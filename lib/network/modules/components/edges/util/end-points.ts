@@ -98,7 +98,7 @@ class Image extends EndPoint {
       ctx.save();
 
       ctx.translate(arrowData.point.x, arrowData.point.y);
-      ctx.rotate(Math.PI / 2 + arrowData.angle);
+      ctx.rotate(arrowData.imageRotation ?? Math.PI / 2 + arrowData.angle);
 
       const width =
         arrowData.imageWidth != null
@@ -113,7 +113,7 @@ class Image extends EndPoint {
         ctx,
         1, // scale
         -width / 2, // x
-        0, // y
+        arrowData.imageAnchorY ? -height * arrowData.imageAnchorY : 0,
         width,
         height,
       );

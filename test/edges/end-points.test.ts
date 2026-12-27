@@ -2,8 +2,76 @@ import { expect } from "chai";
 import { spy } from "sinon";
 
 import { EndPoints } from "../../lib/network/modules/components/edges/index.ts";
+import type { ArrowData } from "../../lib/network/modules/components/edges/index.ts";
 
 describe("EndPoints", function (): void {
+  describe("image placement", function (): void {
+    function draw(options: Partial<ArrowData>) {
+      const ctx = {
+        save: spy(),
+        translate: spy(),
+        rotate: spy(),
+        restore: spy(),
+      };
+      const drawImageAtPosition = spy();
+      const arrow: ArrowData = {
+        type: "image",
+        point: { x: 12, y: -7 },
+        angle: Math.PI / 4,
+        length: 20,
+        image: { width: 18, height: 10, drawImageAtPosition },
+        ...options,
+      };
+
+      expect(
+        EndPoints.draw(ctx as unknown as CanvasRenderingContext2D, arrow),
+      ).to.equal(false);
+      expect(ctx.save.calledOnce).to.equal(true);
+      expect(ctx.translate.firstCall.args).to.deep.equal([12, -7]);
+      expect(ctx.restore.calledOnce).to.equal(true);
+      expect(drawImageAtPosition.calledOnce).to.equal(true);
+      return {
+        rotation: ctx.rotate.firstCall.args[0],
+        bounds: drawImageAtPosition.firstCall.args.slice(2),
+      };
+    }
+
+    it("keeps the top center on the point and follows the edge by default", function () {
+      expect(draw({})).to.deep.equal({
+        rotation: (3 * Math.PI) / 4,
+        bounds: [-9, 0, 18, 10],
+      });
+    });
+
+    it("centers an upright image using its intrinsic dimensions", function () {
+      expect(draw({ imageAnchorY: 0.5, imageRotation: 0 })).to.deep.equal({
+        rotation: 0,
+        bounds: [-9, -5, 18, 10],
+      });
+    });
+
+    it("applies a fractional anchor to the rendered height before rotation", function () {
+      expect(
+        draw({
+          imageWidth: 24,
+          imageHeight: 40,
+          imageAnchorY: 0.25,
+          imageRotation: -Math.PI / 2,
+        }),
+      ).to.deep.equal({
+        rotation: -Math.PI / 2,
+        bounds: [-12, -10, 24, 40],
+      });
+    });
+
+    it("allows anchoring at the bottom while following the edge", function () {
+      expect(draw({ imageAnchorY: 1 })).to.deep.equal({
+        rotation: (3 * Math.PI) / 4,
+        bounds: [-9, -10, 18, 10],
+      });
+    });
+  });
+
   describe("methods called", function (): void {
     [
       {

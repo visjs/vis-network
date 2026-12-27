@@ -1090,7 +1090,11 @@ export interface EdgeOptions {
 
 export interface ArrowHead {
   enabled?: boolean;
+  /** Distance from the top to the anchor as a fraction of the rendered image height. */
+  imageAnchorY?: number;
   imageHeight?: number;
+  /** Fixed clockwise angle in radians. Omit to follow the edge. */
+  imageRotation?: number;
   imageWidth?: number;
   scaleFactor?: number;
   src?: string;
