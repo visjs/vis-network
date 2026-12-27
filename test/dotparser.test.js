@@ -791,4 +791,28 @@ describe("dotparser", function () {
       ]);
     });
   });
+
+  describe("node colors", function () {
+    it.for([
+      ["a [color=red, fillcolor=yellow]", "yellow"],
+      ["a [fillcolor=yellow, color=red]", "yellow"],
+      ["node [color=red]; a [fillcolor=yellow]", "yellow"],
+      ["node [fillcolor=yellow]; a [color=red]", "yellow"],
+
+      // Without fillcolor the node is filled with color.
+      ["a [color=red]", "red"],
+      ['a [fillcolor="", color=red]', "red"],
+      ['a [color=red, fillcolor=""]', "red"],
+    ])(
+      "%s fills the node with %s",
+      function ([statements, background], { expect }) {
+        const graph = DOTToGraph(`digraph { ${statements} }`);
+
+        expect(graph.nodes[0].color).toStrictEqual({
+          border: "red",
+          background,
+        });
+      },
+    );
+  });
 });
