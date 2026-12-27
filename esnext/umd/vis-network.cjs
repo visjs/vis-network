@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-27T11:00:12.058Z
+ * @date    2026-12-27T11:40:11.573Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -13586,6 +13586,14 @@ class InteractionHandler {
       if (preScaleDragPointer != undefined) {
         const postScaleDragPointer =
           this.canvas.canvasToDOM(preScaleDragPointer);
+
+        // The view is dragged relative to these two, shift the translation as
+        // well so that the next drag event continues from the zoomed view.
+        this.drag.translation.x +=
+          tx - translation.x + postScaleDragPointer.x - this.drag.pointer.x;
+        this.drag.translation.y +=
+          ty - translation.y + postScaleDragPointer.y - this.drag.pointer.y;
+
         this.drag.pointer.x = postScaleDragPointer.x;
         this.drag.pointer.y = postScaleDragPointer.y;
       }
