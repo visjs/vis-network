@@ -163,6 +163,12 @@ exports['Package Exported files 1'] = {
     "declarations/network/modules/components/nodes/util/shapes.d.ts.map": {
       empty: false
     },
+    "declarations/network/modules/components/shared/merge-scaling.d.ts": {
+      empty: false
+    },
+    "declarations/network/modules/components/shared/merge-scaling.d.ts.map": {
+      empty: false
+    },
     "declarations/network/modules/layout-engine/index.d.ts": {
       empty: false
     },
@@ -401,6 +407,12 @@ exports['Package Exported files 1'] = {
       empty: false
     },
     "dist/types/network/modules/components/nodes/util/shapes.d.ts.map": {
+      empty: false
+    },
+    "dist/types/network/modules/components/shared/merge-scaling.d.ts": {
+      empty: false
+    },
+    "dist/types/network/modules/components/shared/merge-scaling.d.ts.map": {
       empty: false
     },
     "dist/types/network/modules/layout-engine/index.d.ts": {

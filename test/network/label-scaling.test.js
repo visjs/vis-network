@@ -67,10 +67,24 @@ describe("Label scaling", function () {
         expect(getFontSizes(network.body.edges)).to.deep.equal(sizes);
       });
 
-      it("uses the global options for the rest of the local edge options", function () {
+      it("uses the global options for the rest of the local options", function () {
         const global = { scaling: { label: { enabled: true, min: 10 } } };
-        createNetwork({ edges: global }, { scaling: { label } });
+        createNetwork({ nodes: global, edges: global }, { scaling: { label } });
+        expect(getFontSizes(network.body.nodes)).to.deep.equal(sizesFrom10);
         expect(getFontSizes(network.body.edges)).to.deep.equal(sizesFrom10);
+      });
+
+      it("uses the global options for the rest of the group options", function () {
+        const global = { scaling: { label: { enabled: true, min: 10 } } };
+        const groups = { a: { scaling: { label } } };
+        const original = structuredClone(groups);
+        createNetwork({ nodes: global, groups }, { group: "a" });
+        expect(getFontSizes(network.body.nodes)).to.deep.equal(sizesFrom10);
+        network.body.data.nodes.update({ id: 1, value: 5 });
+        expect(network.body.nodes[1].options.font.size).to.equal(
+          sizesFrom10[2],
+        );
+        expect(groups).to.deep.equal(original);
       });
     });
   });
@@ -82,30 +96,35 @@ describe("Label scaling", function () {
     },
     { scaling: null, max: 8 },
   ].forEach(({ scaling, max }) => {
-    it(`sets an edge back to the global options with ${JSON.stringify(scaling)}`, function () {
-      createNetwork({
-        edges: { scaling: { min: 2, max: 8, label: { min: 10 } } },
-      });
-      const edges = network.body.data.edges;
-      edges.update({
-        id: 5,
-        scaling: {
-          customScalingFunction: () => 0,
-          min: 4,
-          max: 9,
-          label: { min: 20 },
-        },
-      });
-      const { options } = network.body.edges[5];
-      expect(options.width).to.equal(4);
-      expect(options.font.size).to.equal(20);
+    it(`sets a node and an edge back to the global options with ${JSON.stringify(scaling)}`, function () {
+      const global = {
+        scaling: { min: 2, max: 8, label: { enabled: true, min: 10 } },
+      };
+      createNetwork({ nodes: global, edges: global });
+      const local = {
+        customScalingFunction: () => 0,
+        min: 4,
+        max: 9,
+        label: { min: 20 },
+      };
 
-      edges.update({ id: 5, scaling });
-      expect(options.scaling.min).to.equal(2);
-      expect(options.scaling.max).to.equal(max);
-      expect(options.scaling.label.min).to.equal(10);
-      expect(options.width).to.equal(max);
-      expect(options.font.size).to.equal(30);
+      [
+        { type: "nodes", size: "size" },
+        { type: "edges", size: "width" },
+      ].forEach(({ type, size }) => {
+        const items = network.body.data[type];
+        items.update({ id: 5, scaling: local });
+        const { options } = network.body[type][5];
+        expect(options[size]).to.equal(4);
+        expect(options.font.size).to.equal(20);
+
+        items.update({ id: 5, scaling });
+        expect(options.scaling.min).to.equal(2);
+        expect(options.scaling.max).to.equal(max);
+        expect(options.scaling.label.min).to.equal(10);
+        expect(options[size]).to.equal(max);
+        expect(options.font.size).to.equal(30);
+      });
     });
   });
 
@@ -117,6 +136,20 @@ describe("Label scaling", function () {
       scaling: { customScalingFunction: null, max: null },
     });
     expect(network.body.edges[5].options.width).to.equal(15);
+  });
+
+  it("turns the label scaling of a group off together with the global one", function () {
+    createNetwork(
+      {
+        nodes: { scaling: { label: true } },
+        groups: { a: { scaling: { label: { max: 60 } } } },
+      },
+      { group: "a" },
+    );
+    expect(getFontSizes(network.body.nodes)).to.deep.equal([14, 37, 60]);
+    network.setOptions({ nodes: { scaling: { label: false } } });
+    network.body.data.nodes.update({ id: 3, value: 5 });
+    expect(getFontSizes(network.body.nodes)).to.deep.equal([14, 37, 60]);
   });
 
   it("does not lose the global options with null", function () {
