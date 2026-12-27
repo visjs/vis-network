@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T16:08:26.370Z
+ * @date    2026-12-27T11:00:12.058Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -1013,6 +1013,8 @@ function parseNodeStatement(graph, id) {
  * @param {string | number} from        Id of the from node
  */
 function parseEdge(graph, from) {
+  let chain = []; // edges that don't have their attributes yet
+
   while (token === "->" || token === "--") {
     let to;
     const type = token;
@@ -1032,12 +1034,26 @@ function parseEdge(graph, from) {
       getToken();
     }
 
+    chain.push({ from, to, type });
+
     // parse edge attributes
     const attr = parseAttributeList();
 
-    // create edge
-    const edge = createEdge(graph, from, to, type, attr);
-    addEdge(graph, edge);
+    // create the edges, the attributes belong to all the edges of the chain
+    if (attr || (token !== "->" && token !== "--")) {
+      chain.forEach((edge, i) => {
+        const edgeAttr = merge({}, attr);
+        if (i < chain.length - 1) {
+          // ids have to be unique, only the last edge keeps it
+          delete edgeAttr.id;
+        }
+        addEdge(
+          graph,
+          createEdge(graph, edge.from, edge.to, edge.type, edgeAttr),
+        );
+      });
+      chain = [];
+    }
 
     from = to;
   }

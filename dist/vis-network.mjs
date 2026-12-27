@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-26T16:09:44.983Z
+ * @date    2026-12-27T11:01:18.539Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -10366,6 +10366,109 @@ function requireFind () {
 var findExports = requireFind();
 var _findInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(findExports);
 
+var es_array_forEach = {};
+
+var arrayForEach;
+var hasRequiredArrayForEach;
+
+function requireArrayForEach () {
+	if (hasRequiredArrayForEach) return arrayForEach;
+	hasRequiredArrayForEach = 1;
+	var $forEach = /*@__PURE__*/ requireArrayIteration().forEach;
+	var arrayMethodIsStrict = /*@__PURE__*/ requireArrayMethodIsStrict();
+
+	var STRICT_METHOD = arrayMethodIsStrict('forEach');
+
+	// `Array.prototype.forEach` method implementation
+	// https://tc39.es/ecma262/#sec-array.prototype.foreach
+	arrayForEach = !STRICT_METHOD ? function forEach(callbackfn /* , thisArg */) {
+	  return $forEach(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+	// eslint-disable-next-line es/no-array-prototype-foreach -- safe
+	} : [].forEach;
+	return arrayForEach;
+}
+
+var hasRequiredEs_array_forEach;
+
+function requireEs_array_forEach () {
+	if (hasRequiredEs_array_forEach) return es_array_forEach;
+	hasRequiredEs_array_forEach = 1;
+	var $ = /*@__PURE__*/ require_export();
+	var forEach = /*@__PURE__*/ requireArrayForEach();
+
+	// `Array.prototype.forEach` method
+	// https://tc39.es/ecma262/#sec-array.prototype.foreach
+	// eslint-disable-next-line es/no-array-prototype-foreach -- safe
+	$({ target: 'Array', proto: true, forced: [].forEach !== forEach }, {
+	  forEach: forEach
+	});
+	return es_array_forEach;
+}
+
+var forEach$3;
+var hasRequiredForEach$3;
+
+function requireForEach$3 () {
+	if (hasRequiredForEach$3) return forEach$3;
+	hasRequiredForEach$3 = 1;
+	requireEs_array_forEach();
+	var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
+
+	forEach$3 = getBuiltInPrototypeMethod('Array', 'forEach');
+	return forEach$3;
+}
+
+var forEach$2;
+var hasRequiredForEach$2;
+
+function requireForEach$2 () {
+	if (hasRequiredForEach$2) return forEach$2;
+	hasRequiredForEach$2 = 1;
+	var parent = /*@__PURE__*/ requireForEach$3();
+
+	forEach$2 = parent;
+	return forEach$2;
+}
+
+var forEach$1;
+var hasRequiredForEach$1;
+
+function requireForEach$1 () {
+	if (hasRequiredForEach$1) return forEach$1;
+	hasRequiredForEach$1 = 1;
+	var classof = /*@__PURE__*/ requireClassof();
+	var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
+	var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
+	var method = /*@__PURE__*/ requireForEach$2();
+
+	var ArrayPrototype = Array.prototype;
+
+	var DOMIterables = {
+	  DOMTokenList: true,
+	  NodeList: true
+	};
+
+	forEach$1 = function (it) {
+	  var own = it.forEach;
+	  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.forEach)
+	    || hasOwn(DOMIterables, classof(it)) ? method : own;
+	};
+	return forEach$1;
+}
+
+var forEach;
+var hasRequiredForEach;
+
+function requireForEach () {
+	if (hasRequiredForEach) return forEach;
+	hasRequiredForEach = 1;
+	forEach = /*@__PURE__*/ requireForEach$1();
+	return forEach;
+}
+
+var forEachExports = requireForEach();
+var _forEachInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(forEachExports);
+
 var es_array_includes = {};
 
 var hasRequiredEs_array_includes;
@@ -10667,109 +10770,6 @@ function requireIsArray () {
 
 var isArrayExports = requireIsArray();
 var _Array$isArray = /*@__PURE__*/getDefaultExportFromCjs(isArrayExports);
-
-var es_array_forEach = {};
-
-var arrayForEach;
-var hasRequiredArrayForEach;
-
-function requireArrayForEach () {
-	if (hasRequiredArrayForEach) return arrayForEach;
-	hasRequiredArrayForEach = 1;
-	var $forEach = /*@__PURE__*/ requireArrayIteration().forEach;
-	var arrayMethodIsStrict = /*@__PURE__*/ requireArrayMethodIsStrict();
-
-	var STRICT_METHOD = arrayMethodIsStrict('forEach');
-
-	// `Array.prototype.forEach` method implementation
-	// https://tc39.es/ecma262/#sec-array.prototype.foreach
-	arrayForEach = !STRICT_METHOD ? function forEach(callbackfn /* , thisArg */) {
-	  return $forEach(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
-	// eslint-disable-next-line es/no-array-prototype-foreach -- safe
-	} : [].forEach;
-	return arrayForEach;
-}
-
-var hasRequiredEs_array_forEach;
-
-function requireEs_array_forEach () {
-	if (hasRequiredEs_array_forEach) return es_array_forEach;
-	hasRequiredEs_array_forEach = 1;
-	var $ = /*@__PURE__*/ require_export();
-	var forEach = /*@__PURE__*/ requireArrayForEach();
-
-	// `Array.prototype.forEach` method
-	// https://tc39.es/ecma262/#sec-array.prototype.foreach
-	// eslint-disable-next-line es/no-array-prototype-foreach -- safe
-	$({ target: 'Array', proto: true, forced: [].forEach !== forEach }, {
-	  forEach: forEach
-	});
-	return es_array_forEach;
-}
-
-var forEach$3;
-var hasRequiredForEach$3;
-
-function requireForEach$3 () {
-	if (hasRequiredForEach$3) return forEach$3;
-	hasRequiredForEach$3 = 1;
-	requireEs_array_forEach();
-	var getBuiltInPrototypeMethod = /*@__PURE__*/ requireGetBuiltInPrototypeMethod();
-
-	forEach$3 = getBuiltInPrototypeMethod('Array', 'forEach');
-	return forEach$3;
-}
-
-var forEach$2;
-var hasRequiredForEach$2;
-
-function requireForEach$2 () {
-	if (hasRequiredForEach$2) return forEach$2;
-	hasRequiredForEach$2 = 1;
-	var parent = /*@__PURE__*/ requireForEach$3();
-
-	forEach$2 = parent;
-	return forEach$2;
-}
-
-var forEach$1;
-var hasRequiredForEach$1;
-
-function requireForEach$1 () {
-	if (hasRequiredForEach$1) return forEach$1;
-	hasRequiredForEach$1 = 1;
-	var classof = /*@__PURE__*/ requireClassof();
-	var hasOwn = /*@__PURE__*/ requireHasOwnProperty();
-	var isPrototypeOf = /*@__PURE__*/ requireObjectIsPrototypeOf();
-	var method = /*@__PURE__*/ requireForEach$2();
-
-	var ArrayPrototype = Array.prototype;
-
-	var DOMIterables = {
-	  DOMTokenList: true,
-	  NodeList: true
-	};
-
-	forEach$1 = function (it) {
-	  var own = it.forEach;
-	  return it === ArrayPrototype || (isPrototypeOf(ArrayPrototype, it) && own === ArrayPrototype.forEach)
-	    || hasOwn(DOMIterables, classof(it)) ? method : own;
-	};
-	return forEach$1;
-}
-
-var forEach;
-var hasRequiredForEach;
-
-function requireForEach () {
-	if (hasRequiredForEach) return forEach;
-	hasRequiredForEach = 1;
-	forEach = /*@__PURE__*/ requireForEach$1();
-	return forEach;
-}
-
-var forEachExports = requireForEach();
-var _forEachInstanceProperty = /*@__PURE__*/getDefaultExportFromCjs(forEachExports);
 
 var es_array_flatMap = {};
 
@@ -11746,6 +11746,8 @@ function parseNodeStatement(graph, id) {
  * @param {string | number} from        Id of the from node
  */
 function parseEdge(graph, from) {
+  let chain = []; // edges that don't have their attributes yet
+
   while (token === "->" || token === "--") {
     let to;
     const type = token;
@@ -11763,13 +11765,27 @@ function parseEdge(graph, from) {
       });
       getToken();
     }
+    chain.push({
+      from,
+      to,
+      type
+    });
 
     // parse edge attributes
     const attr = parseAttributeList();
 
-    // create edge
-    const edge = createEdge(graph, from, to, type, attr);
-    addEdge(graph, edge);
+    // create the edges, the attributes belong to all the edges of the chain
+    if (attr || token !== "->" && token !== "--") {
+      _forEachInstanceProperty(chain).call(chain, (edge, i) => {
+        const edgeAttr = merge({}, attr);
+        if (i < chain.length - 1) {
+          // ids have to be unique, only the last edge keeps it
+          delete edgeAttr.id;
+        }
+        addEdge(graph, createEdge(graph, edge.from, edge.to, edge.type, edgeAttr));
+      });
+      chain = [];
+    }
     from = to;
   }
 }
