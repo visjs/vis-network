@@ -1,4 +1,4 @@
-import { spy, stub } from "sinon";
+import { vi } from "vitest";
 
 import { deepFreeze } from "../helpers/index.ts";
 
@@ -95,32 +95,23 @@ export const body = deepFreeze({
 export function mockedBody(): any {
   const mockedBody = JSON.parse(JSON.stringify(body));
 
-  mockedBody.nodes[1].distanceToBorder = stub();
-  mockedBody.nodes[1].distanceToBorder.returns(111);
-  mockedBody.nodes[2].distanceToBorder = stub();
-  mockedBody.nodes[2].distanceToBorder.returns(222);
-  mockedBody.nodes[3].distanceToBorder = stub();
-  mockedBody.nodes[3].distanceToBorder.returns(333);
-  mockedBody.nodes[4].distanceToBorder = stub();
-  mockedBody.nodes[4].distanceToBorder.returns(444);
-  mockedBody.nodes[5].distanceToBorder = stub();
-  mockedBody.nodes[5].distanceToBorder.returns(555);
-  mockedBody.nodes[6].distanceToBorder = stub();
-  mockedBody.nodes[6].distanceToBorder.returns(666);
-  mockedBody.nodes.O.distanceToBorder = stub();
-  mockedBody.nodes.O.distanceToBorder.returns(3000);
-  mockedBody.nodes.T.distanceToBorder = stub();
-  mockedBody.nodes.T.distanceToBorder.returns(3001);
+  mockedBody.nodes[1].distanceToBorder = vi.fn().mockReturnValue(111);
+  mockedBody.nodes[2].distanceToBorder = vi.fn().mockReturnValue(222);
+  mockedBody.nodes[3].distanceToBorder = vi.fn().mockReturnValue(333);
+  mockedBody.nodes[4].distanceToBorder = vi.fn().mockReturnValue(444);
+  mockedBody.nodes[5].distanceToBorder = vi.fn().mockReturnValue(555);
+  mockedBody.nodes[6].distanceToBorder = vi.fn().mockReturnValue(666);
+  mockedBody.nodes.O.distanceToBorder = vi.fn().mockReturnValue(3000);
+  mockedBody.nodes.T.distanceToBorder = vi.fn().mockReturnValue(3001);
 
-  mockedBody.functions.createNode = stub();
-  mockedBody.functions.createNode.returns({
+  mockedBody.functions.createNode = vi.fn().mockReturnValue({
     x: -50,
     y: 50,
-    setOptions: spy(),
+    setOptions: vi.fn(),
   });
 
-  mockedBody.emitter.on = spy();
-  mockedBody.emitter.off = spy();
+  mockedBody.emitter.on = vi.fn();
+  mockedBody.emitter.off = vi.fn();
 
   return mockedBody;
 }

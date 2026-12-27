@@ -1,10 +1,10 @@
-import { expect } from "chai";
+import { describe, it } from "vitest";
 
 import Edge from "../lib/network/modules/components/Edge.js";
 
 describe("Edge color", function (): void {
   describe("parse options", function (): void {
-    it("object", function (): void {
+    it("object", function ({ expect }): void {
       const parentOptions = {
         color: {
           color: "#012345",
@@ -35,7 +35,8 @@ describe("Edge color", function (): void {
         copyFromGlobals,
       );
 
-      expect(parentOptions).to.have.ownProperty("color").that.deep.equals({
+      expect(Object.hasOwn(parentOptions, "color")).toBe(true);
+      expect(parentOptions.color).toStrictEqual({
         color: "#543210",
         highlight: "#654321",
         hover: "#765432",
@@ -44,7 +45,7 @@ describe("Edge color", function (): void {
       });
     });
 
-    it("string", function (): void {
+    it("string", function ({ expect }): void {
       const parentOptions = {
         color: {
           color: "#012345",
@@ -67,7 +68,8 @@ describe("Edge color", function (): void {
         copyFromGlobals,
       );
 
-      expect(parentOptions).to.have.ownProperty("color").that.deep.equals({
+      expect(Object.hasOwn(parentOptions, "color")).toBe(true);
+      expect(parentOptions.color).toStrictEqual({
         color: "#543210",
         highlight: "#543210",
         hover: "#543210",
