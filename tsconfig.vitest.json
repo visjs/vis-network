@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "target": "esnext"
+  },
+  "include": [
+    "test/**/*.test.ts",
+    "test/**/*.test.js",
+    "test/**/*.ts",
+    "test/**/*.js",
+    "types/**/*.d.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["node_modules", "**/__snapshots__/"]
+}

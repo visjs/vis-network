@@ -1,22 +1,25 @@
-import { expect } from "chai";
+import { afterAll, beforeAll, describe, it } from "vitest";
 
 import { Network } from "../../lib/network/Network.js";
 import { canvasMockify } from "../canvas-mock.js";
 import { sortArrays } from "../helpers/index.ts";
 
 describe("Network Selection", function () {
-  before(function () {
-    this.jsdom_global = canvasMockify("<div id='mynetwork'></div>");
-    this.container = document.getElementById("mynetwork");
+  let cleanupCanvasMock;
+  let container;
+
+  beforeAll(function () {
+    cleanupCanvasMock = canvasMockify("<div id='mynetwork'></div>");
+    container = document.getElementById("mynetwork");
   });
 
-  after(function () {
-    this.jsdom_global();
+  afterAll(function () {
+    cleanupCanvasMock();
   });
 
-  it("programatic selection", function () {
+  it("programatic selection", function ({ expect }) {
     const network = new Network(
-      this.container,
+      container,
       {
         nodes: [
           { id: "N_1" },
@@ -57,27 +60,27 @@ describe("Network Selection", function () {
     network.on("selectEdge", (...rest) => events["selectEdge"].push(rest));
     network.on("selectNode", (...rest) => events["selectNode"].push(rest));
 
-    expect(events["deselectEdge"]).to.have.length(0);
-    expect(events["deselectNode"]).to.have.length(0);
-    expect(events["select"]).to.have.length(0);
-    expect(events["selectEdge"]).to.have.length(0);
-    expect(events["selectNode"]).to.have.length(0);
+    expect(events["deselectEdge"]).toHaveLength(0);
+    expect(events["deselectNode"]).toHaveLength(0);
+    expect(events["select"]).toHaveLength(0);
+    expect(events["selectEdge"]).toHaveLength(0);
+    expect(events["selectNode"]).toHaveLength(0);
     resetEvents();
 
     // Select a node with it's edges.
     network.setSelection({ nodes: ["N_5"] }, { unselectAll: false });
-    expect(sortArrays(network.getSelection())).to.deep.equal(
+    expect(sortArrays(network.getSelection())).toStrictEqual(
       sortArrays({
         nodes: ["N_5"],
         edges: ["E_1-5", "E_4-5", "E_5-2"],
       }),
     );
 
-    expect(events["deselectEdge"]).to.have.length(0);
-    expect(events["deselectNode"]).to.have.length(0);
-    expect(events["select"]).to.have.length(0);
-    expect(events["selectEdge"]).to.have.length(0);
-    expect(events["selectNode"]).to.have.length(0);
+    expect(events["deselectEdge"]).toHaveLength(0);
+    expect(events["deselectNode"]).toHaveLength(0);
+    expect(events["select"]).toHaveLength(0);
+    expect(events["selectEdge"]).toHaveLength(0);
+    expect(events["selectNode"]).toHaveLength(0);
     resetEvents();
 
     // Select a node without it's edges.
@@ -85,50 +88,50 @@ describe("Network Selection", function () {
       { nodes: ["N_1"] },
       { highlightEdges: false, unselectAll: false },
     );
-    expect(sortArrays(network.getSelection())).to.deep.equal(
+    expect(sortArrays(network.getSelection())).toStrictEqual(
       sortArrays({
         nodes: ["N_1", "N_5"],
         edges: ["E_1-5", "E_4-5", "E_5-2"],
       }),
     );
 
-    expect(events["deselectEdge"]).to.have.length(0);
-    expect(events["deselectNode"]).to.have.length(0);
-    expect(events["select"]).to.have.length(0);
-    expect(events["selectEdge"]).to.have.length(0);
-    expect(events["selectNode"]).to.have.length(0);
+    expect(events["deselectEdge"]).toHaveLength(0);
+    expect(events["deselectNode"]).toHaveLength(0);
+    expect(events["select"]).toHaveLength(0);
+    expect(events["selectEdge"]).toHaveLength(0);
+    expect(events["selectNode"]).toHaveLength(0);
     resetEvents();
 
     // Select some edges.
     network.setSelection({ edges: ["E_2-3", "E_3-4"] }, { unselectAll: false });
-    expect(sortArrays(network.getSelection())).to.deep.equal(
+    expect(sortArrays(network.getSelection())).toStrictEqual(
       sortArrays({
         nodes: ["N_1", "N_5"],
         edges: ["E_1-5", "E_4-5", "E_5-2", "E_2-3", "E_3-4"],
       }),
     );
 
-    expect(events["deselectEdge"]).to.have.length(0);
-    expect(events["deselectNode"]).to.have.length(0);
-    expect(events["select"]).to.have.length(0);
-    expect(events["selectEdge"]).to.have.length(0);
-    expect(events["selectNode"]).to.have.length(0);
+    expect(events["deselectEdge"]).toHaveLength(0);
+    expect(events["deselectNode"]).toHaveLength(0);
+    expect(events["select"]).toHaveLength(0);
+    expect(events["selectEdge"]).toHaveLength(0);
+    expect(events["selectNode"]).toHaveLength(0);
     resetEvents();
 
     // Unselect all.
     network.unselectAll();
-    expect(sortArrays(network.getSelection())).to.deep.equal(
+    expect(sortArrays(network.getSelection())).toStrictEqual(
       sortArrays({
         nodes: [],
         edges: [],
       }),
     );
 
-    expect(events["deselectEdge"]).to.have.length(0);
-    expect(events["deselectNode"]).to.have.length(0);
-    expect(events["select"]).to.have.length(0);
-    expect(events["selectEdge"]).to.have.length(0);
-    expect(events["selectNode"]).to.have.length(0);
+    expect(events["deselectEdge"]).toHaveLength(0);
+    expect(events["deselectNode"]).toHaveLength(0);
+    expect(events["select"]).toHaveLength(0);
+    expect(events["selectEdge"]).toHaveLength(0);
+    expect(events["selectNode"]).toHaveLength(0);
     resetEvents();
   });
 });
