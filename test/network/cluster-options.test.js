@@ -1,12 +1,15 @@
-import { expect } from "chai";
+import { afterEach, beforeEach, describe, it } from "vitest";
 
 import { Network } from "../../lib/network/Network.js";
 import { canvasMockify } from "../canvas-mock.js";
 
 describe("Using the same clustering options for several clusters", function () {
+  let cleanupCanvasMock;
+  let network;
+
   beforeEach(function () {
-    this.clearJSDOM = canvasMockify("<div id='mynetwork'></div>");
-    this.network = new Network(
+    cleanupCanvasMock = canvasMockify("<div id='mynetwork'></div>");
+    network = new Network(
       document.getElementById("mynetwork"),
       {
         nodes: [
@@ -26,53 +29,53 @@ describe("Using the same clustering options for several clusters", function () {
       },
       { physics: false },
     );
-
-    this.getClusters = () =>
-      this.network.body.nodeIndices.map((id) => {
-        const { x, y, options } = this.network.body.nodes[id];
-        return { x, y, fixed: options.fixed.x, label: options.label };
-      });
   });
 
   afterEach(function () {
-    this.network.destroy();
-    this.clearJSDOM();
+    network.destroy();
+    cleanupCanvasMock();
   });
+
+  const getClusters = () =>
+    network.body.nodeIndices.map((id) => {
+      const { x, y, options } = network.body.nodes[id];
+      return { x, y, fixed: options.fixed.x, label: options.label };
+    });
 
   const expected = [
     { x: -500, y: 10, fixed: true, label: "hub" },
     { x: 500, y: 90, fixed: false, label: "hub" },
   ];
 
-  it("clusterByHubsize puts each cluster in the place of its hub", function () {
-    this.network.clusterByHubsize(2, {
-      clusterNodeProperties: { label: "hub" },
-    });
+  it("clusterByHubsize puts each cluster in the place of its hub", function ({
+    expect,
+  }) {
+    network.clusterByHubsize(2, { clusterNodeProperties: { label: "hub" } });
 
-    expect(this.getClusters()).to.deep.equal(expected);
+    expect(getClusters()).toStrictEqual(expected);
   });
 
-  it("clusterByHubsize does it without a hub size too", function () {
-    this.network.clusterByHubsize({ clusterNodeProperties: { label: "hub" } });
+  it("clusterByHubsize does it without a hub size too", function ({ expect }) {
+    network.clusterByHubsize({ clusterNodeProperties: { label: "hub" } });
 
-    expect(this.getClusters()).to.deep.equal(expected);
+    expect(getClusters()).toStrictEqual(expected);
   });
 
-  it("clusterByConnection doesn't change the options", function () {
+  it("clusterByConnection doesn't change the options", function ({ expect }) {
     const options = { clusterNodeProperties: { label: "hub" } };
-    this.network.clusterByConnection("a", options);
-    this.network.clusterByConnection("b", options);
+    network.clusterByConnection("a", options);
+    network.clusterByConnection("b", options);
 
-    expect(this.getClusters()).to.deep.equal(expected);
-    expect(options).to.deep.equal({ clusterNodeProperties: { label: "hub" } });
+    expect(getClusters()).toStrictEqual(expected);
+    expect(options).toStrictEqual({ clusterNodeProperties: { label: "hub" } });
   });
 
-  it("keeps a position given in the options", function () {
-    this.network.clusterByHubsize(2, {
+  it("keeps a position given in the options", function ({ expect }) {
+    network.clusterByHubsize(2, {
       clusterNodeProperties: { label: "hub", x: 0, y: 5 },
     });
 
-    expect(this.getClusters()).to.deep.equal([
+    expect(getClusters()).toStrictEqual([
       { x: 0, y: 5, fixed: true, label: "hub" },
       { x: 0, y: 5, fixed: false, label: "hub" },
     ]);
