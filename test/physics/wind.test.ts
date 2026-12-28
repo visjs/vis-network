@@ -1,24 +1,26 @@
-import { expect } from "chai";
+import { afterEach, beforeEach, describe, it } from "vitest";
 
 import { Network } from "../../lib/network/Network.js";
 import { canvasMockify } from "../canvas-mock.js";
 
 describe("wind", function (): void {
+  let cleanupCanvasMock: () => void;
+  let container: HTMLElement;
+
   beforeEach(function () {
-    this.clearJSDOM = canvasMockify("<div id='mynetwork'></div>");
-    this.container = document.getElementById("mynetwork");
+    cleanupCanvasMock = canvasMockify("<div id='mynetwork'></div>");
+    container = document.getElementById("mynetwork") as HTMLElement;
   });
 
   afterEach(function () {
-    this.clearJSDOM();
-
-    delete this.clearJSDOM;
-    delete this.container;
+    cleanupCanvasMock();
   });
 
-  it("All nodes are on the correct side of the fixed node", async function (): Promise<void> {
+  it("All nodes are on the correct side of the fixed node", async function ({
+    expect,
+  }): Promise<void> {
     const network = new Network(
-      this.container,
+      container,
       {
         nodes: [
           { id: 1, fixed: true, x: 0, y: 0 },
@@ -41,12 +43,14 @@ describe("wind", function (): void {
     });
 
     const positions = network.getPositions();
-    expect(positions[2].x).to.be.greaterThan(0);
-    expect(positions[3].x).to.be.greaterThan(0);
-    expect(positions[4].x).to.be.greaterThan(0);
+    expect(positions[2].x).toBeGreaterThan(0);
+    expect(positions[3].x).toBeGreaterThan(0);
+    expect(positions[4].x).toBeGreaterThan(0);
   });
 
-  it("Per node wind pushes correctly", async function (): Promise<void> {
+  it("Per node wind pushes correctly", async function ({
+    expect,
+  }): Promise<void> {
     // node 2 gets pushed to the right, node 3 gets pushed down
     function wind(nodeId: number): { x: number; y: number } {
       if (nodeId == 2) {
@@ -59,7 +63,7 @@ describe("wind", function (): void {
     }
 
     const network = new Network(
-      this.container,
+      container,
       {
         nodes: [{ id: 1, fixed: true, x: 0, y: 0 }, { id: 2 }, { id: 3 }],
         edges: [
@@ -76,7 +80,7 @@ describe("wind", function (): void {
     });
 
     const positions = network.getPositions();
-    expect(positions[2].x).to.be.greaterThan(0);
-    expect(positions[3].y).to.be.greaterThan(0);
+    expect(positions[2].x).toBeGreaterThan(0);
+    expect(positions[3].y).toBeGreaterThan(0);
   });
 });
