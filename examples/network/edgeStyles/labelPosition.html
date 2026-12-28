@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Vis Network | Edge Styles | Label Position</title>
+
+    <style type="text/css">
+      body {
+        font: 10pt sans;
+      }
+      #mynetwork {
+        width: 900px;
+        height: 560px;
+        border: 1px solid lightgray;
+      }
+    </style>
+
+    <script type="text/javascript" src="../../../dist/vis-network.js"></script>
+  </head>
+
+  <body>
+    <p>
+      The <code>labelPosition</code> option sets where along an edge its label
+      is drawn: <code>0</code> at the <code>from</code> end, <code>1</code> at
+      the <code>to</code> end and <code>0.5</code>, the default, in the middle.
+      Edges running both ways between the same two nodes stop covering each
+      other's labels, and labels can be kept away from a busy hub.
+    </p>
+    <p>
+      <label>
+        Global <code>labelPosition</code>:
+        <input
+          id="position"
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          value="0.33"
+        />
+        <span id="value">0.33</span>
+      </label>
+      (the two edges on the right keep their own values: 0.25 and 0.75)
+    </p>
+    <div id="mynetwork"></div>
+
+    <script type="text/javascript">
+      var nodes = new vis.DataSet([
+        { id: "hub", label: "Hub", x: 0, y: 0, size: 30 },
+        { id: "a", label: "A", x: -300, y: -200 },
+        { id: "b", label: "B", x: -380, y: 0 },
+        { id: "c", label: "C", x: -300, y: 200 },
+        { id: "d", label: "D", x: 0, y: 300 },
+        { id: "e", label: "E", x: 340, y: -160 },
+        { id: "f", label: "F", x: 340, y: 160 },
+      ]);
+
+      var edges = new vis.DataSet([
+        // A fan out of one busy node, each edge with its own curve and style.
+        {
+          from: "hub",
+          to: "a",
+          label: "1,200",
+          smooth: { enabled: true, type: "continuous", roundness: 0.5 },
+          width: 4,
+          color: "#2980b9",
+        },
+        {
+          from: "hub",
+          to: "b",
+          label: "980",
+          smooth: false, // straight
+          dashes: true,
+          width: 1.5,
+          color: "#27ae60",
+        },
+        {
+          from: "hub",
+          to: "c",
+          label: "640",
+          smooth: { enabled: true, type: "discrete", roundness: 0.3 },
+          dashes: [6, 4],
+          width: 2,
+          color: "#8e44ad",
+          arrows: { to: { scaleFactor: 1.4 } },
+        },
+        {
+          from: "hub",
+          to: "d",
+          label: "410",
+          smooth: { enabled: true, type: "curvedCW", roundness: 0.7 },
+          width: 2.5,
+          color: "#d35400",
+          arrows: "to, middle",
+          shadow: {
+            enabled: true,
+            size: 6,
+            x: 2,
+            y: 2,
+            color: "rgba(0,0,0,0.3)",
+          },
+        },
+        // Two edges between the same nodes, one each way, curving apart.
+        {
+          from: "hub",
+          to: "e",
+          label: "out 320",
+          smooth: { type: "cubicBezier" },
+          width: 3,
+          color: "#c0392b",
+        },
+        {
+          from: "e",
+          to: "hub",
+          label: "in 150",
+          smooth: { enabled: true, type: "curvedCCW", roundness: 0.7 },
+          width: 3,
+          color: "#16a085",
+          arrows: {
+            from: { enabled: true, scaleFactor: 0.8 },
+            to: { enabled: true },
+          },
+        },
+        // Per edge values override the global one.
+        {
+          from: "e",
+          to: "f",
+          label: "0.25",
+          labelPosition: 0.25,
+          smooth: { enabled: true, type: "straightCross", roundness: 0.6 },
+          width: 2,
+          color: "#7f8c8d",
+        },
+        {
+          from: "f",
+          to: "hub",
+          label: "0.75",
+          labelPosition: 0.75,
+          smooth: { enabled: true, type: "horizontal", roundness: 0.3 },
+          dashes: [2, 3],
+          width: 2,
+          color: "#2c3e50",
+        },
+      ]);
+
+      var options = {
+        physics: false,
+        nodes: { shape: "dot", size: 12 },
+        edges: {
+          arrows: "to",
+          smooth: false,
+          labelPosition: 0.33,
+        },
+      };
+
+      var network = new vis.Network(
+        document.getElementById("mynetwork"),
+        { nodes: nodes, edges: edges },
+        options,
+      );
+
+      document
+        .getElementById("position")
+        .addEventListener("input", function (e) {
+          var value = Number(e.target.value);
+          document.getElementById("value").textContent = value.toFixed(2);
+          network.setOptions({ edges: { labelPosition: value } });
+        });
+    </script>
+  </body>
+</html>

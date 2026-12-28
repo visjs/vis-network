@@ -7,7 +7,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -15,7 +18,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -23,7 +29,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -31,7 +40,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -39,7 +51,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -47,7 +62,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -55,7 +73,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -63,7 +84,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -71,7 +95,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -79,7 +106,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -87,7 +117,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -95,7 +128,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -103,7 +139,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -111,7 +150,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -119,7 +161,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     },
     {
@@ -127,7 +172,10 @@
       "attr": {
         "shape": "filled",
         "color": "#FF00FF",
-        "fillcolor": "#F1AAF0"
+        "fillcolor": "#F1AAF0",
+        "width": 0.25,
+        "height": 0.375,
+        "fontsize": 15
       }
     }
   ],

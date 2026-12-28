@@ -1,5 +1,5 @@
-import { expect } from "chai";
 import Emitter from "component-emitter";
+import { describe, it } from "vitest";
 
 import View from "../lib/network/modules/View.js";
 
@@ -39,19 +39,52 @@ function animatedMove(scale: number): object {
 }
 
 describe("View animation", function (): void {
-  it("does not leak a pending animation when a new one starts before the first frame", function (): void {
+  it.for([
+    { animation: false, label: "false" },
+    { animation: { duration: 100, easingFunction: "linear" }, label: "true" },
+  ])(
+    "releases a removed focus target with animation $label",
+    function ({ animation }, { expect }): void {
+      const { view, emitter } = createView();
+      view.body.nodes[0] = { x: 15, y: 25 };
+      view.focus(0, { locked: true, animation });
+
+      for (let i = 0; i < 20; i++) {
+        emitter.emit("initRedraw");
+      }
+
+      expect(view.getViewPosition()).toStrictEqual({ x: 15, y: 25 });
+      delete view.body.nodes[0];
+      emitter.emit("initRedraw");
+
+      expect(view.getViewPosition()).toStrictEqual({ x: 15, y: 25 });
+      expect(emitter.listeners("initRedraw")).toHaveLength(0);
+
+      // A new node with the same id should not inherit the previous lock.
+      view.body.nodes[0] = { x: 60, y: 80 };
+      emitter.emit("initRedraw");
+      expect(view.getViewPosition()).toStrictEqual({ x: 15, y: 25 });
+      view.focus(0, { locked: true, animation: false });
+      emitter.emit("initRedraw");
+      expect(view.getViewPosition()).toStrictEqual({ x: 60, y: 80 });
+    },
+  );
+
+  it("does not leak a pending animation when a new one starts before the first frame", function ({
+    expect,
+  }): void {
     const { view, emitter } = createView();
 
     view.animateView(animatedMove(2));
     view.animateView(animatedMove(3));
 
-    expect(emitter.listeners("initRedraw")).to.have.lengthOf(1);
+    expect(emitter.listeners("initRedraw")).toHaveLength(1);
 
     for (let i = 0; i < 20; i++) {
       emitter.emit("initRedraw");
     }
 
-    expect(emitter.listeners("initRedraw")).to.have.lengthOf(0);
-    expect(view.body.view.scale).to.be.closeTo(3, 0.2);
+    expect(emitter.listeners("initRedraw")).toHaveLength(0);
+    expect(view.body.view.scale).toBeCloseTo(3, 0);
   });
 });

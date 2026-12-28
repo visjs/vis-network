@@ -24,15 +24,12 @@
     ></script>
     <link
       rel="stylesheet"
-      href="http://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css"
+      href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css"
     />
   </head>
 
   <body>
-    <h2>
-      <i class="fa fa-flag"></i> We use an icon once in the DOM so the CSS for
-      fontAwesome is loaded.
-    </h2>
+    <h2><i class="fa fa-flag"></i> Custom groups with Font Awesome icons</h2>
     <div id="mynetwork"></div>
     <script type="text/javascript">
       var nodes = [
@@ -131,7 +128,25 @@
           },
         },
       };
-      var network = new vis.Network(container, data, options);
+      var network;
+      function drawNetwork() {
+        network = new vis.Network(container, data, options);
+      }
+
+      if (document.fonts) {
+        // Wait for the icon font before drawing it on the canvas.
+        document.fonts
+          .load('normal normal 400 50px/1 "FontAwesome"')
+          .then(drawNetwork, function (error) {
+            console.error("Failed to load Font Awesome 4.", error);
+            drawNetwork();
+          });
+      } else {
+        // Allow the font to load in browsers without the Font Loading API.
+        window.addEventListener("load", function () {
+          setTimeout(drawNetwork, 500);
+        });
+      }
     </script>
   </body>
 </html>

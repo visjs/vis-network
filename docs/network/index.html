@@ -2009,7 +2009,11 @@ network.getPosition('a123');
               <code>moveTo()</code> description below. Locked denotes whether or
               not the view remains locked to the node once the zoom-in animation
               is finished. Default value is true. The options object is optional
-              in the focus method.
+              in the focus method. Removing the focused node releases the lock
+              without moving the view:
+              <pre class="prettyprint lang-js">
+network.focus(1, { locked: true });
+nodes.remove(1); // nodes is the network's DataSet</pre>
             </td>
           </tr>
           <tr
@@ -2753,6 +2757,18 @@ var network = new vis.Network(container, data);
           vis.parseDOTNetwork converter function to transform the DOT language
           string into a Vis Network compatible nodes, edges and options. You can
           alter or extend the returned nodes, edges and options if you like.
+        </p>
+
+        <p>
+          To import a multiline node or edge label, for example
+          <code>label=&lt;Height &amp;le; 2.5&lt;br/&gt;samples = 42&gt;</code>,
+          use an angle-delimited text label with <code>&lt;BR/&gt;</code>
+          breaks. The converter outputs plain text and recognizes
+          <code>&amp;amp;</code>, <code>&amp;lt;</code>, <code>&amp;gt;</code>,
+          <code>&amp;quot;</code>, <code>&amp;apos;</code>,
+          <code>&amp;le;</code> and <code>&amp;ge;</code>. This is not a full
+          Graphviz HTML renderer: tables, formatting tags and break attributes
+          are not supported. Double-quoted labels keep their usual DOT behavior.
         </p>
 
         <p>Example usage:</p>

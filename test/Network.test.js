@@ -10,8 +10,8 @@
  *     console.log("" + i + ": from: " + edge.fromId + ", to: " + edge.toId);
  *   }
  */
-import { expect } from "chai";
 import { DataSet } from "vis-data/esnext";
+import { afterAll, afterEach, beforeAll, describe, it } from "vitest";
 
 import {
   edges as worldCup2014Edges,
@@ -65,7 +65,7 @@ function merge(a, b) {
  *
  * For reference, this is the sample network of issue #1218
  */
-function createSampleNetwork(options) {
+function createSampleNetwork(expect, options) {
   const NumInitialNodes = 8;
   const NumInitialEdges = 6;
 
@@ -110,8 +110,8 @@ function createSampleNetwork(options) {
 
   const network = new Network(container, data, options);
 
-  assertNumNodes(network, NumInitialNodes);
-  assertNumEdges(network, NumInitialEdges);
+  assertNumNodes(expect, network, NumInitialNodes);
+  assertNumEdges(expect, network, NumInitialEdges);
 
   return [network, data, NumInitialNodes, NumInitialEdges];
 }
@@ -152,36 +152,41 @@ function createCluster(network) {
  * Note that only the node and edges counts are asserted.
  * This might be done more thoroughly by explicitly checking the id's
  */
-function assertNumNodes(network, expectedPresent, expectedVisible) {
+function assertNumNodes(expect, network, expectedPresent, expectedVisible) {
   if (expectedVisible === undefined) expectedVisible = expectedPresent;
 
-  expect(Object.keys(network.body.nodes).length).to.equal(
-    expectedPresent,
+  expect(
+    Object.keys(network.body.nodes).length,
     "Total number of nodes does not match",
-  );
-  expect(network.body.nodeIndices.length).to.equal(
-    expectedVisible,
+  ).toBe(expectedPresent);
+  expect(
+    network.body.nodeIndices.length,
     "Number of visible nodes does not match",
-  );
+  ).toBe(expectedVisible);
 }
 
 /*
  * Comment at assertNumNodes() also applies.
  */
-function assertNumEdges(network, expectedPresent, expectedVisible) {
+function assertNumEdges(expect, network, expectedPresent, expectedVisible) {
   if (expectedVisible === undefined) expectedVisible = expectedPresent;
 
-  expect(Object.keys(network.body.edges).length).to.equal(
-    expectedPresent,
+  expect(
+    Object.keys(network.body.edges).length,
     "Total number of edges does not match",
-  );
-  expect(network.body.edgeIndices.length).to.equal(
-    expectedVisible,
+  ).toBe(expectedPresent);
+  expect(
+    network.body.edgeIndices.length,
     "Number of visible edges does not match",
-  );
+  ).toBe(expectedVisible);
 }
 
-function assertEdgeLabels(network, originalEdgesDataSet, assertMessagePrefix) {
+function assertEdgeLabels(
+  expect,
+  network,
+  originalEdgesDataSet,
+  assertMessagePrefix,
+) {
   const originalIds = originalEdgesDataSet.getIds();
 
   for (let index = 0; index < originalIds.length; index++) {
@@ -189,11 +194,11 @@ function assertEdgeLabels(network, originalEdgesDataSet, assertMessagePrefix) {
     const expectedOriginalEdge = originalEdgesDataSet.get(id);
     const currentNetworkEdge = network.body.edges[id];
 
-    expect(currentNetworkEdge.options.label).to.equal(
-      expectedOriginalEdge.label,
+    expect(
+      currentNetworkEdge.options.label,
       assertMessagePrefix +
         " - current edge labels do not match the original edge labels",
-    );
+    ).toBe(expectedOriginalEdge.label);
   }
 }
 
@@ -204,7 +209,7 @@ function assertEdgeLabels(network, originalEdgesDataSet, assertMessagePrefix) {
  * the font options.
  * If any assertion fails here, all code in Network handling fonts should be checked.
  */
-function checkFontProperties(fontItem, checkStrict = true) {
+function checkFontProperties(expect, fontItem, checkStrict = true) {
   const knownProperties = [
     "color",
     "size",
@@ -225,9 +230,8 @@ function checkFontProperties(fontItem, checkStrict = true) {
   for (const prop in fontItem) {
     if (prop === "__type__") continue; // Skip special field in options definition
     if (!Object.prototype.hasOwnProperty.call(fontItem, prop)) continue;
-    expect(knownProperties).to.include(
+    expect(knownProperties, "Unknown font option '" + prop + "'").toContain(
       prop,
-      "Unknown font option '" + prop + "'",
     );
   }
 
@@ -236,18 +240,21 @@ function checkFontProperties(fontItem, checkStrict = true) {
   // All known properties should be present
   const keys = Object.keys(fontItem);
   for (const prop of knownProperties) {
-    expect(keys).to.include(prop, "Missing known font option '" + prop + "'");
+    expect(keys, "Missing known font option '" + prop + "'").toContain(prop);
   }
 }
 
 describe("Network", function () {
-  before(function () {
-    this.jsdom_global = canvasMockify("<div id='mynetwork'></div>");
-    this.container = document.getElementById("mynetwork");
+  let cleanupCanvasMock;
+  let container;
+
+  beforeAll(function () {
+    cleanupCanvasMock = canvasMockify("<div id='mynetwork'></div>");
+    container = document.getElementById("mynetwork");
   });
 
-  after(function () {
-    this.jsdom_global();
+  afterAll(function () {
+    cleanupCanvasMock();
   });
 
   /////////////////////////////////////////////////////
@@ -257,8 +264,8 @@ describe("Network", function () {
   /*
    * Simplify network creation for local tests
    */
-  function createNetwork(options) {
-    const [network] = createSampleNetwork(options);
+  function createNetwork(expect, options) {
+    const [network] = createSampleNetwork(expect, options);
 
     return network;
   }
@@ -283,17 +290,17 @@ describe("Network", function () {
     return undefined;
   }
 
-  function checkChooserValues(item, chooser, labelChooser) {
+  function checkChooserValues(expect, item, chooser, labelChooser) {
     if (chooser === "function") {
-      expect(item.chooser).to.be.a("function");
+      expect(typeof item.chooser).toBe("function");
     } else {
-      expect(item.chooser).to.equal(chooser);
+      expect(item.chooser).toBe(chooser);
     }
 
     if (labelChooser === "function") {
-      expect(item.labelModule.fontOptions.chooser).to.be.a("function");
+      expect(typeof item.labelModule.fontOptions.chooser).toBe("function");
     } else {
-      expect(item.labelModule.fontOptions.chooser).to.equal(labelChooser);
+      expect(item.labelModule.fontOptions.chooser).toBe(labelChooser);
     }
   }
 
@@ -327,45 +334,123 @@ describe("Network", function () {
    * remain unchanged.
    * TODO: extend test for all API calls with options, see #3548
    */
-  it("does not change the options object passed to fit()", function () {
-    const [network] = createSampleNetwork({});
+  it("does not change the options object passed to fit()", function ({
+    expect,
+  }) {
+    const [network] = createSampleNetwork(expect, {});
     const options = {};
     network.fit(options);
 
     // options should still be empty
     for (const prop in options) {
       if (Object.prototype.hasOwnProperty.call(options, prop)) {
-        expect(options).to.not.have.property(
-          prop,
+        expect(
+          options,
           "No properties should be present in options, detected property: " +
             prop,
-        );
+        ).not.toHaveProperty(prop);
       }
     }
   });
 
-  it("does not crash when dataChanged is triggered when setting options on first initialization ", function () {
+  it("ignores box borderRadius in getBoundingBox() and fit()", function ({
+    expect,
+  }) {
+    const nodes = new DataSet([
+      { id: 1, x: -300, y: 0 },
+      { id: 2, x: 500, y: 100 },
+    ]);
+    const network = new Network(
+      container,
+      { nodes, edges: [] },
+      { physics: false, nodes: { shape: "box" } },
+    );
+
+    const canvas = network.canvas.frame.canvas;
+    try {
+      // Give the canvas a viewport so fit() computes the zoom.
+      Object.defineProperties(canvas, {
+        clientWidth: { value: 400, configurable: true },
+        clientHeight: { value: 300, configurable: true },
+      });
+
+      const fitWithRadius = (borderRadius) => {
+        nodes.update({ id: 1, shapeProperties: { borderRadius } });
+        network.fit();
+        return {
+          bounds: { ...network.getBoundingBox(1) },
+          scale: network.getScale(),
+          position: network.getViewPosition(),
+        };
+      };
+
+      const square = fitWithRadius(0);
+      expect(square.scale).toBeLessThan(1);
+      expect(fitWithRadius(100)).toStrictEqual(square);
+    } finally {
+      delete canvas.clientWidth;
+      delete canvas.clientHeight;
+      network.destroy();
+    }
+  });
+
+  it("does not crash when dataChanged is triggered when setting options on first initialization ", function ({
+    expect,
+  }) {
     // The init should succeed without an error thrown.
     let options = {
       nodes: {
         physics: false, // any value here triggered the error
       },
     };
-    createSampleNetwork(options);
+    createSampleNetwork(expect, options);
 
     // Do the other values as well that can cause this./
     // 'any values' applies here as well, expecting no throw
     options = { edges: { physics: false } };
-    createSampleNetwork(options);
+    createSampleNetwork(expect, options);
 
     options = { nodes: { hidden: false } };
-    createSampleNetwork(options);
+    createSampleNetwork(expect, options);
 
     options = { edges: { hidden: false } };
-    createSampleNetwork(options);
+    createSampleNetwork(expect, options);
   });
 
-  it("can deal with null data", function () {
+  it("pans the view in addEdgeMode after dragging a node", function ({
+    expect,
+  }) {
+    const network = new Network(
+      container,
+      { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+      { physics: false },
+    );
+
+    function drag(from, to) {
+      const events = network.body.eventListeners;
+      events.onTouch({ center: from });
+      events.onDragStart({ center: from, srcEvent: {} });
+      events.onDrag({ center: to, srcEvent: {} });
+      events.onDragEnd({ center: to });
+    }
+
+    try {
+      network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+      // Draw the node once for hit testing on the mock canvas.
+      network.body.nodes[1].draw(network.canvas.getContext());
+      drag({ x: 0, y: 0 }, { x: 20, y: 10 });
+      expect(network.getPosition(1)).toStrictEqual({ x: 20, y: 10 });
+
+      network.addEdgeMode();
+      drag({ x: 100, y: 100 }, { x: 140, y: 85 });
+      expect(network.getPosition(1)).toStrictEqual({ x: 20, y: 10 });
+      expect(network.getViewPosition()).toStrictEqual({ x: -40, y: 15 });
+    } finally {
+      network.destroy();
+    }
+  });
+
+  it("can deal with null data", function ({ expect }) {
     // While we're at it, try out other silly values as well
     // All the following are wrong, but none should lead to a crash
     const awkwardData = [null, [1, 2, 3], 42, "meow"];
@@ -374,27 +459,214 @@ describe("Network", function () {
 
     for (let n = 0; n < awkwardData.length; ++n) {
       const network = new Network(container, awkwardData[n], {}); // Should not throw
-      expect(network).to.be.an.instanceof(Network);
+      expect(network).toBeInstanceOf(Network);
     }
   });
 
+  describe("selection after data removal", function () {
+    it("keeps only surviving nodes and edges in the selection", function ({
+      expect,
+    }) {
+      const [network, { nodes, edges }] = createSampleNetwork(expect, {
+        physics: false,
+      });
+      try {
+        const [first, second] = edges.getIds();
+        network.setSelection(
+          { nodes: [1, 11], edges: [first, second] },
+          { highlightEdges: false },
+        );
+        let deselections = 0;
+        network.on("deselectNode", () => deselections++);
+        network.on("deselectEdge", () => deselections++);
+        edges.remove(first);
+        nodes.remove(1);
+        expect(network.getSelection()).toStrictEqual({
+          nodes: [11],
+          edges: [second],
+        });
+        // The next pointer interaction should not report data removals as user deselections.
+        network.selectionHandler.commitAndEmit({ x: 0, y: 0 }, {});
+        expect(deselections).toBe(0);
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("keeps the manipulation toolbar usable after deleting the selection", function ({
+      expect,
+    }) {
+      const [network] = createSampleNetwork(expect, {
+        physics: false,
+        manipulation: true,
+      });
+      const container = document.getElementById("mynetwork");
+      try {
+        network.selectNodes([1]);
+        network.enableEditMode();
+        expect(container.querySelector(".vis-delete")).not.toBeNull();
+        network.deleteSelected();
+        expect(container.querySelector(".vis-delete")).toBeNull();
+        expect(() => network.deleteSelected()).not.toThrow();
+        expect(container.querySelector(".vis-add")).not.toBeNull();
+      } finally {
+        network.destroy();
+      }
+    });
+  });
+
+  describe("switching to the hierarchical layout", function () {
+    // Physics would be turned on by the layout if it wasn't disabled here too.
+    const hierarchical = (enabled) => ({
+      layout: { hierarchical: { enabled } },
+      physics: false,
+    });
+
+    const createLeveledNetwork = (container, smooth) =>
+      new Network(
+        container,
+        {
+          nodes: [
+            { id: 1, level: 0 },
+            { id: 2, level: 1 },
+            { id: 3, level: 1 },
+            { id: 4, level: 3 },
+          ],
+          edges: [
+            { id: "1-2", from: 1, to: 2 },
+            { id: "1-3", from: 1, to: 3 },
+            { id: "3-4", from: 3, to: 4 },
+          ].map((edge) => (smooth === undefined ? edge : { ...edge, smooth })),
+        },
+        { physics: false, layout: { randomSeed: 1 } },
+      );
+
+    const expectFreeSupportNodesInTheMiddle = (expect, network) => {
+      Object.values(network.body.edges).forEach(({ edgeType, from, to }) => {
+        if (edgeType.via !== undefined) {
+          expect(edgeType.via.x).toBe((from.x + to.x) / 2);
+          expect(edgeType.via.y).toBe((from.y + to.y) / 2);
+          expect(edgeType.via.options.fixed).toMatchObject({
+            x: false,
+            y: false,
+          });
+        }
+      });
+    };
+
+    it.for([
+      { name: "default edges", smooth: undefined },
+      { name: "smooth: true", smooth: true },
+      { name: "dynamic edges", smooth: { enabled: true, type: "dynamic" } },
+    ])(
+      "places nodes with levels the same as with straight edges, $name",
+      function ({ smooth }, { expect }) {
+        const straight = createLeveledNetwork(container, false);
+        const network = createLeveledNetwork(container, smooth);
+
+        try {
+          expect(network.body.nodes).toHaveProperty("edgeId:1-2");
+
+          for (let i = 0; i < 2; ++i) {
+            straight.setOptions(hierarchical(true));
+            network.setOptions(hierarchical(true));
+
+            expect(network.getPositions([1, 2, 3, 4])).toStrictEqual(
+              straight.getPositions([1, 2, 3, 4]),
+            );
+            expectFreeSupportNodesInTheMiddle(expect, network);
+
+            straight.setOptions(hierarchical(false));
+            network.setOptions(hierarchical(false));
+          }
+        } finally {
+          straight.destroy();
+          network.destroy();
+        }
+      },
+    );
+
+    it("switches and restores dynamic curves for numeric edge IDs", function ({
+      expect,
+    }) {
+      const network = createLeveledNetwork(container, false);
+
+      try {
+        network.body.data.edges.add({
+          id: 0,
+          from: 1,
+          to: 4,
+          smooth: { enabled: true, type: "dynamic" },
+        });
+
+        network.setOptions(hierarchical(true));
+        expect(network.body.edges[0].options.smooth.type).toBe("horizontal");
+
+        network.setOptions(hierarchical(false));
+        expect(network.body.edges[0].options.smooth.type).toBe("dynamic");
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("places clusters with a level the same as with straight edges", function ({
+      expect,
+    }) {
+      const straight = createLeveledNetwork(container, false);
+      const network = createLeveledNetwork(container);
+
+      try {
+        const [expected, actual] = [straight, network].map((instance) => {
+          instance.cluster({
+            joinCondition: ({ id }) => id === 3 || id === 4,
+            clusterNodeProperties: { id: "cluster", level: 1 },
+          });
+          instance.setOptions(hierarchical(true));
+          return instance.getPositions([1, 2, "cluster"]);
+        });
+
+        expect(actual).toStrictEqual(expected);
+        expectFreeSupportNodesInTheMiddle(expect, network);
+      } finally {
+        straight.destroy();
+        network.destroy();
+      }
+    });
+
+    it("still throws if only some of the nodes have a level", function ({
+      expect,
+    }) {
+      const network = createLeveledNetwork(container);
+
+      try {
+        network.body.data.nodes.add({ id: 5 });
+
+        expect(() => network.setOptions(hierarchical(true))).toThrow(
+          "levels have to be defined for all nodes",
+        );
+      } finally {
+        network.destroy();
+      }
+    });
+  });
+
   describe("Node", function () {
-    it("has known font options", function () {
-      const network = createNetwork({});
-      checkFontProperties(network.nodesHandler.defaultOptions.font);
-      checkFontProperties(allOptions.nodes.font);
-      checkFontProperties(configureOptions.nodes.font, false);
+    it("has known font options", function ({ expect }) {
+      const network = createNetwork(expect, {});
+      checkFontProperties(expect, network.nodesHandler.defaultOptions.font);
+      checkFontProperties(expect, allOptions.nodes.font);
+      checkFontProperties(expect, configureOptions.nodes.font, false);
     });
 
     /**
      * NOTE: choosify tests of Node and Edge are parallel
      * TODO: consolidate this is necessary
      */
-    it("properly handles choosify input", function () {
+    it("properly handles choosify input", function ({ expect }) {
       // check defaults
       let options = {};
-      let network = createNetwork(options);
-      checkChooserValues(firstNode(network), true, true);
+      let network = createNetwork(expect, options);
+      checkChooserValues(expect, firstNode(network), true, true);
 
       // There's no point in checking invalid values here; these are detected by the options parser
       // and subsequently handled as missing input, thus assigned defaults
@@ -402,12 +674,12 @@ describe("Network", function () {
       // check various combinations of valid input
 
       options = { nodes: { chosen: false } };
-      network = createNetwork(options);
-      checkChooserValues(firstNode(network), false, false);
+      network = createNetwork(expect, options);
+      checkChooserValues(expect, firstNode(network), false, false);
 
       options = { nodes: { chosen: { node: true, label: false } } };
-      network = createNetwork(options);
-      checkChooserValues(firstNode(network), true, false);
+      network = createNetwork(expect, options);
+      checkChooserValues(expect, firstNode(network), true, false);
 
       options = {
         nodes: {
@@ -417,8 +689,8 @@ describe("Network", function () {
           },
         },
       };
-      network = createNetwork(options);
-      checkChooserValues(firstNode(network), true, "function");
+      network = createNetwork(expect, options);
+      checkChooserValues(expect, firstNode(network), true, "function");
 
       options = {
         nodes: {
@@ -428,28 +700,144 @@ describe("Network", function () {
           },
         },
       };
-      network = createNetwork(options);
-      checkChooserValues(firstNode(network), "function", false);
+      network = createNetwork(expect, options);
+      checkChooserValues(expect, firstNode(network), "function", false);
     });
   }); // Node
 
   describe("Edge", function () {
-    it("has known font options", function () {
-      const network = createNetwork({});
-      checkFontProperties(network.edgesHandler.defaultOptions.font);
-      checkFontProperties(allOptions.edges.font);
-      checkFontProperties(configureOptions.edges.font, false);
+    it("keeps the default curved add-edge preview when controlEdgeStyle is not set", function ({
+      expect,
+    }) {
+      const network = new Network(
+        container,
+        { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+        { physics: false, edges: { smooth: false } },
+      );
+      try {
+        network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+        firstNode(network).draw(network.canvas.getContext());
+        network.addEdgeMode();
+        network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+        network.body.eventListeners.onDrag({ center: { x: 80, y: 20 } });
+
+        expect(firstEdge(network).options.smooth).toMatchObject({
+          enabled: true,
+          type: "continuous",
+          roundness: 0.5,
+        });
+        expect(firstEdge(network).edgeType.getPoint(0.5)).not.toStrictEqual({
+          x: 40,
+          y: 10,
+        });
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("applies manipulation.controlEdgeStyle to the add-edge preview", function ({
+      expect,
+    }) {
+      const network = new Network(
+        container,
+        { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+        {
+          physics: false,
+          manipulation: {
+            enabled: false,
+            controlEdgeStyle: {
+              smooth: false,
+              dashes: true,
+              color: "#ff0000",
+            },
+          },
+        },
+      );
+      try {
+        network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+        firstNode(network).draw(network.canvas.getContext());
+        network.addEdgeMode();
+        network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+        network.body.eventListeners.onDrag({ center: { x: 80, y: 20 } });
+
+        const previewEdge = firstEdge(network);
+        expect(previewEdge.edgeType.getPoint(0.5)).toStrictEqual({
+          x: 40,
+          y: 10,
+        });
+        expect(previewEdge.options.dashes).toBe(true);
+        expect(previewEdge.options.color.color).toBe("#ff0000");
+        expect(previewEdge.options.physics).toBe(false);
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("cleans up dynamic control edges and their support nodes", function ({
+      expect,
+    }) {
+      const network = new Network(
+        container,
+        { nodes: [{ id: 1, x: 0, y: 0, shape: "dot" }], edges: [] },
+        {
+          physics: false,
+          manipulation: {
+            enabled: false,
+            controlEdgeStyle: {
+              smooth: {
+                enabled: true,
+                type: "dynamic",
+              },
+            },
+          },
+        },
+      );
+      try {
+        const listenersBefore = network.listeners(
+          "_repositionBezierNodes",
+        ).length;
+
+        network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+        firstNode(network).draw(network.canvas.getContext());
+        network.addEdgeMode();
+        network.body.eventListeners.onTouch({ center: { x: 0, y: 0 } });
+        network.body.eventListeners.onDrag({ center: { x: 80, y: 20 } });
+
+        const previewEdge = firstEdge(network);
+        const viaNodeId = "edgeId:" + previewEdge.id;
+        expect(network.body.nodes[viaNodeId]).not.toBeUndefined();
+        expect(network.listeners("_repositionBezierNodes").length).toBe(
+          listenersBefore + 1,
+        );
+
+        network.disableEditMode();
+
+        expect(network.body.edges[previewEdge.id]).toBeUndefined();
+        expect(network.body.nodes[viaNodeId]).toBeUndefined();
+        expect(network.listeners("_repositionBezierNodes").length).toBe(
+          listenersBefore,
+        );
+      } finally {
+        network.destroy();
+      }
+    });
+
+    it("has known font options", function ({ expect }) {
+      const network = createNetwork(expect, {});
+      checkFontProperties(expect, network.edgesHandler.defaultOptions.font);
+      checkFontProperties(expect, allOptions.edges.font);
+      checkFontProperties(expect, configureOptions.edges.font, false);
     });
 
     /**
      * NOTE: choosify tests of Node and Edge are parallel
      * TODO: consolidate this is necessary
      */
-    it("properly handles choosify input", function () {
+    it("properly handles choosify input", function ({ expect }) {
       // check defaults
       let options = {};
-      let network = createNetwork(options);
-      checkChooserValues(firstEdge(network), true, true);
+      let network = createNetwork(expect, options);
+      checkChooserValues(expect, firstEdge(network), true, true);
 
       // There's no point in checking invalid values here; these are detected by the options parser
       // and subsequently handled as missing input, thus assigned defaults
@@ -457,12 +845,12 @@ describe("Network", function () {
       // check various combinations of valid input
 
       options = { edges: { chosen: false } };
-      network = createNetwork(options);
-      checkChooserValues(firstEdge(network), false, false);
+      network = createNetwork(expect, options);
+      checkChooserValues(expect, firstEdge(network), false, false);
 
       options = { edges: { chosen: { edge: true, label: false } } };
-      network = createNetwork(options);
-      checkChooserValues(firstEdge(network), true, false);
+      network = createNetwork(expect, options);
+      checkChooserValues(expect, firstEdge(network), true, false);
 
       options = {
         edges: {
@@ -472,8 +860,8 @@ describe("Network", function () {
           },
         },
       };
-      network = createNetwork(options);
-      checkChooserValues(firstEdge(network), true, "function");
+      network = createNetwork(expect, options);
+      checkChooserValues(expect, firstEdge(network), true, "function");
 
       options = {
         edges: {
@@ -483,8 +871,8 @@ describe("Network", function () {
           },
         },
       };
-      network = createNetwork(options);
-      checkChooserValues(firstEdge(network), "function", false);
+      network = createNetwork(expect, options);
+      checkChooserValues(expect, firstEdge(network), "function", false);
     });
 
     /*
@@ -519,7 +907,9 @@ describe("Network", function () {
      * The issue is that changing color options is not registered in the nodes.
      * We test the updates the color options in the general edges options here.
      */
-    it("sets inherit color option for edges on call to Network.setOptions()", function () {
+    it("sets inherit color option for edges on call to Network.setOptions()", function ({
+      expect,
+    }) {
       const container = document.getElementById("mynetwork");
       const data = createDataforColorChange();
 
@@ -530,37 +920,37 @@ describe("Network", function () {
       // Test passing options on init.
       let network = new Network(container, data, options);
       let edges = network.body.edges;
-      expect(edges[1].options.color.inherit).to.equal("to"); // new default
-      expect(edges[2].options.color.inherit).to.equal("to"); // set in edge
-      expect(edges[3].options.color.inherit).to.equal(false); // has explicit color
-      expect(edges[4].options.color.inherit).to.equal("from"); // set in edge
+      expect(edges[1].options.color.inherit).toBe("to"); // new default
+      expect(edges[2].options.color.inherit).toBe("to"); // set in edge
+      expect(edges[3].options.color.inherit).toBe(false); // has explicit color
+      expect(edges[4].options.color.inherit).toBe("from"); // set in edge
 
       // Sanity check: colors should still be defaults
-      expect(edges[1].options.color.color).to.equal(
+      expect(edges[1].options.color.color).toBe(
         network.edgesHandler.options.color.color,
       );
 
       // Override the color value - inherit returns to default
       network.setOptions({ edges: { color: {} } });
-      expect(edges[1].options.color.inherit).to.equal("from"); // default
-      expect(edges[2].options.color.inherit).to.equal("to"); // set in edge
-      expect(edges[3].options.color.inherit).to.equal(false); // has explicit color
-      expect(edges[4].options.color.inherit).to.equal("from"); // set in edge
+      expect(edges[1].options.color.inherit).toBe("from"); // default
+      expect(edges[2].options.color.inherit).toBe("to"); // set in edge
+      expect(edges[3].options.color.inherit).toBe(false); // has explicit color
+      expect(edges[4].options.color.inherit).toBe("from"); // set in edge
 
       // Check no options
       network = new Network(container, data, {});
       edges = network.body.edges;
-      expect(edges[1].options.color.inherit).to.equal("from"); // default
-      expect(edges[2].options.color.inherit).to.equal("to"); // set in edge
-      expect(edges[3].options.color.inherit).to.equal(false); // has explicit color
-      expect(edges[4].options.color.inherit).to.equal("from"); // set in edge
+      expect(edges[1].options.color.inherit).toBe("from"); // default
+      expect(edges[2].options.color.inherit).toBe("to"); // set in edge
+      expect(edges[3].options.color.inherit).toBe(false); // has explicit color
+      expect(edges[4].options.color.inherit).toBe("from"); // set in edge
 
       // Set new value
       network.setOptions(options);
-      expect(edges[1].options.color.inherit).to.equal("to");
-      expect(edges[2].options.color.inherit).to.equal("to"); // set in edge
-      expect(edges[3].options.color.inherit).to.equal(false); // has explicit color
-      expect(edges[4].options.color.inherit).to.equal("from"); // set in edge
+      expect(edges[1].options.color.inherit).toBe("to");
+      expect(edges[2].options.color.inherit).toBe("to"); // set in edge
+      expect(edges[3].options.color.inherit).toBe(false); // has explicit color
+      expect(edges[4].options.color.inherit).toBe("from"); // set in edge
 
       /*
     // Useful for debugging
@@ -573,30 +963,146 @@ describe("Network", function () {
 */
     });
 
-    it("sets inherit color option for specific edge", function () {
+    describe("labelPosition", function () {
+      /**
+       * Two nodes on a horizontal line and three straight edges between them,
+       * one of them running the other way.
+       * @returns {object} data for a network
+       */
+      function createData() {
+        return {
+          nodes: new DataSet([
+            { id: 1, x: 0, y: 0 },
+            { id: 2, x: 300, y: 0 },
+          ]),
+          edges: new DataSet([
+            { id: "a", from: 1, to: 2, label: "a" },
+            { id: "b", from: 1, to: 2, label: "b", labelPosition: 0.75 },
+            { id: "c", from: 2, to: 1, label: "c" },
+          ]),
+        };
+      }
+      const options = { physics: false, edges: { smooth: false } };
+      const labelX = (edge) =>
+        edge._getLabelPoint(edge.edgeType.getViaNode()).x;
+
+      it("defaults to the middle of the edge", function ({ expect }) {
+        const network = new Network(
+          document.getElementById("mynetwork"),
+          createData(),
+          options,
+        );
+        const edges = network.body.edges;
+        expect(edges.a.options.labelPosition).toBe(0.5);
+        expect(labelX(edges.a)).toBe(150);
+      });
+
+      it("is measured from the from end, per edge and globally", function ({
+        expect,
+      }) {
+        const network = new Network(
+          document.getElementById("mynetwork"),
+          createData(),
+          { ...options, edges: { ...options.edges, labelPosition: 0.25 } },
+        );
+        const edges = network.body.edges;
+        expect(labelX(edges.a)).toBe(75); // global
+        expect(labelX(edges.b)).toBe(225); // own value wins
+        expect(labelX(edges.c)).toBe(225); // 0.25 from its from end, node 2
+
+        network.setOptions({ edges: { labelPosition: 0.1 } });
+        expect(labelX(edges.a)).toBe(30);
+        expect(labelX(edges.b)).toBe(225);
+      });
+
+      it("goes back to the global value when set to null", function ({
+        expect,
+      }) {
+        const data = createData();
+        const network = new Network(
+          document.getElementById("mynetwork"),
+          data,
+          {
+            ...options,
+            edges: { ...options.edges, labelPosition: 0.2 },
+          },
+        );
+        data.edges.update({ id: "b", labelPosition: null });
+        expect(labelX(network.body.edges.b)).toBe(60);
+      });
+
+      it("is clamped to the edge and ignores invalid values", function ({
+        expect,
+      }) {
+        const data = createData();
+        const network = new Network(
+          document.getElementById("mynetwork"),
+          data,
+          options,
+        );
+        const edges = network.body.edges;
+        data.edges.update({ id: "a", labelPosition: 1.5 });
+        expect(labelX(edges.a)).toBe(300);
+        data.edges.update({ id: "a", labelPosition: -1 });
+        expect(labelX(edges.a)).toBe(0);
+
+        const error = console.error;
+        const logged = [];
+        console.error = (msg) => logged.push(msg);
+        try {
+          data.edges.update({ id: "b", labelPosition: "start" });
+        } finally {
+          console.error = error;
+        }
+        expect(logged).toStrictEqual(["labelPosition is not a valid number"]);
+        expect(labelX(edges.b)).toBe(150); // back to the default
+      });
+
+      it("moves the label's box and the point hit-testing uses", function ({
+        expect,
+      }) {
+        const network = new Network(
+          document.getElementById("mynetwork"),
+          createData(),
+          { ...options, edges: { ...options.edges, labelPosition: 0.25 } },
+        );
+        const edge = network.body.edges.a;
+        const ctx = network.canvas.getContext();
+        edge.labelModule.getTextSize(ctx, false, false);
+        edge._getRotation(ctx); // the call drawLabel makes to size the label
+        const size = edge.labelModule.getSize();
+        expect(size.left + size.width / 2).toBeCloseTo(75, 9);
+        // getItemsOnPoint() measures clicks and hovers from this point
+        expect(edge._getRotation().x).toBe(75);
+      });
+    });
+
+    it("sets inherit color option for specific edge", function ({ expect }) {
       const container = document.getElementById("mynetwork");
       const data = createDataforColorChange();
 
       // Check no options
       const network = new Network(container, data, {});
       const edges = network.body.edges;
-      expect(edges[1].options.color.inherit).to.equal("from"); // default
-      expect(edges[2].options.color.inherit).to.equal("to"); // set in edge
-      expect(edges[3].options.color.inherit).to.equal(false); // has explicit color
-      expect(edges[4].options.color.inherit).to.equal("from"); // set in edge
+      expect(edges[1].options.color.inherit).toBe("from"); // default
+      expect(edges[2].options.color.inherit).toBe("to"); // set in edge
+      expect(edges[3].options.color.inherit).toBe(false); // has explicit color
+      expect(edges[4].options.color.inherit).toBe("from"); // set in edge
 
       // Set new value
       data.edges.update({ id: 1, color: { inherit: "to" } });
-      expect(edges[1].options.color.inherit).to.equal("to"); // Only this changed
-      expect(edges[2].options.color.inherit).to.equal("to");
-      expect(edges[3].options.color.inherit).to.equal(false); // has explicit color
-      expect(edges[4].options.color.inherit).to.equal("from");
+      expect(edges[1].options.color.inherit).toBe("to"); // Only this changed
+      expect(edges[2].options.color.inherit).toBe("to");
+      expect(edges[3].options.color.inherit).toBe(false); // has explicit color
+      expect(edges[4].options.color.inherit).toBe("from");
     });
 
     /**
      * Perhaps TODO: add unit test for passing string value for color option
      */
-    it("sets color value for edges on call to Network.setOptions()", function () {
+    it("sets color value for edges on call to Network.setOptions()", function ({
+      expect,
+    }) {
       const container = document.getElementById("mynetwork");
       const data = createDataforColorChange();
 
@@ -610,46 +1116,48 @@ describe("Network", function () {
       // Test passing options on init.
       let network = new Network(container, data, options);
       let edges = network.body.edges;
-      expect(edges[1].options.color.color).to.equal(color);
-      expect(edges[1].options.color.inherit).to.equal(false); // Explicit color, so no inherit
-      expect(edges[2].options.color.color).to.equal(color);
-      expect(edges[2].options.color.inherit).to.equal("to"); // Local value overrides! (bug according to docs)
-      expect(edges[3].options.color.color).to.not.equal(color); // Has own value
-      expect(edges[3].options.color.inherit).to.equal(false); // Explicit color, so no inherit
-      expect(edges[4].options.color.color).to.equal(color);
+      expect(edges[1].options.color.color).toBe(color);
+      expect(edges[1].options.color.inherit).toBe(false); // Explicit color, so no inherit
+      expect(edges[2].options.color.color).toBe(color);
+      expect(edges[2].options.color.inherit).toBe("to"); // Local value overrides! (bug according to docs)
+      expect(edges[3].options.color.color).not.toBe(color); // Has own value
+      expect(edges[3].options.color.inherit).toBe(false); // Explicit color, so no inherit
+      expect(edges[4].options.color.color).toBe(color);
 
       // Override the color value - all should return to default
       network.setOptions({ edges: { color: {} } });
-      expect(edges[1].options.color.color).to.equal(defaultColor);
-      expect(edges[1].options.color.inherit).to.equal("from");
-      expect(edges[2].options.color.color).to.equal(defaultColor);
-      expect(edges[3].options.color.color).to.not.equal(color); // Has own value
-      expect(edges[4].options.color.color).to.equal(defaultColor);
+      expect(edges[1].options.color.color).toBe(defaultColor);
+      expect(edges[1].options.color.inherit).toBe("from");
+      expect(edges[2].options.color.color).toBe(defaultColor);
+      expect(edges[3].options.color.color).not.toBe(color); // Has own value
+      expect(edges[4].options.color.color).toBe(defaultColor);
 
       // Check no options
       network = new Network(container, data, {});
       edges = network.body.edges;
       // At this point, color has not changed yet
-      expect(edges[1].options.color.color).to.equal(defaultColor);
-      expect(edges[1].options.color.highlight).to.equal(defaultColor);
-      expect(edges[1].options.color.inherit).to.equal("from");
-      expect(edges[3].options.color.color).to.not.equal(color); // Has own value
+      expect(edges[1].options.color.color).toBe(defaultColor);
+      expect(edges[1].options.color.highlight).toBe(defaultColor);
+      expect(edges[1].options.color.inherit).toBe("from");
+      expect(edges[3].options.color.color).not.toBe(color); // Has own value
 
       // Set new Value
       network.setOptions(options);
-      expect(edges[1].options.color.color).to.equal(color);
-      expect(edges[1].options.color.highlight).to.equal(defaultColor); // Should not be changed
-      expect(edges[1].options.color.inherit).to.equal(false); // Explicit color, so no inherit
-      expect(edges[2].options.color.color).to.equal(color);
-      expect(edges[3].options.color.color).to.not.equal(color); // Has own value
-      expect(edges[4].options.color.color).to.equal(color);
+      expect(edges[1].options.color.color).toBe(color);
+      expect(edges[1].options.color.highlight).toBe(defaultColor); // Should not be changed
+      expect(edges[1].options.color.inherit).toBe(false); // Explicit color, so no inherit
+      expect(edges[2].options.color.color).toBe(color);
+      expect(edges[3].options.color.color).not.toBe(color); // Has own value
+      expect(edges[4].options.color.color).toBe(color);
     });
 
     /**
      * Unit test for fix of #3500
      * Checking to make sure edges that become unconnected due to node removal get reconnected
      */
-    it.skip("has reconnected edges (problems since mocha 4)", function () {
+    it.skip("has reconnected edges (problems since mocha 4)", function ({
+      expect,
+    }) {
       const node1 = { id: 1, label: "test1" };
       const node2 = { id: 2, label: "test2" };
       const nodes = new DataSet([node1, node2]);
@@ -670,14 +1178,14 @@ describe("Network", function () {
 
       let foundEdge = network.body.edges[edge.id];
 
-      expect(foundEdge, "edge is still in state cache").to.be.undefined;
+      expect(foundEdge, "edge is still in state cache").toBeUndefined();
 
       //add node back reconnecting edge
       nodes.add(node2);
 
       foundEdge = network.body.edges[edge.id];
 
-      expect(foundEdge, "edge is missing from state cache").to.not.be.undefined;
+      expect(foundEdge, "edge is missing from state cache").not.toBeUndefined();
     });
   }); // Edge
 
@@ -686,53 +1194,57 @@ describe("Network", function () {
       await new Promise((resolve) => void setTimeout(resolve, 1_000));
     });
 
-    it("properly handles options allowSingleNodeCluster", function () {
-      const sampleNetwork = createSampleNetwork();
+    it("properly handles options allowSingleNodeCluster", function ({
+      expect,
+    }) {
+      const sampleNetwork = createSampleNetwork(expect);
       const [network, data] = sampleNetwork;
       let [, , numNodes, numEdges] = sampleNetwork;
       data.edges.update({ from: 1, to: 11 });
       numEdges += 1;
-      assertNumNodes(network, numNodes);
-      assertNumEdges(network, numEdges);
+      assertNumNodes(expect, network, numNodes);
+      assertNumEdges(expect, network, numEdges);
 
       clusterTo(network, "c1", [3, 4]);
       numNodes += 1; // A clustering node is now hiding two nodes
       numEdges += 1; // One clustering edges now hiding two edges
-      assertNumNodes(network, numNodes, numNodes - 2);
-      assertNumEdges(network, numEdges, numEdges - 2);
+      assertNumNodes(expect, network, numNodes, numNodes - 2);
+      assertNumEdges(expect, network, numEdges, numEdges - 2);
 
       // Cluster of single node should fail, because by default allowSingleNodeCluster == false
       clusterTo(network, "c2", [14]);
-      assertNumNodes(network, numNodes, numNodes - 2); // Nothing changed
-      assertNumEdges(network, numEdges, numEdges - 2);
-      expect(network.body.nodes["c2"]).to.be.undefined; // Cluster not created
+      assertNumNodes(expect, network, numNodes, numNodes - 2); // Nothing changed
+      assertNumEdges(expect, network, numEdges, numEdges - 2);
+      expect(network.body.nodes["c2"]).toBeUndefined(); // Cluster not created
 
       // Redo with allowSingleNodeCluster == true
       clusterTo(network, "c2", [14], true);
       numNodes += 1;
       numEdges += 1;
-      assertNumNodes(network, numNodes, numNodes - 3);
-      assertNumEdges(network, numEdges, numEdges - 3);
-      expect(network.body.nodes["c2"]).to.not.be.undefined; // Cluster created
+      assertNumNodes(expect, network, numNodes, numNodes - 3);
+      assertNumEdges(expect, network, numEdges, numEdges - 3);
+      expect(network.body.nodes["c2"]).not.toBeUndefined(); // Cluster created
 
       // allowSingleNodeCluster: true with two nodes
       // removing one clustered node should retain cluster
       clusterTo(network, "c3", [11, 12], true);
       numNodes += 1; // Added cluster
       numEdges += 2;
-      assertNumNodes(network, numNodes, 6);
-      assertNumEdges(network, numEdges, 5);
+      assertNumNodes(expect, network, numNodes, 6);
+      assertNumEdges(expect, network, numEdges, 5);
 
       data.nodes.remove(12);
-      expect(network.body.nodes["c3"]).to.not.be.undefined; // Cluster should still be present
+      expect(network.body.nodes["c3"]).not.toBeUndefined(); // Cluster should still be present
       numNodes -= 1; // removed node
       numEdges -= 3; // cluster edge C3-13 should be removed
-      assertNumNodes(network, numNodes, 6);
-      assertNumEdges(network, numEdges, 4);
+      assertNumNodes(expect, network, numNodes, 6);
+      assertNumEdges(expect, network, numEdges, 4);
     });
 
-    it("removes nested clusters with allowSingleNodeCluster === true", function () {
-      const sampleNetwork = createSampleNetwork();
+    it("removes nested clusters with allowSingleNodeCluster === true", function ({
+      expect,
+    }) {
+      const sampleNetwork = createSampleNetwork(expect);
       const [network, data] = sampleNetwork;
       let [, , numNodes, numEdges] = sampleNetwork;
       // Create a chain of nested clusters, three deep
@@ -741,66 +1253,70 @@ describe("Network", function () {
       clusterTo(network, "c3", ["c2"], true);
       numNodes += 3;
       numEdges += 3;
-      assertNumNodes(network, numNodes, numNodes - 3);
-      assertNumEdges(network, numEdges, numEdges - 3);
-      expect(network.body.nodes["c1"]).to.not.be.undefined;
-      expect(network.body.nodes["c2"]).to.not.be.undefined;
-      expect(network.body.nodes["c3"]).to.not.be.undefined;
+      assertNumNodes(expect, network, numNodes, numNodes - 3);
+      assertNumEdges(expect, network, numEdges, numEdges - 3);
+      expect(network.body.nodes["c1"]).not.toBeUndefined();
+      expect(network.body.nodes["c2"]).not.toBeUndefined();
+      expect(network.body.nodes["c3"]).not.toBeUndefined();
 
       // The whole chain should be removed when the bottom-most node is deleted
       data.nodes.remove(4);
       numNodes -= 4;
       numEdges -= 4;
-      assertNumNodes(network, numNodes);
-      assertNumEdges(network, numEdges);
-      expect(network.body.nodes["c1"]).to.be.undefined;
-      expect(network.body.nodes["c2"]).to.be.undefined;
-      expect(network.body.nodes["c3"]).to.be.undefined;
+      assertNumNodes(expect, network, numNodes);
+      assertNumEdges(expect, network, numEdges);
+      expect(network.body.nodes["c1"]).toBeUndefined();
+      expect(network.body.nodes["c2"]).toBeUndefined();
+      expect(network.body.nodes["c3"]).toBeUndefined();
     });
 
     /**
      * Check on fix for #1218
      */
-    it("connects a new edge to a clustering node instead of the clustered node", function () {
-      const sampleNetwork = createSampleNetwork();
+    it("connects a new edge to a clustering node instead of the clustered node", function ({
+      expect,
+    }) {
+      const sampleNetwork = createSampleNetwork(expect);
       const [network, data] = sampleNetwork;
       let [, , numNodes, numEdges] = sampleNetwork;
 
       createCluster(network);
       numNodes += 1; // A clustering node is now hiding two nodes
       numEdges += 2; // Two clustering edges now hide two edges
-      assertNumNodes(network, numNodes, numNodes - 2);
-      assertNumEdges(network, numEdges, numEdges - 2);
+      assertNumNodes(expect, network, numNodes, numNodes - 2);
+      assertNumEdges(expect, network, numEdges, numEdges - 2);
 
       //console.log("Creating node 21")
       data.nodes.update([{ id: 21, label: "21" }]);
       numNodes += 1; // New unconnected node added
-      assertNumNodes(network, numNodes, numNodes - 2);
-      assertNumEdges(network, numEdges, numEdges - 2); // edges unchanged
+      assertNumNodes(expect, network, numNodes, numNodes - 2);
+      assertNumEdges(expect, network, numEdges, numEdges - 2); // edges unchanged
 
       //console.log("Creating edge 21 pointing to 1");
       // '1' is part of the cluster so should
       // connect to cluster instead
       data.edges.update([{ from: 21, to: 1 }]);
       numEdges += 2; // A new clustering edge is hiding a new edge
-      assertNumNodes(network, numNodes, numNodes - 2); // nodes unchanged
-      assertNumEdges(network, numEdges, numEdges - 3);
+      assertNumNodes(expect, network, numNodes, numNodes - 2); // nodes unchanged
+      assertNumEdges(expect, network, numEdges, numEdges - 3);
     });
 
     /**
      * Check on fix for #1315
      */
-    it("can uncluster a clustered node when a node is removed that has an edge to that cluster", function () {
+    it("can uncluster a clustered node when a node is removed that has an edge to that cluster", function ({
+      expect,
+    }) {
       // NOTE: this block is same as previous test
-      const sampleNetwork = createSampleNetwork();
+      const sampleNetwork = createSampleNetwork(expect);
       const [network, data] = sampleNetwork;
       let [, , numNodes, numEdges] = sampleNetwork;
 
       createCluster(network);
       numNodes += 1; // A clustering node is now hiding two nodes
       numEdges += 2; // Two clustering edges now hide two edges
-      assertNumNodes(network, numNodes, numNodes - 2);
-      assertNumEdges(network, numEdges, numEdges - 2);
+      assertNumNodes(expect, network, numNodes, numNodes - 2);
+      assertNumEdges(expect, network, numEdges, numEdges - 2);
       // End block same as previous test
 
       //console.log("removing 12");
@@ -815,22 +1331,24 @@ describe("Network", function () {
       // 12 was connected to 11, which is clustered
       numNodes -= 1; // 12 removed, one less node
       numEdges -= 3; // clustering edge c1-12 and 2 edges of 12 gone
-      assertNumNodes(network, numNodes, numNodes - 2);
-      assertNumEdges(network, numEdges, numEdges - 1);
+      assertNumNodes(expect, network, numNodes, numNodes - 2);
+      assertNumEdges(expect, network, numEdges, numEdges - 1);
 
       //console.log("Unclustering c1");
       network.openCluster("c1");
       numNodes -= 1; // cluster node removed, one less node
       numEdges -= 1; // clustering edge gone, regular edge visible
-      assertNumNodes(network, numNodes, numNodes); // all are visible again
-      assertNumEdges(network, numEdges, numEdges); // all are visible again
+      assertNumNodes(expect, network, numNodes, numNodes); // all are visible again
+      assertNumEdges(expect, network, numEdges, numEdges); // all are visible again
     });
 
     /**
      * Check on fix for #1291
      */
-    it("can remove a node inside a cluster and then open that cluster", function () {
-      const sampleNetwork = createSampleNetwork();
+    it("can remove a node inside a cluster and then open that cluster", function ({
+      expect,
+    }) {
+      const sampleNetwork = createSampleNetwork(expect);
       const [network, data] = sampleNetwork;
       let [, , numNodes, numEdges] = sampleNetwork;
 
@@ -845,22 +1363,22 @@ describe("Network", function () {
       network.cluster(clusterOptionsByData);
       numNodes += 1; // new cluster node
       numEdges += 1; // 1 cluster edge expected
-      assertNumNodes(network, numNodes, numNodes - 3); // 3 clustered nodes
-      assertNumEdges(network, numEdges, numEdges - 3); // 3 edges hidden
+      assertNumNodes(expect, network, numNodes, numNodes - 3); // 3 clustered nodes
+      assertNumEdges(expect, network, numEdges, numEdges - 3); // 3 edges hidden
 
       //console.log("removing node 2, which is inside the cluster");
       data.nodes.remove(2);
       numNodes -= 1; // clustered node removed
       numEdges -= 2; // edges removed hidden in cluster
-      assertNumNodes(network, numNodes, numNodes - 2); // view doesn't change
-      assertNumEdges(network, numEdges, numEdges - 1); // view doesn't change
+      assertNumNodes(expect, network, numNodes, numNodes - 2); // view doesn't change
+      assertNumEdges(expect, network, numEdges, numEdges - 1); // view doesn't change
 
       //console.log("Unclustering c1");
       network.openCluster("c1");
       numNodes -= 1; // cluster node gone
       numEdges -= 1; // cluster edge gone
-      assertNumNodes(network, numNodes, numNodes); // all visible
-      assertNumEdges(network, numEdges, numEdges); // all visible
+      assertNumNodes(expect, network, numNodes, numNodes); // all visible
+      assertNumEdges(expect, network, numEdges, numEdges); // all visible
 
       //log(network);
     });
@@ -909,7 +1427,9 @@ describe("Network", function () {
     /**
      * Check on fix for #3367
      */
-    it("correctly handles edge cases of clusterByEdgeCount()", function () {
+    it("correctly handles edge cases of clusterByEdgeCount()", function ({
+      expect,
+    }) {
       /*
        * Collect clustered id's
        *
@@ -984,7 +1504,7 @@ describe("Network", function () {
             "; " +
             "expected: " +
             JSON.stringify(expected),
-        ).to.be.true;
+        ).toBe(true);
       };
 
       // Should cluster none:
@@ -1016,22 +1536,22 @@ describe("Network", function () {
     /*
      * Helper function, created nested clusters, three deep
      */
-    function createNetwork1() {
-      const sampleNetwork = createSampleNetwork();
+    function createNetwork1(expect) {
+      const sampleNetwork = createSampleNetwork(expect);
       const [network, data] = sampleNetwork;
       let [, , numNodes, numEdges] = sampleNetwork;
 
       clusterTo(network, "c1", [3, 4]);
       numNodes += 1; // new cluster node
       numEdges += 1; // 1 cluster edge expected
-      assertNumNodes(network, numNodes, numNodes - 2); // 2 clustered nodes
-      assertNumEdges(network, numEdges, numEdges - 2); // 2 edges hidden
+      assertNumNodes(expect, network, numNodes, numNodes - 2); // 2 clustered nodes
+      assertNumEdges(expect, network, numEdges, numEdges - 2); // 2 edges hidden
 
       clusterTo(network, "c2", [2, "c1"]);
       numNodes += 1; // new cluster node
       numEdges += 1; // 2 cluster edges expected
-      assertNumNodes(network, numNodes, numNodes - 4); // 4 clustered nodes, including c1
-      assertNumEdges(network, numEdges, numEdges - 4); // 4 edges hidden, including edge for c1
+      assertNumNodes(expect, network, numNodes, numNodes - 4); // 4 clustered nodes, including c1
+      assertNumEdges(expect, network, numEdges, numEdges - 4); // 4 edges hidden, including edge for c1
 
       clusterTo(network, "c3", [1, "c2"]);
       // Attempt at visualization: parentheses belong to the cluster one level above
@@ -1041,30 +1561,32 @@ describe("Network", function () {
       // 14-13-12-11   1  -2 (-3-4)
       numNodes += 1; // new cluster node
       numEdges += 0; // No new cluster edge expected
-      assertNumNodes(network, numNodes, numNodes - 6); // 6 clustered nodes, including c1 and c2
-      assertNumEdges(network, numEdges, numEdges - 5); // 5 edges hidden, including edges for c1 and c2
+      assertNumNodes(expect, network, numNodes, numNodes - 6); // 6 clustered nodes, including c1 and c2
+      assertNumEdges(expect, network, numEdges, numEdges - 5); // 5 edges hidden, including edges for c1 and c2
 
       return [network, data, numNodes, numEdges];
     }
 
-    it("opens clusters automatically when nodes deleted", function () {
-      let [network, data, numNodes, numEdges] = createSampleNetwork();
+    it("opens clusters automatically when nodes deleted", function ({
+      expect,
+    }) {
+      let [network, data, numNodes, numEdges] = createSampleNetwork(expect);
 
       // Simple case: cluster of two nodes, delete one node
       clusterTo(network, "c1", [3, 4]);
       numNodes += 1; // new cluster node
       numEdges += 1; // 1 cluster edge expected
-      assertNumNodes(network, numNodes, numNodes - 2); // 2 clustered nodes
-      assertNumEdges(network, numEdges, numEdges - 2); // 2 edges hidden
+      assertNumNodes(expect, network, numNodes, numNodes - 2); // 2 clustered nodes
+      assertNumEdges(expect, network, numEdges, numEdges - 2); // 2 edges hidden
 
       data.nodes.remove(4);
       numNodes -= 2; // deleting clustered node also removes cluster node
       numEdges -= 2; // cluster edge should also be removed
-      assertNumNodes(network, numNodes, numNodes);
-      assertNumEdges(network, numEdges, numEdges);
+      assertNumNodes(expect, network, numNodes, numNodes);
+      assertNumEdges(expect, network, numEdges, numEdges);
 
       // Extended case: nested nodes, three deep
-      [network, data, numNodes, numEdges] = createNetwork1();
+      [network, data, numNodes, numEdges] = createNetwork1(expect);
 
       data.nodes.remove(4);
       //                   c3
@@ -1072,31 +1594,31 @@ describe("Network", function () {
       // 14-13-12-11   1  (-2 -3)
       numNodes -= 2; // node removed, c1 also gone
       numEdges -= 2;
-      assertNumNodes(network, numNodes, numNodes - 4);
-      assertNumEdges(network, numEdges, numEdges - 3);
+      assertNumNodes(expect, network, numNodes, numNodes - 4);
+      assertNumEdges(expect, network, numEdges, numEdges - 3);
 
       data.nodes.remove(1);
       //               c2
       // 14-13-12-11 (2 -3)
       numNodes -= 2; // node removed, c3 also gone
       numEdges -= 2;
-      assertNumNodes(network, numNodes, numNodes - 2);
-      assertNumEdges(network, numEdges, numEdges - 1);
+      assertNumNodes(expect, network, numNodes, numNodes - 2);
+      assertNumEdges(expect, network, numEdges, numEdges - 1);
 
       data.nodes.remove(2);
       // 14-13-12-11 3
       numNodes -= 2; // node removed, c2 also gone
       numEdges -= 1;
-      assertNumNodes(network, numNodes); // All visible again
-      assertNumEdges(network, numEdges);
+      assertNumNodes(expect, network, numNodes); // All visible again
+      assertNumEdges(expect, network, numEdges);
 
       // Same as previous step, but remove all the given nodes in one go
       // The result should be the same.
-      [network, data, numNodes, numEdges] = createNetwork1(); // nested nodes, three deep
+      [network, data, numNodes, numEdges] = createNetwork1(expect); // nested nodes, three deep
       data.nodes.remove([1, 2, 4]);
       // 14-13-12-11 3
-      assertNumNodes(network, 5);
-      assertNumEdges(network, 3);
+      assertNumNodes(expect, network, 5);
+      assertNumEdges(expect, network, 3);
     });
 
     ///////////////////////////////////////////////////////////////
@@ -1107,41 +1629,42 @@ describe("Network", function () {
      * Check correct opening of a single cluster.
      * This is the 'simple' case.
      */
-    it("properly opens 1-level clusters", function () {
-      let [network, data, numNodes, numEdges] = createSampleNetwork();
+    it("properly opens 1-level clusters", function ({ expect }) {
+      let [network, data, numNodes, numEdges] = createSampleNetwork(expect);
 
-      assertEdgeLabels(network, data.edges, "New sample network");
+      assertEdgeLabels(expect, network, data.edges, "New sample network");
       // Pedantic: make a cluster of everything
       clusterTo(network, "c1", [1, 2, 3, 4, 11, 12, 13, 14]);
       // c1(14-13-12-11 1-2-3-4)
       numNodes += 1;
-      assertNumNodes(network, numNodes, 1); // Just the clustering node visible
-      assertNumEdges(network, numEdges, 0); // No extra edges!
+      assertNumNodes(expect, network, numNodes, 1); // Just the clustering node visible
+      assertNumEdges(expect, network, numEdges, 0); // No extra edges!
 
       network.clustering.openCluster("c1", {});
       numNodes -= 1;
-      assertNumNodes(network, numNodes, numNodes); // Expecting same as original
-      assertNumEdges(network, numEdges, numEdges);
+      assertNumNodes(expect, network, numNodes, numNodes); // Expecting same as original
+      assertNumEdges(expect, network, numEdges, numEdges);
       assertEdgeLabels(
+        expect,
         network,
         data.edges,
         "c1(14-13-12-11 1-2-3-4) cluster opened",
       );
 
       // One external connection
-      [network, data, numNodes, numEdges] = createSampleNetwork();
+      [network, data, numNodes, numEdges] = createSampleNetwork(expect);
       // 14-13-12-11 1-2-3-4
       clusterTo(network, "c1", [3, 4]);
       network.clustering.openCluster("c1", {});
-      assertNumNodes(network, numNodes, numNodes); // Expecting same as original
-      assertNumEdges(network, numEdges, numEdges);
+      assertNumNodes(expect, network, numNodes, numNodes); // Expecting same as original
+      assertNumEdges(expect, network, numEdges, numEdges);
 
       // Two external connections
       clusterTo(network, "c1", [2, 3]);
       network.clustering.openCluster("c1", {});
-      assertNumNodes(network, numNodes, numNodes); // Expecting same as original
-      assertNumEdges(network, numEdges, numEdges);
-      assertEdgeLabels(network, data.edges, "c1(3-4) cluster opened");
+      assertNumNodes(expect, network, numNodes, numNodes); // Expecting same as original
+      assertNumEdges(expect, network, numEdges, numEdges);
+      assertEdgeLabels(expect, network, data.edges, "c1(3-4) cluster opened");
 
       // One external connection to cluster
       clusterTo(network, "c1", [1, 2]);
@@ -1151,20 +1674,21 @@ describe("Network", function () {
       // 14-13-12-11 1-2-c2(-3-4)
       numNodes += 1;
       numEdges += 1;
-      assertNumNodes(network, numNodes, numNodes - 2);
-      assertNumEdges(network, numEdges, numEdges - 2);
+      assertNumNodes(expect, network, numNodes, numNodes - 2);
+      assertNumEdges(expect, network, numEdges, numEdges - 2);
 
       // two external connections to clusters
-      [network, data, numNodes, numEdges] = createSampleNetwork();
+      [network, data, numNodes, numEdges] = createSampleNetwork(expect);
       data.edges.update({
         from: 1,
         to: 11,
         label: "1 to 11",
       });
       numEdges += 1;
-      assertNumNodes(network, numNodes, numNodes);
-      assertNumEdges(network, numEdges, numEdges);
+      assertNumNodes(expect, network, numNodes, numNodes);
+      assertNumEdges(expect, network, numEdges, numEdges);
       assertEdgeLabels(
+        expect,
         network,
         data.edges,
         "c1(1-2) c2(3-4) c1 cluster opened",
@@ -1183,16 +1707,17 @@ describe("Network", function () {
       // 14-13-c3(-12-11-)-c1(-1-2-)-c2(-3-4)
       numNodes += 1;
       numEdges += 2;
-      assertNumNodes(network, numNodes, numNodes - 6);
-      assertNumEdges(network, numEdges, numEdges - 8); // 6 regular edges hidden; also 2 clustering!!!!!
+      assertNumNodes(expect, network, numNodes, numNodes - 6);
+      assertNumEdges(expect, network, numEdges, numEdges - 8); // 6 regular edges hidden; also 2 clustering!!!!!
 
       network.clustering.openCluster("c1", {});
       numNodes -= 1;
       numEdges -= 2;
       // 14-13-c3(-12-11-)-1-2-c2(-3-4)
-      assertNumNodes(network, numNodes, numNodes - 4);
-      assertNumEdges(network, numEdges, numEdges - 5);
+      assertNumNodes(expect, network, numNodes, numNodes - 4);
+      assertNumEdges(expect, network, numEdges, numEdges - 5);
       assertEdgeLabels(
+        expect,
         network,
         data.edges,
         "14-13-c3(-12-11-)-1-2-c2(-3-4) c1 cluster opened",
@@ -1203,9 +1728,9 @@ describe("Network", function () {
      * Check correct opening of nested clusters.
      * The test uses clustering three levels deep and opens the middle one.
      */
-    it("properly opens clustered clusters", function () {
-      let [network, data, numNodes, numEdges] = createSampleNetwork();
-      assertEdgeLabels(network, data.edges, "New sample network");
+    it("properly opens clustered clusters", function ({ expect }) {
+      let [network, data, numNodes, numEdges] = createSampleNetwork(expect);
+      assertEdgeLabels(expect, network, data.edges, "New sample network");
 
       data.edges.update({ from: 1, to: 11, label: "1 to 11" });
       numEdges += 1;
@@ -1220,8 +1745,8 @@ describe("Network", function () {
       numNodes += 3;
       numEdges += 3;
       //console.log("numNodes: " + numNodes + "; numEdges: " + numEdges);
-      assertNumNodes(network, numNodes, numNodes - 6);
-      assertNumEdges(network, numEdges, numEdges - 6);
+      assertNumNodes(expect, network, numNodes, numNodes - 6);
+      assertNumEdges(expect, network, numEdges, numEdges - 6);
 
       // Open the middle cluster
       network.clustering.openCluster("c2", {});
@@ -1230,21 +1755,26 @@ describe("Network", function () {
       // 14-13-12-11  -1  -2 (-3-4)
       numNodes -= 1;
       numEdges -= 1;
-      assertNumNodes(network, numNodes, numNodes - 5);
-      assertNumEdges(network, numEdges, numEdges - 5);
-      assertEdgeLabels(network, data.edges, "c2 clustered cluster opened");
+      assertNumNodes(expect, network, numNodes, numNodes - 5);
+      assertNumEdges(expect, network, numEdges, numEdges - 5);
+      assertEdgeLabels(
+        expect,
+        network,
+        data.edges,
+        "c2 clustered cluster opened",
+      );
 
       //
       // Same, with one external connection to cluster
       //
-      [network, data, numNodes, numEdges] = createSampleNetwork();
+      [network, data, numNodes, numEdges] = createSampleNetwork(expect);
       data.edges.update({ from: 1, to: 11, label: "1 to 11" });
       data.edges.update({ from: 2, to: 12, label: "2 to 12" });
       numEdges += 2;
       // 14-13-12-11-1-2-3-4
       //        |------|
-      assertNumNodes(network, numNodes);
-      assertNumEdges(network, numEdges);
+      assertNumNodes(expect, network, numNodes);
+      assertNumEdges(expect, network, numEdges);
 
       clusterTo(network, "c0", [11, 12]);
       clusterTo(network, "c1", [3, 4]);
@@ -1266,8 +1796,8 @@ describe("Network", function () {
       //              (I)
       numNodes += 4;
       numEdges = 15;
-      assertNumNodes(network, numNodes, 4);
-      assertNumEdges(network, numEdges, 3); // (I) link 2-12 is combined into cluster edge for 11-1
+      assertNumNodes(expect, network, numNodes, 4);
+      assertNumEdges(expect, network, numEdges, 3); // (I) link 2-12 is combined into cluster edge for 11-1
 
       // Open the middle cluster
       network.clustering.openCluster("c2", {});
@@ -1285,9 +1815,10 @@ describe("Network", function () {
       //              (I)
       numNodes -= 1;
       numEdges -= 2;
-      assertNumNodes(network, numNodes, 4); // visibility doesn't change, cluster opened within cluster
-      assertNumEdges(network, numEdges, 3); // (I)
+      assertNumNodes(expect, network, numNodes, 4); // visibility doesn't change, cluster opened within cluster
+      assertNumEdges(expect, network, numEdges, 3); // (I)
       assertEdgeLabels(
+        expect,
         network,
         data.edges,
         "One external connection c2 middle clustered cluster opened",
@@ -1306,9 +1837,10 @@ describe("Network", function () {
       //              (II)
       numNodes -= 1;
       numEdges = 12;
-      assertNumNodes(network, numNodes, 6); // visibility doesn't change, cluster opened within cluster
-      assertNumEdges(network, numEdges, 6); // (II) link 2-12 visible again
+      assertNumNodes(expect, network, numNodes, 6); // visibility doesn't change, cluster opened within cluster
+      assertNumEdges(expect, network, numEdges, 6); // (II) link 2-12 visible again
       assertEdgeLabels(
+        expect,
         network,
         data.edges,
         "One external connection c3 top clustered cluster opened",
@@ -1317,14 +1849,14 @@ describe("Network", function () {
   }); // Clustering
 
   describe("on node.js", function () {
-    it("should be running", function () {
-      expect(this.container, "Container div not found").to.not.be.null; // Container div not found
+    it("should be running", function ({ expect }) {
+      expect(container, "Container div not found").not.toBeNull(); // Container div not found
 
       // The following should now just plain succeed
-      const [network] = createSampleNetwork();
+      const [network] = createSampleNetwork(expect);
 
-      expect(Object.keys(network.body.nodes)).to.have.lengthOf(8);
-      expect(Object.keys(network.body.edges)).to.have.lengthOf(6);
+      expect(Object.keys(network.body.nodes)).toHaveLength(8);
+      expect(Object.keys(network.body.edges)).toHaveLength(6);
     });
 
     describe("runs example ", function () {
@@ -1351,18 +1883,17 @@ describe("Network", function () {
         return new Network(container, data, options);
       }
 
-      it("basicUsage", function () {
+      it("basicUsage", function ({ expect }) {
         const network = loadExample(basicUsageNodes, basicUsageEdges, {});
         //console.log(Object.keys(network.body.edges));
 
         // Count in following also contains the helper nodes for dynamic edges
-        expect(Object.keys(network.body.nodes)).to.have.lengthOf(10);
-        expect(Object.keys(network.body.edges)).to.have.lengthOf(5);
+        expect(Object.keys(network.body.nodes)).toHaveLength(10);
+        expect(Object.keys(network.body.edges)).toHaveLength(5);
       });
 
-      it("WorlCup2014", function () {
+      it("WorlCup2014", function ({ expect }) {
         // This is a huge example (which is why it's tested here!), so it takes a long time to load.
-        this.timeout(15000);
 
         const network = loadExample(
           worldCup2014Nodes,
@@ -1372,12 +1903,12 @@ describe("Network", function () {
         );
 
         // Count in following also contains the helper nodes for dynamic edges
-        expect(Object.keys(network.body.nodes)).to.have.lengthOf(9964);
-        expect(Object.keys(network.body.edges)).to.have.lengthOf(9228);
-      });
+        expect(Object.keys(network.body.nodes)).toHaveLength(9964);
+        expect(Object.keys(network.body.edges)).toHaveLength(9228);
+      }, 15000);
 
       // This actually failed to load, added for this reason
-      it.skip("disassemblerExample (problems since mocha 4)", function () {
+      it("disassemblerExample", function ({ expect }) {
         const network = loadExample(
           disassemblerExampleNodes,
           disassemblerExampleEdges,
@@ -1387,8 +1918,8 @@ describe("Network", function () {
         // console.log(Object.keys(network.body.edges));
 
         // Count in following also contains the helper nodes for dynamic edges
-        expect(Object.keys(network.body.nodes)).to.have.lengthOf(9);
-        expect(Object.keys(network.body.edges)).to.have.lengthOf(14 - 3); // NB 3 edges in data not displayed
+        expect(Object.keys(network.body.nodes)).toHaveLength(9);
+        expect(Object.keys(network.body.edges)).toHaveLength(14 - 3); // NB 3 edges in data not displayed
       });
     }); // runs example
   }); // on node.js
