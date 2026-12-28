@@ -1,10 +1,10 @@
-import { expect } from "chai";
+import { describe, it } from "vitest";
 
 import { parseGephi } from "../lib/network/gephiParser.ts";
 import type { ColorObject, VisData } from "../lib/network/gephiParser.ts";
 
 describe("Gephi parser", function (): void {
-  it("Empty dataset", function (): void {
+  it("Empty dataset", function ({ expect }): void {
     const visData: VisData = parseGephi({
       nodes: [],
       edges: [],
@@ -13,13 +13,13 @@ describe("Gephi parser", function (): void {
     expect(
       visData,
       "Object with empty arrays should be returned",
-    ).to.deep.equal({
+    ).toStrictEqual({
       nodes: [],
       edges: [],
     });
   });
 
-  it("1 node with id", function (): void {
+  it("1 node with id", function ({ expect }): void {
     const visData: VisData = parseGephi({
       nodes: [
         {
@@ -32,7 +32,7 @@ describe("Gephi parser", function (): void {
     expect(
       visData,
       "All properties should be present but no more than that",
-    ).to.deep.equal({
+    ).toStrictEqual({
       nodes: [
         {
           id: 77,
@@ -43,7 +43,9 @@ describe("Gephi parser", function (): void {
     });
   });
 
-  it("2 nodes with ids and 1 edge with id, from, to", function (): void {
+  it("2 nodes with ids and 1 edge with id, from, to", function ({
+    expect,
+  }): void {
     const visData: VisData = parseGephi({
       nodes: [
         {
@@ -65,7 +67,7 @@ describe("Gephi parser", function (): void {
     expect(
       visData,
       "All properties should be present but no more than that",
-    ).to.deep.equal({
+    ).toStrictEqual({
       nodes: [
         {
           id: "from",
@@ -86,7 +88,9 @@ describe("Gephi parser", function (): void {
     });
   });
 
-  it("2 nodes with ids, attributes and 2 edges with id, from, to, attributes", function (): void {
+  it("2 nodes with ids, attributes and 2 edges with id, from, to, attributes", function ({
+    expect,
+  }): void {
     const fromAttrs = {
       title: "from title",
       dummy: "from dummy",
@@ -125,7 +129,7 @@ describe("Gephi parser", function (): void {
     expect(
       visData,
       "All properties should be present but no more than that",
-    ).to.deep.equal({
+    ).toStrictEqual({
       nodes: [
         {
           id: "from",
@@ -159,22 +163,22 @@ describe("Gephi parser", function (): void {
     expect(
       visData.nodes[0].attributes,
       "Attributes object should be copyied as is",
-    ).to.equal(fromAttrs);
+    ).toBe(fromAttrs);
     expect(
       visData.nodes[1].attributes,
       "Attributes object should be copyied as is",
-    ).to.equal(toAttrs);
+    ).toBe(toAttrs);
     expect(
       visData.edges[0].attributes,
       "Attributes object should be copyied as is",
-    ).to.equal(fromAttrs);
+    ).toBe(fromAttrs);
     expect(
       visData.edges[1].attributes,
       "Attributes object should be copyied as is",
-    ).to.equal(toAttrs);
+    ).toBe(toAttrs);
   });
 
-  it("1 node with id, label, size, title, x, y", function (): void {
+  it("1 node with id, label, size, title, x, y", function ({ expect }): void {
     const visData: VisData = parseGephi({
       nodes: [
         {
@@ -192,7 +196,7 @@ describe("Gephi parser", function (): void {
     expect(
       visData,
       "All properties should be present but no more than that",
-    ).to.deep.equal({
+    ).toStrictEqual({
       nodes: [
         {
           fixed: false,
@@ -208,7 +212,9 @@ describe("Gephi parser", function (): void {
     });
   });
 
-  it("1 edge with id, label, source, target, type", function (): void {
+  it("1 edge with id, label, source, target, type", function ({
+    expect,
+  }): void {
     const visData: VisData = parseGephi({
       nodes: [],
       edges: [
@@ -225,7 +231,7 @@ describe("Gephi parser", function (): void {
     expect(
       visData,
       "All properties should be present but no more than that",
-    ).to.deep.equal({
+    ).toStrictEqual({
       nodes: [],
       edges: [
         {
@@ -240,7 +246,7 @@ describe("Gephi parser", function (): void {
   });
 
   describe("Node fixed", function (): void {
-    it("Defaults", function (): void {
+    it("Defaults", function ({ expect }): void {
       const visData: VisData = parseGephi({
         nodes: [
           {
@@ -250,7 +256,7 @@ describe("Gephi parser", function (): void {
         edges: [],
       });
 
-      expect(visData, "Explicitly not fixed by default").to.deep.equal({
+      expect(visData, "Explicitly not fixed by default").toStrictEqual({
         nodes: [
           {
             fixed: false,
@@ -261,7 +267,7 @@ describe("Gephi parser", function (): void {
       });
     });
 
-    it("False", function (): void {
+    it("False", function ({ expect }): void {
       const visData: VisData = parseGephi(
         {
           nodes: [
@@ -274,7 +280,7 @@ describe("Gephi parser", function (): void {
         { fixed: false },
       );
 
-      expect(visData, "False if false").to.deep.equal({
+      expect(visData, "False if false").toStrictEqual({
         nodes: [
           {
             fixed: false,
@@ -285,7 +291,7 @@ describe("Gephi parser", function (): void {
       });
     });
 
-    it("True without complete position", function (): void {
+    it("True without complete position", function ({ expect }): void {
       const visData: VisData = parseGephi(
         {
           nodes: [
@@ -309,7 +315,7 @@ describe("Gephi parser", function (): void {
       expect(
         visData,
         "False if no or incomplete position is available",
-      ).to.deep.equal({
+      ).toStrictEqual({
         nodes: [
           {
             fixed: false,
@@ -330,7 +336,7 @@ describe("Gephi parser", function (): void {
       });
     });
 
-    it("True with complete position", function (): void {
+    it("True with complete position", function ({ expect }): void {
       const visData: VisData = parseGephi(
         {
           nodes: [
@@ -345,7 +351,7 @@ describe("Gephi parser", function (): void {
         { fixed: true },
       );
 
-      expect(visData, "True if complete position is available").to.deep.equal({
+      expect(visData, "True if complete position is available").toStrictEqual({
         nodes: [
           {
             fixed: true,
@@ -374,7 +380,7 @@ describe("Gephi parser", function (): void {
       },
     };
 
-    it("Defaults", function (): void {
+    it("Defaults", function ({ expect }): void {
       const visData: VisData = parseGephi({
         nodes: [
           {
@@ -385,7 +391,7 @@ describe("Gephi parser", function (): void {
         edges: [],
       });
 
-      expect(visData, "Expanded to an object by default").to.deep.equal({
+      expect(visData, "Expanded to an object by default").toStrictEqual({
         nodes: [
           {
             color: colorObject,
@@ -397,7 +403,7 @@ describe("Gephi parser", function (): void {
       });
     });
 
-    it("False", function (): void {
+    it("False", function ({ expect }): void {
       const visData: VisData = parseGephi(
         {
           nodes: [
@@ -414,7 +420,7 @@ describe("Gephi parser", function (): void {
       expect(
         visData,
         "Expanded to an object if parseColor is false",
-      ).to.deep.equal({
+      ).toStrictEqual({
         nodes: [
           {
             color: colorObject,
@@ -426,7 +432,7 @@ describe("Gephi parser", function (): void {
       });
     });
 
-    it("True", function (): void {
+    it("True", function ({ expect }): void {
       const visData: VisData = parseGephi(
         {
           nodes: [
@@ -440,7 +446,7 @@ describe("Gephi parser", function (): void {
         { parseColor: true },
       );
 
-      expect(visData, "Left as a string if parseColor is true").to.deep.equal({
+      expect(visData, "Left as a string if parseColor is true").toStrictEqual({
         nodes: [
           {
             color: colorString,
@@ -454,7 +460,7 @@ describe("Gephi parser", function (): void {
   });
 
   describe("Edge inherit color", function (): void {
-    it("Defaults", function (): void {
+    it("Defaults", function ({ expect }): void {
       const visData: VisData = parseGephi({
         nodes: [
           {
@@ -479,7 +485,7 @@ describe("Gephi parser", function (): void {
         ],
       });
 
-      expect(visData, "Color should be used if present").to.deep.equal({
+      expect(visData, "Color should be used if present").toStrictEqual({
         nodes: [
           {
             id: "from",
@@ -506,7 +512,7 @@ describe("Gephi parser", function (): void {
       });
     });
 
-    it("False", function (): void {
+    it("False", function ({ expect }): void {
       const visData: VisData = parseGephi(
         {
           nodes: [
@@ -534,7 +540,7 @@ describe("Gephi parser", function (): void {
         { inheritColor: false },
       );
 
-      expect(visData, "Color should be used if present").to.deep.equal({
+      expect(visData, "Color should be used if present").toStrictEqual({
         nodes: [
           {
             id: "from",
@@ -561,7 +567,7 @@ describe("Gephi parser", function (): void {
       });
     });
 
-    it("True", function (): void {
+    it("True", function ({ expect }): void {
       const visData: VisData = parseGephi(
         {
           nodes: [
@@ -589,7 +595,7 @@ describe("Gephi parser", function (): void {
         { inheritColor: true },
       );
 
-      expect(visData, "Color should be ignored event if present").to.deep.equal(
+      expect(visData, "Color should be ignored event if present").toStrictEqual(
         {
           nodes: [
             {
