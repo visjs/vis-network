@@ -1,11 +1,12 @@
-import { expect } from "chai";
-import { spy } from "sinon";
+import { describe, it, vi } from "vitest";
 
 import { Network } from "../lib/network/Network.js";
 import { canvasMockify } from "./canvas-mock.js";
 
 describe("Edge label alignment", function () {
-  it("draws aligned labels at the midpoints of both opposite curves", function () {
+  it("draws aligned labels at the midpoints of both opposite curves", function ({
+    expect,
+  }) {
     const cleanup = canvasMockify("<div id='mynetwork'></div>");
     const container = document.getElementById("mynetwork");
     const network = new Network(
@@ -30,8 +31,8 @@ describe("Edge label alignment", function () {
       },
     );
     const ctx = document.createElement("canvas").getContext("2d");
-    const translate = spy(ctx, "translate");
-    const fillText = spy(ctx, "fillText");
+    const translate = vi.spyOn(ctx, "translate");
+    const fillText = vi.spyOn(ctx, "fillText");
 
     try {
       for (const id of ["forward", "reverse"]) {
@@ -39,16 +40,20 @@ describe("Edge label alignment", function () {
         const via = edge.edgeType.getViaNode();
         const midpoint = edge.edgeType.getPoint(0.5, via);
 
-        translate.resetHistory();
-        fillText.resetHistory();
+        translate.mockClear();
+        fillText.mockClear();
         edge.drawLabel(ctx, via);
 
-        expect(translate.calledOnceWithExactly(midpoint.x, midpoint.y), id).to
-          .be.true;
-        expect(fillText.calledOnce).to.be.true;
-        expect(fillText.firstCall.args[2]).to.equal(0);
+        expect(translate, id).toHaveBeenCalledExactlyOnceWith(
+          midpoint.x,
+          midpoint.y,
+        );
+        expect(fillText, id).toHaveBeenCalledOnce();
+        expect(fillText.mock.calls[0][2], id).toBe(0);
       }
     } finally {
+      translate.mockRestore();
+      fillText.mockRestore();
       network.destroy();
       cleanup();
     }
