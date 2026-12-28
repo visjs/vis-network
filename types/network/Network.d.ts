@@ -1001,6 +1001,49 @@ export interface NodeOptions {
   y?: number;
 }
 
+export interface ChosenEdgeValues {
+  arrowStrikethrough: boolean;
+  color: string | undefined;
+  dashes: boolean | number[];
+  fromArrow: boolean;
+  fromArrowScale: number;
+  fromArrowType: string;
+  hidden: boolean;
+  inheritsColor: boolean | string;
+  length: number | undefined;
+  middleArrow: boolean;
+  middleArrowScale: number;
+  middleArrowType: string;
+  opacity: number;
+  shadow: boolean;
+  shadowColor: string;
+  shadowSize: number;
+  shadowX: number;
+  shadowY: number;
+  toArrow: boolean;
+  toArrowScale: number;
+  toArrowType: string;
+  width: number;
+}
+export type EdgeChosenEdgeFunction = (
+  values: ChosenEdgeValues,
+  id: IdType,
+  selected: boolean,
+  hovered: boolean,
+) => void;
+
+export type EdgeChosenLabelFunction = (
+  values: ChosenLabelValues,
+  id: IdType,
+  selected: boolean,
+  hovered: boolean,
+) => void;
+
+export interface EdgeChosen {
+  edge?: boolean | EdgeChosenEdgeFunction;
+  label?: boolean | EdgeChosenLabelFunction;
+}
+
 export interface EdgeOptions {
   arrows?:
     | string
@@ -1012,12 +1055,7 @@ export interface EdgeOptions {
 
   arrowStrikethrough?: boolean;
 
-  chosen?:
-    | boolean
-    | {
-        edge?: boolean; // please note, chosen.edge could be also a function. This case is not represented here
-        label?: boolean; // please note, chosen.label could be also a function. This case is not represented here
-      };
+  chosen?: boolean | EdgeChosen;
 
   color?:
     | string
