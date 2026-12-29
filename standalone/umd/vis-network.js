@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-29T16:14:47.207Z
+ * @date    2026-12-29T23:51:35.108Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -10898,23 +10898,6 @@
     return a;
   }
   /**
-   * Used to extend an array and copy it. This is used to propagate paths recursively.
-   * @param arr - First part.
-   * @param newValue - The value to be aadded into the array.
-   * @returns A new array with all items from arr and newValue (which is last).
-   */
-  function copyAndExtendArray(arr, newValue) {
-    return [...arr, newValue];
-  }
-  /**
-   * Used to extend an array and copy it. This is used to propagate paths recursively.
-   * @param arr - The array to be copied.
-   * @returns Shallow copy of arr.
-   */
-  function copyArray(arr) {
-    return _sliceInstanceProperty(arr).call(arr);
-  }
-  /**
    * Retrieve the absolute left value of a DOM element.
    * @param elem - A dom element, for example a div.
    * @returns The absolute left position of this element in the browser page.
@@ -12786,7 +12769,7 @@
         if (Object.prototype.hasOwnProperty.call(obj, subObj)) {
           show = true;
           const item = obj[subObj];
-          const newPath = copyAndExtendArray(path, subObj);
+          const newPath = [...path, subObj];
           if (typeof filter === "function") {
             show = filter(subObj, path);
 
@@ -12813,7 +12796,7 @@
               if (!this.hideOption(path, subObj, this.moduleOptions)) {
                 // initially collapse options with an disabled enabled option.
                 if (item.enabled !== undefined) {
-                  const enabledPath = copyAndExtendArray(newPath, "enabled");
+                  const enabledPath = [...newPath, "enabled"];
                   const enabledValue = this._getValue(enabledPath);
                   if (enabledValue === true) {
                     const label = this._makeLabel(subObj, newPath, true);
@@ -13164,7 +13147,7 @@
           log('Invalid option detected in "' + option + '".' + " Allowed values are:" + Validator.print(refOptionType) + ' not "' + options[option] + '". ');
           errorFound = true;
         } else if (optionType === "object" && referenceOption !== "__any__") {
-          path = copyAndExtendArray(path, option);
+          path = [...path, option];
           Validator.parse(options[option], referenceOptions[referenceOption], path);
         }
       } else if (refOptionObj["any"] === undefined) {
@@ -13265,7 +13248,7 @@
       for (const op in options) {
         let distance;
         if (options[op].__type__ !== undefined && recursive === true) {
-          const result = Validator.findInOptions(option, options[op], copyAndExtendArray(path, op));
+          const result = Validator.findInOptions(option, options[op], [...path, op]);
           if (min > result.distance) {
             closestMatch = result.closestMatch;
             closestMatchPath = result.path;
@@ -13280,7 +13263,7 @@
           distance = Validator.levenshteinDistance(option, op);
           if (min > distance) {
             closestMatch = op;
-            closestMatchPath = copyArray(path);
+            closestMatchPath = _sliceInstanceProperty(path).call(path);
             min = distance;
           }
         }

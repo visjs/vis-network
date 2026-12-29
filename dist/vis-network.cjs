@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-29T16:15:44.832Z
+ * @date    2026-12-29T23:52:30.862Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -5659,8 +5659,8 @@
 	 *
 	 * utilitie collection for visjs
 	 *
-	 * @version 6.0.4
-	 * @date    2026-12-21T18:17:29.583Z
+	 * @version 6.1.0
+	 * @date    2026-12-26T14:28:55.828Z
 	 *
 	 * @copyright (c) 2011-2017 Almende B.V, http://almende.com
 	 * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -6181,6 +6181,7 @@
 	 * @param target - The target object to copy to.
 	 * @param source - The source object from which to copy properties.
 	 * @returns The target object.
+	 * @deprecated Use Object.assign directly. This alias will be removed in a future release.
 	 */
 	const extend = Object.assign;
 	/**
@@ -6400,6 +6401,7 @@
 	 * @param arr - First part.
 	 * @param newValue - The value to be aadded into the array.
 	 * @returns A new array with all items from arr and newValue (which is last).
+	 * @deprecated Use [...arr, newValue] directly. This alias will be removed in a future release.
 	 */
 	function copyAndExtendArray(arr, newValue) {
 	    return [...arr, newValue];
@@ -6408,6 +6410,7 @@
 	 * Used to extend an array and copy it. This is used to propagate paths recursively.
 	 * @param arr - The array to be copied.
 	 * @returns Shallow copy of arr.
+	 * @deprecated Use arr.slice() directly. This alias will be removed in a future release.
 	 */
 	function copyArray(arr) {
 	    return arr.slice();
@@ -6490,6 +6493,7 @@
 	 * Convert an object into an array: all objects properties are put into the array. The resulting array is unordered.
 	 * @param o - Object that contains the properties and methods.
 	 * @returns An array of unordered values.
+	 * @deprecated Use Object.values directly. This alias will be removed in a future release.
 	 */
 	const toArray = Object.values;
 	/**
@@ -8855,7 +8859,7 @@
 	      if (Object.prototype.hasOwnProperty.call(obj, subObj)) {
 	        show = true;
 	        const item = obj[subObj];
-	        const newPath = copyAndExtendArray(path, subObj);
+	        const newPath = [...path, subObj];
 	        if (typeof filter === "function") {
 	          show = filter(subObj, path);
 
@@ -8889,7 +8893,7 @@
 	            if (!this.hideOption(path, subObj, this.moduleOptions)) {
 	              // initially collapse options with an disabled enabled option.
 	              if (item.enabled !== undefined) {
-	                const enabledPath = copyAndExtendArray(newPath, "enabled");
+	                const enabledPath = [...newPath, "enabled"];
 	                const enabledValue = this._getValue(enabledPath);
 	                if (enabledValue === true) {
 	                  const label = this._makeLabel(subObj, newPath, true);
@@ -9297,7 +9301,7 @@
 	        );
 	        errorFound = true;
 	      } else if (optionType === "object" && referenceOption !== "__any__") {
-	        path = copyAndExtendArray(path, option);
+	        path = [...path, option];
 	        Validator.parse(
 	          options[option],
 	          referenceOptions[referenceOption],
@@ -9441,11 +9445,10 @@
 	    for (const op in options) {
 	      let distance;
 	      if (options[op].__type__ !== undefined && recursive === true) {
-	        const result = Validator.findInOptions(
-	          option,
-	          options[op],
-	          copyAndExtendArray(path, op),
-	        );
+	        const result = Validator.findInOptions(option, options[op], [
+	          ...path,
+	          op,
+	        ]);
 	        if (min > result.distance) {
 	          closestMatch = result.closestMatch;
 	          closestMatchPath = result.path;
@@ -9459,7 +9462,7 @@
 	        distance = Validator.levenshteinDistance(option, op);
 	        if (min > distance) {
 	          closestMatch = op;
-	          closestMatchPath = copyArray(path);
+	          closestMatchPath = path.slice();
 	          min = distance;
 	        }
 	      }
