@@ -265,7 +265,7 @@
     "uuid": "14.0.3",
     "vis-data": "8.0.6",
     "vis-dev-utils": "7.3.0",
-    "vis-util": "6.0.4",
+    "vis-util": "6.1.0",
     "vitest": "5.1.2"
   },
   "peerDependencies": {
