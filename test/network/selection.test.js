@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, it } from "vitest";
 
+import { DOTToGraph } from "../../lib/network/dotparser.js";
 import { Network } from "../../lib/network/Network.js";
 import { canvasMockify } from "../canvas-mock.js";
 import { sortArrays } from "../helpers/index.ts";
@@ -15,6 +16,30 @@ describe("Network Selection", function () {
 
   afterAll(function () {
     cleanupCanvasMock();
+  });
+
+  it("adds hover and selection widths to a quoted DOT penwidth", function ({
+    expect,
+  }) {
+    const network = new Network(
+      container,
+      DOTToGraph('digraph { a -> b [penwidth="7"] }'),
+      { physics: false, edges: { hoverWidth: 0.5, selectionWidth: 1.5 } },
+    );
+
+    try {
+      const [edge] = Object.values(network.body.edges);
+      edge.hover = true;
+      expect(edge.getFormattingValues().width).toBe(7.5);
+      expect(edge.edgeType.getLineWidth(false, true)).toBe(7.5);
+
+      edge.hover = false;
+      network.selectEdges([edge.id]);
+      expect(edge.getFormattingValues().width).toBe(8.5);
+      expect(edge.edgeType.getLineWidth(true, false)).toBe(8.5);
+    } finally {
+      network.destroy();
+    }
   });
 
   it("programatic selection", function ({ expect }) {
