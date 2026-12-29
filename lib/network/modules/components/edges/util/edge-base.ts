@@ -760,13 +760,15 @@ export abstract class EdgeBase<Via = undefined> implements EdgeType {
       const [x, y, radius] = this._getCircleData(ctx);
 
       // The arrow tip and core form a chord. Rotate the tangent by half
-      // its central angle, keeping the old offset if the arrow cannot fit.
+      // its central angle, capped at the old offset so tight loops don't
+      // flip the arrow inward as its width changes with zoom.
+      const maxOffset = 0.1 * Math.PI;
       const offset =
         (!type || type.toLowerCase() === "arrow") &&
         radius > 0 &&
-        coreLength <= 2 * radius
+        coreLength < 2 * radius * Math.sin(maxOffset)
           ? Math.asin(coreLength / (2 * radius))
-          : 0.1 * Math.PI;
+          : maxOffset;
 
       if (position === "from") {
         const low = this.options.selfReference.angle;

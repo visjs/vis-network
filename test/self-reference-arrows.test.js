@@ -13,13 +13,13 @@ describe("self-reference arrows", () => {
   const cx = node.x + 50 * Math.cos(angle);
   const cy = node.y - 50 * Math.sin(angle);
 
-  function getArrow(position, size, scale = 1) {
+  function getArrow(position, size, scale = 1, width = 1) {
     const edge = new StraightEdge(
       { from: 1, to: 1, selfReference: { angle, size } },
       { nodes: { 1: node } },
     );
     return edge.getArrowData({}, position, undefined, false, false, {
-      width: 1,
+      width,
       [`${position}ArrowType`]: "arrow",
       [`${position}ArrowScale`]: scale,
     });
@@ -42,6 +42,13 @@ describe("self-reference arrows", () => {
       }
     });
   }
+
+  it("keeps the angle continuous as a loop becomes too small", ({ expect }) => {
+    // At width 5/3 the tip-to-core distance equals this loop's diameter.
+    const before = getArrow("middle", 9, 1, 5 / 3 - 0.001);
+    const after = getArrow("middle", 9, 1, 5 / 3 + 0.001);
+    expect(Math.abs(before.angle - after.angle)).toBeLessThan(0.01);
+  });
 
   it("keeps oversized arrows finite", ({ expect }) => {
     const arrow = getArrow("middle", 5);
