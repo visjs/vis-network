@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-27T17:00:10.025Z
+ * @date    2026-12-29T16:15:44.832Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -11069,7 +11069,7 @@ const NODE_ATTR_MAPPING = {
   fontcolor: "font.color",
   labelfontcolor: "font.color",
   fontname: "font.face",
-  color: ["color.border", "color.background"],
+  color: "color.border",
   fillcolor: "color.background",
   tooltip: "title",
   labeltooltip: "title"
@@ -12062,11 +12062,7 @@ function convertAttr(attr, mapping) {
   for (const prop in attr) {
     if (attr.hasOwnProperty(prop)) {
       const visProp = mapping[prop];
-      if (_Array$isArray(visProp)) {
-        _forEachInstanceProperty(visProp).call(visProp, function (visPropI) {
-          setProp(converted, visPropI, attr[prop]);
-        });
-      } else if (typeof visProp === "string") {
+      if (typeof visProp === "string") {
         setProp(converted, visProp, attr[prop]);
       } else {
         setProp(converted, prop, attr[prop]);
@@ -12121,6 +12117,11 @@ function DOTToGraph(data) {
       }
       if (graphNode.image) {
         graphNode.shape = "image";
+      }
+
+      // Without a fillcolor, the node is filled with its color.
+      if (graphNode.color && !graphNode.color.background) {
+        graphNode.color.background = graphNode.color.border;
       }
       graphData.nodes.push(graphNode);
     });
