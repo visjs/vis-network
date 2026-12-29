@@ -720,6 +720,7 @@ export abstract class EdgeBase<Via = undefined> implements EdgeType {
     }
 
     const length = 15 * scaleFactor + 3 * lineWidth; // 3* lineWidth is the width of the edge.
+    const coreLength = length * 0.9;
 
     // if not connected to itself
     if (node1 != node2) {
@@ -758,6 +759,15 @@ export abstract class EdgeBase<Via = undefined> implements EdgeType {
       // draw circle
       const [x, y, radius] = this._getCircleData(ctx);
 
+      // The arrow tip and core form a chord. Rotate the tangent by half
+      // its central angle, keeping the old offset if the arrow cannot fit.
+      const offset =
+        (!type || type.toLowerCase() === "arrow") &&
+        radius > 0 &&
+        coreLength <= 2 * radius
+          ? Math.asin(coreLength / (2 * radius))
+          : 0.1 * Math.PI;
+
       if (position === "from") {
         const low = this.options.selfReference.angle;
         const high = this.options.selfReference.angle + Math.PI;
@@ -769,7 +779,7 @@ export abstract class EdgeBase<Via = undefined> implements EdgeType {
           high,
           direction: -1,
         });
-        angle = pointT.t * -2 * Math.PI + 1.5 * Math.PI + 0.1 * Math.PI;
+        angle = pointT.t * -2 * Math.PI + 1.5 * Math.PI + offset;
         arrowPoint = pointT;
       } else if (position === "to") {
         const low = this.options.selfReference.angle;
@@ -782,17 +792,17 @@ export abstract class EdgeBase<Via = undefined> implements EdgeType {
           high,
           direction: 1,
         });
-        angle = pointT.t * -2 * Math.PI + 1.5 * Math.PI - 1.1 * Math.PI;
+        angle = pointT.t * -2 * Math.PI + 0.5 * Math.PI - offset;
         arrowPoint = pointT;
       } else {
         const pos = this.options.selfReference.angle / (2 * Math.PI);
         arrowPoint = this._pointOnCircle(x, y, radius, pos);
-        angle = pos * -2 * Math.PI + 1.5 * Math.PI + 0.1 * Math.PI;
+        angle = pos * -2 * Math.PI + 1.5 * Math.PI + offset;
       }
     }
 
-    const xi = arrowPoint.x - length * 0.9 * Math.cos(angle);
-    const yi = arrowPoint.y - length * 0.9 * Math.sin(angle);
+    const xi = arrowPoint.x - coreLength * Math.cos(angle);
+    const yi = arrowPoint.y - coreLength * Math.sin(angle);
     const arrowCore = { x: xi, y: yi };
 
     return {
