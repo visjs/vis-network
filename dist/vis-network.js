@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-30T10:54:24.916Z
+ * @date    2026-12-30T16:16:09.559Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -11480,8 +11480,10 @@
 	      } else if (c === "\\" && nextPreview() === '"') {
 	        token += '"';
 	        next();
-	      } else if (c === "\\" && nextPreview() === "n") {
-	        // Honor a newline escape sequence
+	      } else if (c === "\\" && (nextPreview() === "n" || nextPreview() === "l" || nextPreview() === "r")) {
+	        // Honor the line break escapes: Graphviz centers a line that ends in
+	        // \n and justifies one that ends in \l or \r left or right. Labels
+	        // have one alignment here, so all three break the line.
 	        token += "\n";
 	        next();
 	      } else {
