@@ -4,7 +4,7 @@ import { EndPoints } from "../../lib/network/modules/components/edges/index.ts";
 
 describe("EndPoints", function (): void {
   describe("methods called", function (): void {
-    [
+    describe.for([
       {
         type: "circle",
         methods: {
@@ -137,45 +137,45 @@ describe("EndPoints", function (): void {
           moveTo: [[42, -37]],
         },
       },
-    ].forEach(({ methods, type }): void => {
-      describe(`${type}`, function (): void {
-        let ctx: any;
+    ])("$type", ({ methods, type }): void => {
+      let ctx: any;
 
-        const arrowData = {
-          type,
-          point: { x: 42, y: -37 },
-          angle: 44,
-          length: 16,
-        };
+      const arrowData = {
+        type,
+        point: { x: 42, y: -37 },
+        angle: 44,
+        length: 16,
+      };
 
-        beforeEach(function (): void {
-          ctx = Object.keys(methods).reduce((acc, method): any => {
-            acc[method] = vi.fn();
-            return acc;
-          }, {} as any);
-        });
+      beforeEach(function (): void {
+        ctx = Object.keys(methods).reduce((acc, method): any => {
+          acc[method] = vi.fn<(...args: unknown[]) => void>();
+          return acc;
+        }, {} as any);
+      });
 
-        it("draw", function (): void {
+      it("draw", function ({ expect }): void {
+        expect(() => {
           // @ts-expect-error TODO: mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
           EndPoints.draw(ctx, arrowData);
-        });
-
-        it.for(Object.entries(methods))(
-          "%s",
-          function ([method, expected], { expect }): void {
-            // @ts-expect-error TODO: mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
-            EndPoints.draw(ctx, arrowData);
-            expect(
-              ctx[method].mock.calls.length,
-              "call count",
-            ).toBeGreaterThanOrEqual(1);
-            // @ts-expect-error TODO: implicit any parameter; drop when this legacy test is modernized
-            expected.forEach((args, i): void => {
-              expect(ctx[method].mock.calls[i]).toStrictEqual(args);
-            });
-          },
-        );
+        }).not.toThrow();
       });
+
+      it.for(Object.entries(methods))(
+        "%s",
+        function ([method, expected], { expect }): void {
+          // @ts-expect-error TODO: mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
+          EndPoints.draw(ctx, arrowData);
+          expect(
+            ctx[method].mock.calls.length,
+            "call count",
+          ).toBeGreaterThanOrEqual(1);
+          // @ts-expect-error TODO: implicit any parameter; drop when this legacy test is modernized
+          expected.forEach((args, i): void => {
+            expect(ctx[method].mock.calls[i]).toStrictEqual(args);
+          });
+        },
+      );
     });
   });
 });

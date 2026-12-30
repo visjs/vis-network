@@ -173,30 +173,28 @@ describe("Physics snapshots", function (): void {
     cleanupCanvasMock();
   });
 
-  for (const { name: optionsName, options } of optionsConfigs) {
-    describe(optionsName, function (): void {
-      it.for(dataconfigs)(
-        "$name",
-        async function ({ data }, { expect }): Promise<void> {
-          const optionsWithSeed = {
-            ...options,
-            layout: {
-              ...(options as any).layout,
-              // Set the seed to always get the same layout.
-              randomSeed: 159,
-            },
-          };
+  describe.for(optionsConfigs)("$name", function ({ options }): void {
+    it.for(dataconfigs)(
+      "$name",
+      async function ({ data }, { expect }): Promise<void> {
+        const optionsWithSeed = {
+          ...options,
+          layout: {
+            ...(options as any).layout,
+            // Set the seed to always get the same layout.
+            randomSeed: 159,
+          },
+        };
 
-          const network = new Network(container, data, optionsWithSeed);
+        const network = new Network(container, data, optionsWithSeed);
 
-          // Wait for the physics to stabilize.
-          await new Promise((resolve): void => {
-            network.on("stabilized", resolve);
-          });
+        // Wait for the physics to stabilize.
+        await new Promise((resolve): void => {
+          network.on("stabilized", resolve);
+        });
 
-          expect(network.getPositions()).toMatchSnapshot();
-        },
-      );
-    });
-  }
+        expect(network.getPositions()).toMatchSnapshot();
+      },
+    );
+  });
 });

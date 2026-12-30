@@ -487,6 +487,8 @@ describe("Network Label", function () {
   });
 
   it("parses normal text labels", function ({ expect }) {
+    expect.hasAssertions();
+
     const label = new Label({}, getOptions());
 
     checkProcessedLabels(expect, label, normal_text, normal_expected);
@@ -500,6 +502,8 @@ describe("Network Label", function () {
   });
 
   it("parses html labels", function ({ expect }) {
+    expect.hasAssertions();
+
     const options = getOptions();
     options.font.multi = true; // TODO: also test 'html', also test illegal value here
 
@@ -516,6 +520,8 @@ describe("Network Label", function () {
   });
 
   it("parses markdown labels", function ({ expect }) {
+    expect.hasAssertions();
+
     const options = getOptions();
     options.font.multi = "markdown"; // TODO: also test 'md', also test illegal value here
 
@@ -527,6 +533,8 @@ describe("Network Label", function () {
   });
 
   it("handles normal text with widthConstraint.maximum", function ({ expect }) {
+    expect.hasAssertions();
+
     const options = getOptions();
 
     //
@@ -568,6 +576,8 @@ describe("Network Label", function () {
   });
 
   it("handles html tags with widthConstraint.maximum", function ({ expect }) {
+    expect.hasAssertions();
+
     const options = getOptions();
     options.font.multi = true;
     options.font.maxWdt = 300;
@@ -597,6 +607,8 @@ describe("Network Label", function () {
   it("handles markdown tags with widthConstraint.maximum", function ({
     expect,
   }) {
+    expect.hasAssertions();
+
     const options = getOptions();
     options.font.multi = "markdown";
     options.font.maxWdt = 300;
@@ -1330,6 +1342,8 @@ describe("Network Label", function () {
     });
 
     it("compresses spaces for Multi-Font", function ({ expect }) {
+      expect.hasAssertions();
+
       let options = getOptions();
 
       const text = [

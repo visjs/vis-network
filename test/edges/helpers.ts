@@ -2,6 +2,17 @@ import { vi } from "vitest";
 
 import { deepFreeze } from "../helpers/index.ts";
 
+type DistanceToBorder = (
+  ctx: CanvasRenderingContext2D,
+  angle: number,
+) => number;
+
+type CreatedNode = {
+  x: number;
+  y: number;
+  setOptions: (options: unknown) => void;
+};
+
 const generateColor = function (id: number): {
   background: string;
   border: string;
@@ -95,23 +106,41 @@ export const body = deepFreeze({
 export function mockedBody(): any {
   const mockedBody = JSON.parse(JSON.stringify(body));
 
-  mockedBody.nodes[1].distanceToBorder = vi.fn().mockReturnValue(111);
-  mockedBody.nodes[2].distanceToBorder = vi.fn().mockReturnValue(222);
-  mockedBody.nodes[3].distanceToBorder = vi.fn().mockReturnValue(333);
-  mockedBody.nodes[4].distanceToBorder = vi.fn().mockReturnValue(444);
-  mockedBody.nodes[5].distanceToBorder = vi.fn().mockReturnValue(555);
-  mockedBody.nodes[6].distanceToBorder = vi.fn().mockReturnValue(666);
-  mockedBody.nodes.O.distanceToBorder = vi.fn().mockReturnValue(3000);
-  mockedBody.nodes.T.distanceToBorder = vi.fn().mockReturnValue(3001);
+  mockedBody.nodes[1].distanceToBorder = vi
+    .fn<DistanceToBorder>()
+    .mockReturnValue(111);
+  mockedBody.nodes[2].distanceToBorder = vi
+    .fn<DistanceToBorder>()
+    .mockReturnValue(222);
+  mockedBody.nodes[3].distanceToBorder = vi
+    .fn<DistanceToBorder>()
+    .mockReturnValue(333);
+  mockedBody.nodes[4].distanceToBorder = vi
+    .fn<DistanceToBorder>()
+    .mockReturnValue(444);
+  mockedBody.nodes[5].distanceToBorder = vi
+    .fn<DistanceToBorder>()
+    .mockReturnValue(555);
+  mockedBody.nodes[6].distanceToBorder = vi
+    .fn<DistanceToBorder>()
+    .mockReturnValue(666);
+  mockedBody.nodes.O.distanceToBorder = vi
+    .fn<DistanceToBorder>()
+    .mockReturnValue(3000);
+  mockedBody.nodes.T.distanceToBorder = vi
+    .fn<DistanceToBorder>()
+    .mockReturnValue(3001);
 
-  mockedBody.functions.createNode = vi.fn().mockReturnValue({
-    x: -50,
-    y: 50,
-    setOptions: vi.fn(),
-  });
+  mockedBody.functions.createNode = vi
+    .fn<(nodeOptions: unknown) => CreatedNode>()
+    .mockReturnValue({
+      x: -50,
+      y: 50,
+      setOptions: vi.fn<(options: unknown) => void>(),
+    });
 
-  mockedBody.emitter.on = vi.fn();
-  mockedBody.emitter.off = vi.fn();
+  mockedBody.emitter.on = vi.fn<(name: string, ...args: unknown[]) => void>();
+  mockedBody.emitter.off = vi.fn<(name: string, ...args: unknown[]) => void>();
 
   return mockedBody;
 }

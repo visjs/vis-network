@@ -30,10 +30,10 @@ describe("BezierEdgeStatic", function (): void {
   describe("drawLine", function (): void {
     it("solid", function ({ expect }): void {
       const ctx = {
-        beginPath: vi.fn(),
-        moveTo: vi.fn(),
-        quadraticCurveTo: vi.fn(),
-        stroke: vi.fn(),
+        beginPath: vi.fn<CanvasRenderingContext2D["beginPath"]>(),
+        moveTo: vi.fn<CanvasRenderingContext2D["moveTo"]>(),
+        quadraticCurveTo: vi.fn<CanvasRenderingContext2D["quadraticCurveTo"]>(),
+        stroke: vi.fn<CanvasRenderingContext2D["stroke"]>(),
       };
 
       const edge = new BezierEdgeStatic(
@@ -76,10 +76,10 @@ describe("BezierEdgeStatic", function (): void {
 
     it("dashed", function ({ expect }): void {
       const ctx = {
-        beginPath: vi.fn(),
-        lineTo: vi.fn(),
-        moveTo: vi.fn(),
-        stroke: vi.fn(),
+        beginPath: vi.fn<CanvasRenderingContext2D["beginPath"]>(),
+        lineTo: vi.fn<CanvasRenderingContext2D["lineTo"]>(),
+        moveTo: vi.fn<CanvasRenderingContext2D["moveTo"]>(),
+        stroke: vi.fn<CanvasRenderingContext2D["stroke"]>(),
       };
 
       const edge = new BezierEdgeStatic(

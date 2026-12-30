@@ -325,8 +325,8 @@ describe("LayoutEngine", function (): void {
             ...tree,
 
             emitter: Object.freeze({
-              on: vi.fn(),
-              emit: vi.fn(),
+              on: vi.fn<(name: string, ...args: unknown[]) => void>(),
+              emit: vi.fn<(name: string, ...args: unknown[]) => void>(),
             }),
           });
 
@@ -376,8 +376,8 @@ describe("LayoutEngine", function (): void {
             ...tree,
 
             emitter: Object.freeze({
-              on: vi.fn(),
-              emit: vi.fn(),
+              on: vi.fn<(name: string, ...args: unknown[]) => void>(),
+              emit: vi.fn<(name: string, ...args: unknown[]) => void>(),
             }),
           });
 
