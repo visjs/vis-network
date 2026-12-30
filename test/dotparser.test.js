@@ -633,6 +633,71 @@ describe("dotparser", function () {
     });
   });
 
+  describe("strict graphs", function () {
+    const getEdges = (data) =>
+      DOTToGraph(data).edges.map(({ from, to }) => `${from}->${to}`);
+
+    it("keeps one edge per pair of nodes", function ({ expect }) {
+      expect(
+        getEdges("strict digraph { a -> b; a -> b; a -> b }"),
+      ).toStrictEqual(["a->b"]);
+    });
+
+    it("keeps multi-edges in a graph that is not strict", function ({
+      expect,
+    }) {
+      expect(getEdges("digraph { a -> b; a -> b }")).toStrictEqual([
+        "a->b",
+        "a->b",
+      ]);
+    });
+
+    it("applies the attributes of a repeated edge to the first one", function ({
+      expect,
+    }) {
+      const data = `strict digraph {
+        a -> b [color=red, label=first];
+        c -> d;
+        a -> b [label=second, style=dashed];
+      }`;
+
+      expect(DOTToGraph(data).edges).toStrictEqual([
+        {
+          from: "a",
+          to: "b",
+          color: { color: "red" },
+          label: "second",
+          dashes: true,
+          arrows: "to",
+        },
+        { from: "c", to: "d", arrows: "to" },
+      ]);
+    });
+
+    it("keeps both directions in a digraph", function ({ expect }) {
+      expect(getEdges("strict digraph { a -> b; b -> a }")).toStrictEqual([
+        "a->b",
+        "b->a",
+      ]);
+    });
+
+    it("treats both directions as one edge in an undirected graph", function ({
+      expect,
+    }) {
+      const { edges } = DOTToGraph("strict graph { a -- b; b -- a [label=x] }");
+
+      expect(edges).toStrictEqual([{ from: "a", to: "b", label: "x" }]);
+    });
+
+    it("merges the edges that a subgraph endpoint expands to", function ({
+      expect,
+    }) {
+      const data = "strict digraph { a -> { b c }; a -> b; c -> c; c -> c }";
+
+      expect(getEdges(data)).toStrictEqual(["a->b", "a->c", "c->c"]);
+    });
+  });
+
   describe("attributes of an edge chain", function () {
     const getEdges = (data, attr) =>
       DOTToGraph(data).edges.map((edge) => [edge.from, edge.to, edge[attr]]);
