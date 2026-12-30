@@ -30,10 +30,10 @@ describe("CubicBezierEdge", function (): void {
   describe("drawLine", function (): void {
     it("solid", function ({ expect }): void {
       const ctx = {
-        beginPath: vi.fn(),
-        lineTo: vi.fn(),
-        moveTo: vi.fn(),
-        stroke: vi.fn(),
+        beginPath: vi.fn<CanvasRenderingContext2D["beginPath"]>(),
+        lineTo: vi.fn<CanvasRenderingContext2D["lineTo"]>(),
+        moveTo: vi.fn<CanvasRenderingContext2D["moveTo"]>(),
+        stroke: vi.fn<CanvasRenderingContext2D["stroke"]>(),
       };
 
       const edge = new CubicBezierEdge(
@@ -79,13 +79,13 @@ describe("CubicBezierEdge", function (): void {
 
     it("dashed", function ({ expect }): void {
       const ctx = {
-        beginPath: vi.fn(),
-        lineTo: vi.fn(),
-        moveTo: vi.fn(),
-        restore: vi.fn(),
-        save: vi.fn(),
-        setLineDash: vi.fn(),
-        stroke: vi.fn(),
+        beginPath: vi.fn<CanvasRenderingContext2D["beginPath"]>(),
+        lineTo: vi.fn<CanvasRenderingContext2D["lineTo"]>(),
+        moveTo: vi.fn<CanvasRenderingContext2D["moveTo"]>(),
+        restore: vi.fn<CanvasRenderingContext2D["restore"]>(),
+        save: vi.fn<CanvasRenderingContext2D["save"]>(),
+        setLineDash: vi.fn<CanvasRenderingContext2D["setLineDash"]>(),
+        stroke: vi.fn<CanvasRenderingContext2D["stroke"]>(),
       };
 
       const edge = new CubicBezierEdge(
@@ -152,9 +152,9 @@ describe("CubicBezierEdge", function (): void {
 
     it("same node", function ({ expect }): void {
       const ctx = {
-        arc: vi.fn(),
-        beginPath: vi.fn(),
-        stroke: vi.fn(),
+        arc: vi.fn<CanvasRenderingContext2D["arc"]>(),
+        beginPath: vi.fn<CanvasRenderingContext2D["beginPath"]>(),
+        stroke: vi.fn<CanvasRenderingContext2D["stroke"]>(),
       };
 
       const edge = new CubicBezierEdge(
@@ -440,10 +440,13 @@ describe("CubicBezierEdge", function (): void {
     it("inherits both", function ({ expect }): void {
       const body = mockedBody();
       const adsklgh = {
-        addColorStop: vi.fn(),
+        addColorStop: vi.fn<CanvasGradient["addColorStop"]>(),
       };
       const ctx = {
-        createLinearGradient: vi.fn(),
+        createLinearGradient:
+          vi.fn<
+            (x0: number, y0: number, x1: number, y1: number) => typeof adsklgh
+          >(),
       };
       ctx.createLinearGradient.mockReturnValue(adsklgh);
       const values = { opacity: 0.5, inheritsColor: "both" };

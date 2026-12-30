@@ -14,14 +14,14 @@ describe("NodesHandler", function (): void {
     shape: {
       boundingBox: { top: id, right: id + 1, bottom: id + 2, left: id + 3 },
     },
-    updateShape: vi.fn(),
-    updateLabelModule: vi.fn(),
-    needsRefresh: vi.fn(),
+    updateShape: vi.fn<() => void>(),
+    updateLabelModule: vi.fn<() => void>(),
+    needsRefresh: vi.fn<() => void>(),
     edges,
   });
 
   const createThis = (): any => {
-    const inheritedStub = vi.fn((): never => {
+    const inheritedStub = vi.fn<() => never>((): never => {
       throw new Error("Methods of inherited objects shoudn’t be called.");
     });
 
@@ -43,7 +43,9 @@ describe("NodesHandler", function (): void {
     return {
       body: {
         nodes,
-        emitter: { emit: vi.fn() },
+        emitter: {
+          emit: vi.fn<(name: string, ...args: unknown[]) => void>(),
+        },
       },
       options: {},
     };

@@ -142,9 +142,12 @@ describe("Configurator", function () {
 
   // TODO: This test needs work
   describe("getOptions", function () {
-    it.skip("creates no new dom elements if enabled is false", function () {
+    it("creates no new dom elements if enabled is false", function ({
+      expect,
+    }) {
       const config = new Configurator(Network, container, configureOptions);
       config.getOptions();
+      expect(container.children.length).toBe(0);
     });
   });
 });

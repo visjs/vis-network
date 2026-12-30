@@ -27,10 +27,10 @@ describe("StraightEdge", function (): void {
   describe("drawLine", function (): void {
     it("solid", function ({ expect }): void {
       const ctx = {
-        beginPath: vi.fn(),
-        lineTo: vi.fn(),
-        moveTo: vi.fn(),
-        stroke: vi.fn(),
+        beginPath: vi.fn<() => void>(),
+        lineTo: vi.fn<(x: number, y: number) => void>(),
+        moveTo: vi.fn<(x: number, y: number) => void>(),
+        stroke: vi.fn<() => void>(),
       };
 
       const edge = new StraightEdge(
@@ -73,10 +73,10 @@ describe("StraightEdge", function (): void {
 
     it("dashed", function ({ expect }): void {
       const ctx = {
-        beginPath: vi.fn(),
-        lineTo: vi.fn(),
-        moveTo: vi.fn(),
-        stroke: vi.fn(),
+        beginPath: vi.fn<() => void>(),
+        lineTo: vi.fn<(x: number, y: number) => void>(),
+        moveTo: vi.fn<(x: number, y: number) => void>(),
+        stroke: vi.fn<() => void>(),
       };
 
       const edge = new StraightEdge(
@@ -151,7 +151,8 @@ describe("StraightEdge", function (): void {
 
       const node = {
         ...body.nodes[5],
-        distanceToBorder: vi.fn(),
+        distanceToBorder:
+          vi.fn<(ctx: CanvasRenderingContext2D, angle: number) => number>(),
       };
       node.distanceToBorder.mockReturnValueOnce(Math.PI);
       node.distanceToBorder.mockImplementation(() => {
@@ -180,7 +181,8 @@ describe("StraightEdge", function (): void {
 
       const node = {
         ...body.nodes[1],
-        distanceToBorder: vi.fn(),
+        distanceToBorder:
+          vi.fn<(ctx: CanvasRenderingContext2D, angle: number) => number>(),
       };
       node.distanceToBorder.mockReturnValueOnce(Math.PI);
       node.distanceToBorder.mockImplementation(() => {
@@ -209,7 +211,8 @@ describe("StraightEdge", function (): void {
 
       const node = {
         ...body.nodes[3],
-        distanceToBorder: vi.fn(),
+        distanceToBorder:
+          vi.fn<(ctx: CanvasRenderingContext2D, angle: number) => number>(),
       };
       node.distanceToBorder.mockReturnValueOnce(Math.PI);
       node.distanceToBorder.mockImplementation(() => {
