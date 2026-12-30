@@ -2756,7 +2756,11 @@ var network = new vis.Network(container, data);
           >. To use data in the DOT language, you can use the
           vis.parseDOTNetwork converter function to transform the DOT language
           string into a Vis Network compatible nodes, edges and options. You can
-          alter or extend the returned nodes, edges and options if you like.
+          alter or extend the returned nodes, edges and options if you like. DOT
+          keywords such as <code>digraph</code> and <code>NODE</code> are
+          case-insensitive. Node IDs such as <code>A</code> and
+          <code>a</code> refer to different nodes. Quote keywords when using
+          them as IDs, for example <code>"Node"</code>.
         </p>
 
         <p>
