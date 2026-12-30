@@ -165,7 +165,9 @@ var options = {
     arrows: {
       to: {
         enabled: false,
+        imageAnchorY: 0,
         imageHeight: undefined,
+        imageRotation: undefined,
         imageWidth: undefined,
         scaleFactor: 1,
         src: undefined,
@@ -173,7 +175,9 @@ var options = {
       },
       middle: {
         enabled: false,
+        imageAnchorY: 0,
         imageHeight: 32,
+        imageRotation: undefined,
         imageWidth: 32,
         scaleFactor: 1,
         src: "https://visjs.org/images/visjs_logo.png",
@@ -181,7 +185,9 @@ var options = {
       },
       from: {
         enabled: false,
+        imageAnchorY: 0,
         imageHeight: undefined,
+        imageRotation: undefined,
         imageWidth: undefined,
         scaleFactor: 1,
         src: undefined,
@@ -358,6 +364,17 @@ network.setOptions(options);
           </td>
         </tr>
         <tr parent="arrows" class="hidden">
+          <td class="indent2">arrows.to.imageAnchorY</td>
+          <td>Number</td>
+          <td><code>0</code></td>
+          <td>
+            The point along the image's vertical centerline that sits on the
+            arrow position, measured from the top as a fraction of the rendered
+            height. Use <code>0</code> for the top, <code>0.5</code> for the
+            center, or <code>1</code> for the bottom. This only moves the image.
+          </td>
+        </tr>
+        <tr parent="arrows" class="hidden">
           <td class="indent2">arrows.to.imageHeight</td>
           <td>Number</td>
           <td><code>undefined</code></td>
@@ -366,6 +383,16 @@ network.setOptions(options);
             if this isn't defined.
           </td>
           .
+        </tr>
+        <tr parent="arrows" class="hidden">
+          <td class="indent2">arrows.to.imageRotation</td>
+          <td>Number</td>
+          <td><code>undefined</code></td>
+          <td>
+            Fixed clockwise rotation in radians around the image anchor. Set
+            <code>0</code> to keep the image upright. By default the image turns
+            with the edge.
+          </td>
         </tr>
         <tr parent="arrows" class="hidden">
           <td class="indent2">arrows.to.imageWidth</td>
@@ -410,7 +437,10 @@ network.setOptions(options);
           <td>
             Similar to the 'to' object, but with an arrowhead in the center of
             the edge. The direction of the arrow can be flipped by using a
-            negative value for <code>arrows.middle.scaleFactor</code>.
+            negative value for <code>arrows.middle.scaleFactor</code>. To center
+            an upright image on the edge, set
+            <code>arrows.middle.imageAnchorY</code> to <code>0.5</code> and
+            <code>arrows.middle.imageRotation</code> to <code>0</code>.
           </td>
         </tr>
         <tr parent="arrows" class="hidden">
