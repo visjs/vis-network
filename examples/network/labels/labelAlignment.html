@@ -36,6 +36,8 @@
       influences the click event values.
     </p>
 
+    <p>The two curved edges between nodes 1 and 2 both use middle alignment.</p>
+
     <div id="mynetwork"></div>
 
     <h2 id="eventSpanHeading"></h2>
@@ -44,8 +46,8 @@
     <script type="text/javascript">
       // create an array with nodes
       var nodes = [
-        { id: 1, label: "Node 1" },
-        { id: 2, label: "Node 2" },
+        { id: 1, label: "Node 1", x: -90, y: 0 },
+        { id: 2, label: "Node 2", x: 90, y: 0 },
         {
           id: 3,
           label: "Node 3:\nLeft-Aligned",
@@ -62,7 +64,20 @@
 
       // create an array with edges
       var edges = [
-        { from: 1, to: 2, label: "middle", font: { align: "middle" } },
+        {
+          from: 1,
+          to: 2,
+          label: "middle",
+          font: { align: "middle" },
+          smooth: { type: "curvedCW", roundness: 0.4 },
+        },
+        {
+          from: 2,
+          to: 1,
+          label: "middle",
+          font: { align: "middle" },
+          smooth: { type: "curvedCW", roundness: 0.4 },
+        },
         { from: 1, to: 3, label: "top", font: { align: "top" } },
         { from: 2, to: 4, label: "horizontal", font: { align: "horizontal" } },
         { from: 2, to: 5, label: "bottom", font: { align: "bottom" } },
