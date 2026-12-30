@@ -394,9 +394,11 @@ describe("Network", function () {
     }
   });
 
-  it("does not crash when dataChanged is triggered when setting options on first initialization ", function ({
+  it("does not crash when dataChanged is triggered when setting options on first initialization", function ({
     expect,
   }) {
+    expect.hasAssertions();
+
     // The init should succeed without an error thrown.
     let options = {
       nodes: {
@@ -652,6 +654,8 @@ describe("Network", function () {
 
   describe("Node", function () {
     it("has known font options", function ({ expect }) {
+      expect.hasAssertions();
+
       const network = createNetwork(expect, {});
       checkFontProperties(expect, network.nodesHandler.defaultOptions.font);
       checkFontProperties(expect, allOptions.nodes.font);
@@ -663,6 +667,8 @@ describe("Network", function () {
      * TODO: consolidate this is necessary
      */
     it("properly handles choosify input", function ({ expect }) {
+      expect.hasAssertions();
+
       // check defaults
       let options = {};
       let network = createNetwork(expect, options);
@@ -823,6 +829,8 @@ describe("Network", function () {
     });
 
     it("has known font options", function ({ expect }) {
+      expect.hasAssertions();
+
       const network = createNetwork(expect, {});
       checkFontProperties(expect, network.edgesHandler.defaultOptions.font);
       checkFontProperties(expect, allOptions.edges.font);
@@ -834,6 +842,8 @@ describe("Network", function () {
      * TODO: consolidate this is necessary
      */
     it("properly handles choosify input", function ({ expect }) {
+      expect.hasAssertions();
+
       // check defaults
       let options = {};
       let network = createNetwork(expect, options);
@@ -1155,9 +1165,7 @@ describe("Network", function () {
      * Unit test for fix of #3500
      * Checking to make sure edges that become unconnected due to node removal get reconnected
      */
-    it.skip("has reconnected edges (problems since mocha 4)", function ({
-      expect,
-    }) {
+    it("has reconnected edges (problems since mocha 4)", function ({ expect }) {
       const node1 = { id: 1, label: "test1" };
       const node2 = { id: 2, label: "test2" };
       const nodes = new DataSet([node1, node2]);
@@ -1173,19 +1181,26 @@ describe("Network", function () {
       const container = document.getElementById("mynetwork");
       const network = new Network(container, data);
 
-      //remove node causing edge to become disconnected
-      nodes.remove(node2.id);
+      try {
+        //remove node causing edge to become disconnected
+        nodes.remove(node2.id);
 
-      let foundEdge = network.body.edges[edge.id];
+        let foundEdge = network.body.edges[edge.id];
 
-      expect(foundEdge, "edge is still in state cache").toBeUndefined();
+        expect(foundEdge, "edge is still in state cache").toBeUndefined();
 
-      //add node back reconnecting edge
-      nodes.add(node2);
+        //add node back reconnecting edge
+        nodes.add(node2);
 
-      foundEdge = network.body.edges[edge.id];
+        foundEdge = network.body.edges[edge.id];
 
-      expect(foundEdge, "edge is missing from state cache").not.toBeUndefined();
+        expect(
+          foundEdge,
+          "edge is missing from state cache",
+        ).not.toBeUndefined();
+      } finally {
+        network.destroy();
+      }
     });
   }); // Edge
 
@@ -1276,6 +1291,8 @@ describe("Network", function () {
     it("connects a new edge to a clustering node instead of the clustered node", function ({
       expect,
     }) {
+      expect.hasAssertions();
+
       const sampleNetwork = createSampleNetwork(expect);
       const [network, data] = sampleNetwork;
       let [, , numNodes, numEdges] = sampleNetwork;
@@ -1307,6 +1324,8 @@ describe("Network", function () {
     it("can uncluster a clustered node when a node is removed that has an edge to that cluster", function ({
       expect,
     }) {
+      expect.hasAssertions();
+
       // NOTE: this block is same as previous test
       const sampleNetwork = createSampleNetwork(expect);
       const [network, data] = sampleNetwork;
@@ -1348,6 +1367,8 @@ describe("Network", function () {
     it("can remove a node inside a cluster and then open that cluster", function ({
       expect,
     }) {
+      expect.hasAssertions();
+
       const sampleNetwork = createSampleNetwork(expect);
       const [network, data] = sampleNetwork;
       let [, , numNodes, numEdges] = sampleNetwork;
@@ -1430,6 +1451,8 @@ describe("Network", function () {
     it("correctly handles edge cases of clusterByEdgeCount()", function ({
       expect,
     }) {
+      expect.hasAssertions();
+
       /*
        * Collect clustered id's
        *
@@ -1570,6 +1593,8 @@ describe("Network", function () {
     it("opens clusters automatically when nodes deleted", function ({
       expect,
     }) {
+      expect.hasAssertions();
+
       let [network, data, numNodes, numEdges] = createSampleNetwork(expect);
 
       // Simple case: cluster of two nodes, delete one node
@@ -1630,6 +1655,8 @@ describe("Network", function () {
      * This is the 'simple' case.
      */
     it("properly opens 1-level clusters", function ({ expect }) {
+      expect.hasAssertions();
+
       let [network, data, numNodes, numEdges] = createSampleNetwork(expect);
 
       assertEdgeLabels(expect, network, data.edges, "New sample network");
@@ -1729,6 +1756,8 @@ describe("Network", function () {
      * The test uses clustering three levels deep and opens the middle one.
      */
     it("properly opens clustered clusters", function ({ expect }) {
+      expect.hasAssertions();
+
       let [network, data, numNodes, numEdges] = createSampleNetwork(expect);
       assertEdgeLabels(expect, network, data.edges, "New sample network");
 
@@ -1859,7 +1888,7 @@ describe("Network", function () {
       expect(Object.keys(network.body.edges)).toHaveLength(6);
     });
 
-    describe("runs example ", function () {
+    describe("runs example", function () {
       function loadExample(
         nodes,
         edges,

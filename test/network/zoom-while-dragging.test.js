@@ -52,6 +52,8 @@ describe("Zooming during a drag", function () {
   ])(
     "keeps the dragged point of the view under the pointer when zooming %s",
     function ([, deltaY], { expect }) {
+      expect.hasAssertions();
+
       startDrag({ x: 200, y: 100 });
       drag({ x: 250, y: 120 });
       expectUnderPointer(expect, { x: 250, y: 120 }, { x: 200, y: 100 });

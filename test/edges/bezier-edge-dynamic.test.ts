@@ -86,11 +86,12 @@ describe("BezierEdgeDynamic", function (): void {
       const body = mockedBody();
 
       const ctx = {
-        beginPath: vi.fn(),
-        moveTo: vi.fn(),
-        quadraticCurveTo: vi.fn(),
-        setLineDash: vi.fn(),
-        stroke: vi.fn(),
+        beginPath: vi.fn<() => void>(),
+        moveTo: vi.fn<(x: number, y: number) => void>(),
+        quadraticCurveTo:
+          vi.fn<(cpx: number, cpy: number, x: number, y: number) => void>(),
+        setLineDash: vi.fn<(segments: number[]) => void>(),
+        stroke: vi.fn<() => void>(),
       };
 
       const edge = new BezierEdgeDynamic(
@@ -153,10 +154,10 @@ describe("BezierEdgeDynamic", function (): void {
       const body = mockedBody();
 
       const ctx = {
-        beginPath: vi.fn(),
-        lineTo: vi.fn(),
-        moveTo: vi.fn(),
-        stroke: vi.fn(),
+        beginPath: vi.fn<() => void>(),
+        lineTo: vi.fn<(x: number, y: number) => void>(),
+        moveTo: vi.fn<(x: number, y: number) => void>(),
+        stroke: vi.fn<() => void>(),
       };
 
       const edge = new BezierEdgeDynamic(
