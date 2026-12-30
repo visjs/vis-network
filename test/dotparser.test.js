@@ -408,6 +408,24 @@ describe("dotparser", function () {
     });
   });
 
+  it("breaks lines at the left and right justified escapes \\l and \\r", function ({
+    expect,
+  }) {
+    const data = String.raw`digraph {
+      a [shape=box, label="first\lsecond\rthird\nfourth"];
+      b [label="C:\\left\\right"];
+      a -> b [label="edge\lline"];
+    }`;
+
+    const { nodes, edges } = DOTToGraph(data);
+
+    expect(nodes.map((node) => node.label)).toStrictEqual([
+      "first\nsecond\nthird\nfourth",
+      String.raw`C:\\left\\right`,
+    ]);
+    expect(edges.map((edge) => edge.label)).toStrictEqual(["edge\nline"]);
+  });
+
   it("replaces \\N in node labels with the node name (#2143)", function ({
     expect,
   }) {
