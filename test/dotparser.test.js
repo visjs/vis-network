@@ -459,6 +459,116 @@ describe("dotparser", function () {
     expect(labels).toStrictEqual([String.raw`a\Nb`, String.raw`node c\Nd`]);
   });
 
+  describe("object names in labels and tooltips", function () {
+    it("replaces \\G in node labels with the graph name", function ({
+      expect,
+    }) {
+      const data = String.raw`digraph G1 {
+        a [label="\N in \G"];
+        subgraph cluster_x { b [label="\G"] }
+      }`;
+
+      const labels = DOTToGraph(data).nodes.map((node) => node.label);
+
+      expect(labels).toStrictEqual(["a in G1", "G1"]);
+    });
+
+    it("replaces \\T, \\H, \\E and \\G in edge labels", function ({ expect }) {
+      const data = String.raw`digraph G1 {
+        edge [label="\E"];
+        a -> b;
+        b -> c [label="\T to \H in \G"];
+      }`;
+
+      const labels = DOTToGraph(data).edges.map((edge) => edge.label);
+
+      expect(labels).toStrictEqual(["a->b", "b to c in G1"]);
+    });
+
+    it("writes \\E with -- in an undirected graph", function ({ expect }) {
+      const { edges } = DOTToGraph(String.raw`graph { a -- b [label="\E"] }`);
+
+      expect(edges.map((edge) => edge.label)).toStrictEqual(["a--b"]);
+    });
+
+    it("replaces the names for each edge from a subgraph", function ({
+      expect,
+    }) {
+      const data = String.raw`digraph { {a b} -> c [label="\T"] }`;
+
+      const labels = DOTToGraph(data).edges.map((edge) => edge.label);
+
+      expect(labels).toStrictEqual(["a", "b"]);
+    });
+
+    it("replaces the names and \\L in tooltips", function ({ expect }) {
+      const data = String.raw`digraph G1 {
+        a [tooltip="\N: \L"];
+        b [label="Bee", tooltip="\L in \G"];
+        a -> b [label="ab", tooltip="\E (\L)"];
+        b -> a [tooltip="\E \L"];
+      }`;
+
+      const { nodes, edges } = DOTToGraph(data);
+
+      expect(nodes.map((node) => node.title)).toStrictEqual([
+        "a: a",
+        "Bee in G1",
+      ]);
+      // An edge without a label has no value for \L, so it is kept.
+      expect(edges.map((edge) => edge.title)).toStrictEqual([
+        "a->b (ab)",
+        String.raw`b->a \L`,
+      ]);
+    });
+
+    it("replaces \\G with nothing in an anonymous graph", function ({
+      expect,
+    }) {
+      const { nodes } = DOTToGraph(String.raw`digraph { a [label="[\G]"] }`);
+
+      expect(nodes.map((node) => node.label)).toStrictEqual(["[]"]);
+    });
+
+    it("keeps escapes that have no value for the object", function ({
+      expect,
+    }) {
+      // As in Graphviz, \E is dropped from a node label, and an escape that
+      // names another kind of object is kept.
+      const data = String.raw`digraph {
+        a [label="[\E] \T \H \L"];
+        a -> b [label="\N \L"];
+      }`;
+
+      const { nodes, edges } = DOTToGraph(data);
+
+      expect(nodes[0].label).toBe(String.raw`[] \T \H \L`);
+      expect(edges[0].label).toBe(String.raw`\N \L`);
+    });
+
+    it("leaves escaped backslashes alone", function ({ expect }) {
+      const data = String.raw`digraph G1 {
+        a [label="C:\\G"];
+        a -> b [label="C:\\T"];
+      }`;
+
+      const { nodes, edges } = DOTToGraph(data);
+
+      expect(nodes[0].label).toBe(String.raw`C:\\G`);
+      expect(edges[0].label).toBe(String.raw`C:\\T`);
+    });
+
+    it("does not expand escapes in the names themselves", function ({
+      expect,
+    }) {
+      const data = String.raw`digraph "\H" { "\T" -> "\G" [label="\T \H \G"] }`;
+
+      const { edges } = DOTToGraph(data);
+
+      expect(edges[0].label).toBe(String.raw`\T \G \H`);
+    });
+  });
+
   describe("attribute lists", function () {
     const getNodes = (data) =>
       DOTToGraph(data).nodes.map(({ id, shape, mass }) => [id, shape, mass]);
