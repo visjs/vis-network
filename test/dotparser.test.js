@@ -279,6 +279,64 @@ describe("dotparser", function () {
     });
   });
 
+  describe("quoted strings joined with +", function () {
+    it("joins attribute values", function ({ expect }) {
+      const data = 'digraph { a [label="foo" + "bar", shape=box]; }';
+
+      expect(parseDOT(data)).toStrictEqual({
+        type: "digraph",
+        nodes: [{ id: "a", attr: { label: "foobar", shape: "box" } }],
+      });
+    });
+
+    it("joins several strings across lines, keeping their escapes", function ({
+      expect,
+    }) {
+      const data = String.raw`digraph { a [label="say \"hi\"" +
+        "\nline 2"+"" + "!"]; }`;
+
+      expect(parseDOT(data)).toStrictEqual({
+        type: "digraph",
+        nodes: [{ id: "a", attr: { label: 'say "hi"\nline 2!' } }],
+      });
+    });
+
+    it("breaks lines at \\l and \\r in joined strings", function ({ expect }) {
+      const data = String.raw`digraph { a [label="left\l" + "right\r" + "end"]; }`;
+
+      expect(parseDOT(data)).toStrictEqual({
+        type: "digraph",
+        nodes: [{ id: "a", attr: { label: "left\nright\nend" } }],
+      });
+    });
+
+    it("joins node names", function ({ expect }) {
+      const { nodes, edges } = DOTToGraph(
+        'digraph { "multi" + "part" -> b; "multi" + "part" [label=x] }',
+      );
+
+      expect(nodes).toStrictEqual([
+        { id: "multipart", label: "x" },
+        { id: "b", label: "b" },
+      ]);
+      expect(edges).toStrictEqual([
+        { from: "multipart", to: "b", arrows: "to" },
+      ]);
+    });
+
+    it("keeps a + inside a string", function ({ expect }) {
+      const { nodes } = DOTToGraph('digraph { a [label="1 + " + "1"] }');
+
+      expect(nodes).toStrictEqual([{ id: "a", label: "1 + 1" }]);
+    });
+
+    it("still rejects + before an unquoted ID", function ({ expect }) {
+      expect(() => parseDOT('digraph { a [label="foo" + bar] }')).toThrow(
+        SyntaxError,
+      );
+    });
+  });
+
   describe("quoted strings that look like DOT syntax", function () {
     it.for([
       "strict",
