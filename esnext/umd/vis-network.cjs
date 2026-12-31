@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-30T16:56:36.144Z
+ * @date    2026-12-31T16:40:57.947Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -725,39 +725,42 @@ function getToken({ allowHTMLLikeLabel = false } = {}) {
 
   // check for a string enclosed by double quotes
   if (c === '"') {
-    next();
-    while (c != "" && (c != '"' || (c === '"' && nextPreview() === '"'))) {
-      if (c === '"') {
-        // skip the escape character
-        token += c;
+    // Strings joined with "+" are one string: "foo" + "bar" is "foobar"
+    do {
+      next();
+      while (c != "" && (c != '"' || (c === '"' && nextPreview() === '"'))) {
+        if (c === '"') {
+          // skip the escape character
+          token += c;
+          next();
+        } else if (c === "\\" && nextPreview() === "\\") {
+          token += c;
+          next();
+          token += c;
+        } else if (c === "\\" && nextPreview() === '"') {
+          token += '"';
+          next();
+        } else if (
+          c === "\\" &&
+          (nextPreview() === "n" ||
+            nextPreview() === "l" ||
+            nextPreview() === "r")
+        ) {
+          // Honor the line break escapes: Graphviz centers a line that ends in
+          // \n and justifies one that ends in \l or \r left or right. Labels
+          // have one alignment here, so all three break the line.
+          token += "\n";
+          next();
+        } else {
+          token += c;
+        }
         next();
-      } else if (c === "\\" && nextPreview() === "\\") {
-        token += c;
-        next();
-        token += c;
-      } else if (c === "\\" && nextPreview() === '"') {
-        token += '"';
-        next();
-      } else if (
-        c === "\\" &&
-        (nextPreview() === "n" ||
-          nextPreview() === "l" ||
-          nextPreview() === "r")
-      ) {
-        // Honor the line break escapes: Graphviz centers a line that ends in
-        // \n and justifies one that ends in \l or \r left or right. Labels
-        // have one alignment here, so all three break the line.
-        token += "\n";
-        next();
-      } else {
-        token += c;
+      }
+      if (c != '"') {
+        throw newSyntaxError('End of string " expected');
       }
       next();
-    }
-    if (c != '"') {
-      throw newSyntaxError('End of string " expected');
-    }
-    next();
+    } while (skipToConcatenatedString());
     tokenType = TOKENTYPE.IDENTIFIER;
     identifier = token;
     token = `"${token}"`;
@@ -771,6 +774,22 @@ function getToken({ allowHTMLLikeLabel = false } = {}) {
     next();
   }
   throw new SyntaxError('Syntax error in part "' + chop(token, 30) + '"');
+}
+
+/**
+ * Move to the opening quote of a string joined to the previous one with "+".
+ * Nothing is skipped when no such string follows.
+ * @returns {boolean} Whether a joined string follows.
+ */
+function skipToConcatenatedString() {
+  const concatenation = /[ \t\n\r]*\+[ \t\n\r]*"/y;
+  concatenation.lastIndex = index;
+  if (!concatenation.test(dot)) {
+    return false;
+  }
+  index = concatenation.lastIndex - 1;
+  c = dot.charAt(index);
+  return true;
 }
 
 /**
@@ -1423,6 +1442,18 @@ function DOTToGraph(data) {
       return graphEdge;
     };
 
+    // A strict graph has at most one edge between two nodes (in each
+    // direction, for a digraph). A later statement for the same edge applies
+    // its attributes to the first one instead of adding another edge.
+    const strictEdges = dotData.strict ? new Map() : null;
+    const strictKey = function (subEdge) {
+      const ends = [subEdge.from, subEdge.to];
+      if (subEdge.type === "--") {
+        ends.sort((a, b) => (String(a) < String(b) ? -1 : 1));
+      }
+      return JSON.stringify(ends);
+    };
+
     dotEdges.forEach(function (dotEdge) {
       let from, to;
       if (dotEdge.from instanceof Object) {
@@ -1449,6 +1480,19 @@ function DOTToGraph(data) {
           dotEdge.type,
           dotEdge.attr,
         );
+        if (strictEdges) {
+          const key = strictKey(subEdge);
+          const first = strictEdges.get(key);
+          if (first) {
+            first.edge.attr = merge(merge({}, first.edge.attr), subEdge.attr);
+            graphData.edges[first.index] = convertEdge(first.edge);
+            return;
+          }
+          strictEdges.set(key, {
+            edge: subEdge,
+            index: graphData.edges.length,
+          });
+        }
         const graphEdge = convertEdge(subEdge);
         graphData.edges.push(graphEdge);
       });
