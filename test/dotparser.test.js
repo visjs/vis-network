@@ -614,7 +614,9 @@ describe("dotparser", function () {
       expect(labels).toStrictEqual(["a", "b"]);
     });
 
-    it("replaces the names and \\L in tooltips", function ({ expect }) {
+    it("replaces the names and \\L in tooltips, keeping \\L for an unlabeled edge", function ({
+      expect,
+    }) {
       const data = String.raw`digraph G1 {
         a [tooltip="\N: \L"];
         b [label="Bee", tooltip="\L in \G"];
@@ -628,7 +630,6 @@ describe("dotparser", function () {
         "a: a",
         "Bee in G1",
       ]);
-      // An edge without a label has no value for \L, so it is kept.
       expect(edges.map((edge) => edge.title)).toStrictEqual([
         "a->b (ab)",
         String.raw`b->a \L`,
@@ -646,8 +647,6 @@ describe("dotparser", function () {
     it("keeps escapes that have no value for the object", function ({
       expect,
     }) {
-      // As in Graphviz, \E is dropped from a node label, and an escape that
-      // names another kind of object is kept.
       const data = String.raw`digraph {
         a [label="[\E] \T \H \L"];
         a -> b [label="\N \L"];
