@@ -15,6 +15,7 @@ import Star from "../lib/network/modules/components/nodes/shapes/Star.js";
 import Text from "../lib/network/modules/components/nodes/shapes/Text.js";
 import Triangle from "../lib/network/modules/components/nodes/shapes/Triangle.js";
 import TriangleDown from "../lib/network/modules/components/nodes/shapes/TriangleDown.js";
+import { drawDatabase } from "../lib/network/shapes.ts";
 import { deepFreeze } from "./helpers/index.ts";
 
 describe("Node Shapes", function (): void {
@@ -88,6 +89,112 @@ describe("Node Shapes", function (): void {
         bottom: y + box.height / 2,
       });
     }
+  });
+
+  describe("Database border", function (): void {
+    type Point = [number, number];
+
+    const outlineOfDatabase = (width: number, height: number): Point[] => {
+      const points: Point[] = [];
+      const ctx: any = {
+        beginPath(): void {},
+        moveTo(x: number, y: number): void {
+          points.push([x, y]);
+        },
+        lineTo(x: number, y: number): void {
+          points.push([x, y]);
+        },
+        bezierCurveTo(
+          x1: number,
+          y1: number,
+          x2: number,
+          y2: number,
+          x: number,
+          y: number,
+        ): void {
+          const [x0, y0] = points[points.length - 1];
+          for (let i = 1; i <= 100; ++i) {
+            const t = i / 100;
+            const u = 1 - t;
+            const [a, b, c, d] = [
+              u * u * u,
+              3 * u * u * t,
+              3 * u * t * t,
+              t ** 3,
+            ];
+            points.push([
+              a * x0 + b * x1 + c * x2 + d * x,
+              a * y0 + b * y1 + c * y2 + d * y,
+            ]);
+          }
+        },
+      };
+      drawDatabase(ctx, -width / 2, -height / 2, width, height);
+      return points;
+    };
+
+    // The farthest crossing of a ray from the center with the drawn path.
+    const distanceToOutline = (points: Point[], angle: number): number => {
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      let distance = 0;
+      for (let i = 1; i < points.length; ++i) {
+        const [x1, y1] = points[i - 1];
+        const [x2, y2] = points[i];
+        const side1 = dx * y1 - dy * x1;
+        const side2 = dx * y2 - dy * x2;
+        if (side1 !== side2 && side1 * side2 <= 0) {
+          const s = side1 / (side1 - side2);
+          const x = x1 + s * (x2 - x1);
+          const y = y1 + s * (y2 - y1);
+          distance = Math.max(distance, x * dx + y * dy);
+        }
+      }
+      return distance;
+    };
+
+    const generateDatabase = (): any =>
+      new Database(generateOptions(), generateBody(), generateLabelModule());
+
+    it.for([
+      { width: 250, height: 250 },
+      { width: 300, height: 90 },
+      { width: 60, height: 240 },
+    ])(
+      "follows the drawn outline ($width x $height)",
+      function ({ width, height }, { expect }): void {
+        const instance = generateDatabase();
+        instance.width = width;
+        instance.height = height;
+        const outline = outlineOfDatabase(width, height);
+
+        // Where the straight side meets the curve.
+        const corner = Math.atan2(height / 3, width / 2);
+        const angles = [corner, -corner, Math.PI - corner, corner - Math.PI];
+        for (let degrees = -360; degrees <= 360; degrees += 5) {
+          angles.push((degrees * Math.PI) / 180);
+        }
+
+        for (const angle of angles) {
+          expect(
+            instance.distanceToBorder(undefined, angle),
+            `angle ${angle}`,
+          ).toBeCloseTo(distanceToOutline(outline, angle) + 7, 0);
+        }
+      },
+    );
+
+    it("is the border width for a node of zero size", function ({
+      expect,
+    }): void {
+      const instance = generateDatabase();
+      instance.width = 0;
+      instance.height = 0;
+
+      for (const angle of [0, 0.77, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        expect(instance.distanceToBorder(undefined, angle)).toBe(7);
+      }
+    });
   });
 
   const img0 = deepFreeze({});
@@ -183,7 +290,7 @@ describe("Node Shapes", function (): void {
     {
       name: "Database",
       Clazz: Database,
-      distanceToBorder: 180,
+      distanceToBorder: 156,
       boundingBox: {
         bottom: -827,
         left: -125,
