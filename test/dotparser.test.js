@@ -337,6 +337,61 @@ describe("dotparser", function () {
     });
   });
 
+  it("recognizes mixed-case DOT keywords", function ({ expect }) {
+    const data = `StRiCt DiGraph Demo {
+      GRAPH [label=Example]
+      Node [shape=box]
+      EDGE [color=Red]
+      SubGraph Cluster { A -> a }
+    }`;
+
+    expect(parseDOT(data)).toStrictEqual(
+      parseDOT(`strict digraph Demo {
+        graph [label=Example]
+        node [shape=box]
+        edge [color=Red]
+        subgraph Cluster { A -> a }
+      }`),
+    );
+  });
+
+  it("preserves case in IDs, quoted keywords and attributes", function ({
+    expect,
+  }) {
+    const data = 'GRAPH G { "Node" -- "EDGE"; A [MyKey=Value Node=Edge]; a }';
+
+    expect(parseDOT(data)).toStrictEqual({
+      type: "graph",
+      id: "G",
+      nodes: [
+        { id: "Node" },
+        { id: "EDGE" },
+        { id: "A", attr: { MyKey: "Value", Node: "Edge" } },
+        { id: "a" },
+      ],
+      edges: [{ from: "Node", to: "EDGE", type: "--", attr: {} }],
+    });
+  });
+
+  it("applies defaults to a subgraph at the end of an edge", function ({
+    expect,
+  }) {
+    const data =
+      "DiGraph { NODE [shape=box]; EDGE [width=2]; A -> SubGraph { B C } }";
+    const { nodes, edges } = DOTToGraph(data);
+    expect(nodes.map((node) => node.shape)).toStrictEqual([
+      "box",
+      "box",
+      "box",
+    ]);
+    expect(edges.map((edge) => [edge.from, edge.to, edge.width])).toStrictEqual(
+      [
+        ["A", "B", 2],
+        ["A", "C", 2],
+      ],
+    );
+  });
+
   describe("quoted strings that look like DOT syntax", function () {
     it.for([
       "strict",
