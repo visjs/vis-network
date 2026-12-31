@@ -6,16 +6,13 @@
     <script src="../../../../standalone/umd/vis-network.min.js"></script>
   </head>
   <body>
-    <p>
-      DOT keywords are case-insensitive. Here <code>NODE</code> sets the shape
-      for both <code>A</code> and <code>a</code>.
-    </p>
+    <p>Network supports the DOT language.</p>
     <div id="mynetwork"></div>
 
     <script type="text/javascript">
       var container = document.getElementById("mynetwork");
       var dot =
-        "DiGraph { NODE[shape=circle]; A -> A -> a; a -> B; a -> C; a -> A }";
+        "dinetwork {node[shape=circle]; 1 -> 1 -> 2; 2 -> 3; 2 -- 4; 2 -> 1 }";
       var data = vis.parseDOTNetwork(dot);
       var network = new vis.Network(container, data);
     </script>
