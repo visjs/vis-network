@@ -5,7 +5,7 @@
  * A dynamic, browser-based visualization library.
  *
  * @version 0.0.0-no-version
- * @date    2026-12-31T17:53:52.664Z
+ * @date    2026-12-31T17:59:45.399Z
  *
  * @copyright (c) 2011-2017 Almende B.V, http://almende.com
  * @copyright (c) 2017-2019 visjs contributors, https://github.com/visjs
@@ -14023,6 +14023,15 @@ function skipToConcatenatedString() {
 }
 
 /**
+ * Compare only keywords case-insensitively. Quoted tokens keep their quotes.
+ * @param {string} keyword Lowercase DOT keyword
+ * @returns {boolean} Whether the current token matches
+ */
+function isKeyword(keyword) {
+  return typeof token === "string" && token.length === keyword.length && token.toLowerCase() === keyword;
+}
+
+/**
  * Parse a graph.
  * @returns {object} graph
  */
@@ -14032,14 +14041,14 @@ function parseGraph() {
   getToken();
 
   // optional strict keyword
-  if (token === "strict") {
+  if (isKeyword("strict")) {
     graph.strict = true;
     getToken();
   }
 
   // graph or digraph keyword
-  if (token === "graph" || token === "digraph") {
-    graph.type = token;
+  if (isKeyword("graph") || isKeyword("digraph")) {
+    graph.type = token.toLowerCase();
     getToken();
   }
 
@@ -14140,7 +14149,7 @@ function parseSubgraph(graph) {
   let subgraph = null;
 
   // optional subgraph keyword
-  if (token === "subgraph") {
+  if (isKeyword("subgraph")) {
     subgraph = {};
     subgraph.type = "subgraph";
     getToken();
@@ -14221,19 +14230,19 @@ function parseSubgraph(graph) {
  */
 function parseAttributeStatement(graph) {
   // attribute statements
-  if (token === "node") {
+  if (isKeyword("node")) {
     getToken();
 
     // node attributes
     graph.node = merge(merge({}, graph.node), parseAttributeList());
     return "node";
-  } else if (token === "edge") {
+  } else if (isKeyword("edge")) {
     getToken();
 
     // edge attributes
     graph.edge = merge(merge({}, graph.edge), parseAttributeList());
     return "edge";
-  } else if (token === "graph") {
+  } else if (isKeyword("graph")) {
     getToken();
 
     // graph attributes
