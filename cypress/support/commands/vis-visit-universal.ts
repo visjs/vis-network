@@ -41,9 +41,19 @@ function visitPage(config: UniversalConfig): void {
     "http://localhost:58253/cypress/pages/universal.html#" +
       encodeURIComponent(JSON.stringify(config)),
   );
-  cy.get("#status").contains("Ready", {
+  cy.get("#status", {
     timeout: Cypress.config("pageLoadTimeout"),
-  });
+  })
+    .should(($status): void => {
+      expect($status.text()).to.match(/^(?:Ready|Error:)/);
+    })
+    .then(($status): void => {
+      const status = $status.text();
+      if (status.startsWith("Error:")) {
+        throw new Error(status);
+      }
+      expect(status).to.equal("Ready");
+    });
 }
 
 export function visVisitUniversal(
@@ -58,26 +68,20 @@ export function visVisitUniversal(
     return;
   }
 
-  // Check that the requested version is withing the constrains of this test
-  // case.
-  cy.request("GET", `https://unpkg.com/vis-network@${tag}/package.json`).then(
-    (response): void => {
-      expect(response.body).to.have.property("version").that.is.a("string");
+  const version: unknown = Cypress.expose("visNetworkVersion");
+  if (typeof version !== "string") {
+    throw new Error(
+      "The installed vis-network version is unavailable. Run Cypress through its npm scripts so the release is installed first.",
+    );
+  }
 
-      const version = response.body.version;
-
-      if (typeof requireNewerVersionThan !== "string") {
-        // This test case has no constrains on Vis Network versions.
-        visitPage({ ...config, version });
-      } else if (compare(requireNewerVersionThan, version, "<")) {
-        // The requested version is within the constrains, use it.
-        visitPage({ ...config, version });
-      } else {
-        // The requested version is not within the constrains, use the head of
-        // current branch instead.
-        visitPage({ ...config, version: null });
-      }
-    },
-  );
+  visitPage({
+    ...config,
+    version:
+      typeof requireNewerVersionThan !== "string" ||
+      compare(requireNewerVersionThan, version, "<")
+        ? version
+        : null,
+  });
 }
 Cypress.Commands.add("visVisitUniversal", visVisitUniversal);

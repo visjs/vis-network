@@ -1,9 +1,49 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { defineConfig } from "cypress";
 import { configureVisualRegression } from "cypress-visual-regression";
 
+const visNetworkTag = process.env.VIS_NETWORK_TAG ?? null;
+
+function readInstalledVersion(tag: null | string): null | string {
+  if (tag == null) {
+    return null;
+  }
+
+  const packageJSONPath = resolve(
+    process.cwd(),
+    "cypress/latest-packages/node_modules/vis-network/package.json",
+  );
+
+  let packageJSON: unknown;
+  try {
+    packageJSON = JSON.parse(readFileSync(packageJSONPath, "utf8"));
+  } catch (error) {
+    throw new Error(
+      `Could not read the installed vis-network@${tag} release from ${packageJSONPath}. Run Cypress through its npm scripts so the release is installed first.`,
+      { cause: error },
+    );
+  }
+
+  if (
+    packageJSON == null ||
+    typeof packageJSON !== "object" ||
+    !("version" in packageJSON) ||
+    typeof packageJSON.version !== "string"
+  ) {
+    throw new Error(
+      `The installed vis-network package at ${packageJSONPath} does not contain a valid version.`,
+    );
+  }
+
+  return packageJSON.version;
+}
+
 export default defineConfig({
   expose: {
-    visNetworkTag: process.env.VIS_NETWORK_TAG ?? null,
+    visNetworkTag,
+    visNetworkVersion: readInstalledVersion(visNetworkTag),
 
     visualRegressionBaseDirectory: "./cypress/snapshots/base",
     visualRegressionDiffDirectory: "./cypress/snapshots/diff",
