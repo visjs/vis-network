@@ -127,11 +127,11 @@ export class SelectionAccumulator<CommitArgs extends readonly any[]> {
     this.#edges.add(...edges);
   }
 
-  public deleteNodes(node: Node): void {
-    this.#nodes.delete(node);
+  public deleteNodes(...nodes: readonly Node[]): void {
+    this.#nodes.delete(...nodes);
   }
-  public deleteEdges(edge: Edge): void {
-    this.#edges.delete(edge);
+  public deleteEdges(...edges: readonly Edge[]): void {
+    this.#edges.delete(...edges);
   }
 
   public clear(): void {
