@@ -1,0 +1,5 @@
+{
+  "name": "vis-network-cypress-latest-packages",
+  "private": true,
+  "description": "Disposable npm project for Cypress released-version tests."
+}
