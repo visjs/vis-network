@@ -85,6 +85,8 @@
           },
           {
             id: 10 * i + 4,
+            shape: "dot",
+            size: 50,
             label: type,
             x: 1200 + (i % 5) * 250,
             y: 200 + Math.floor(i / 5) * 5 * 50,
@@ -115,7 +117,7 @@
             from: 10 * i + 4,
             to: 10 * i + 4,
             smooth: { type },
-            selfReferenceSize: 100,
+            selfReference: { size: 70 },
             arrows: {
               from: { enabled: true, scaleFactor },
               middle: { enabled: true, scaleFactor },
