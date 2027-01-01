@@ -10,8 +10,15 @@
  *     console.log("" + i + ": from: " + edge.fromId + ", to: " + edge.toId);
  *   }
  */
-import { DataSet } from "vis-data/esnext";
-import { afterAll, afterEach, beforeAll, describe, it } from "vitest";
+import { DataSet, DataView } from "vis-data/esnext";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  it,
+} from "vitest";
 
 import {
   edges as worldCup2014Edges,
@@ -450,6 +457,225 @@ describe("Network", function () {
     } finally {
       network.destroy();
     }
+  });
+
+  it("uses the node and edge fieldId for selection and live updates", function ({
+    expect,
+  }) {
+    const nodes = new DataSet([{ "@id": 0, id: "other" }, { "@id": 2 }], {
+      fieldId: "@id",
+    });
+    const edges = new DataSet([{ key: "a", from: 0, to: 2 }], {
+      fieldId: "key",
+    });
+    const network = new Network(
+      container,
+      { nodes, edges },
+      { physics: false },
+    );
+    try {
+      network.selectNodes([0]);
+      expect(network.getSelectedNodes()).toStrictEqual([0]);
+      expect(network.getSelectedEdges()).toStrictEqual(["a"]);
+
+      nodes.update({ "@id": 0, id: "changed", label: "zero" });
+      edges.update({ key: "a", id: "other", label: "link" });
+      expect(network.body.nodes[0].options.label).toBe("zero");
+      expect(network.body.edges.a.options.label).toBe("link");
+      expect(network.getConnectedEdges(0)).toStrictEqual(["a"]);
+      expect(network.getConnectedNodes(2)).toStrictEqual([0]);
+      expect(nodes.get(0).id).toBe("changed");
+      expect(edges.get("a").id).toBe("other");
+
+      edges.remove("a");
+      nodes.add({ "@id": 3 });
+      edges.add({ key: "b", from: 2, to: 3 });
+      expect(network.getConnectedEdges(2)).toStrictEqual(["b"]);
+      expect(nodes.get(3)).not.toHaveProperty("id");
+      expect(edges.get("b")).not.toHaveProperty("id");
+
+      // Even when id matches the key, parsing values must not change the source.
+      nodes.add({ "@id": 4, id: 4, value: "2" });
+      edges.add({ key: "c", id: "c", from: 2, to: 4, value: "3" });
+      expect(nodes.get(4).value).toBe("2");
+      expect(edges.get("c").value).toBe("3");
+    } finally {
+      network.destroy();
+    }
+  });
+
+  it("stores positions by fieldId for nodes in a filtered DataView", function ({
+    expect,
+  }) {
+    const nodes = new DataSet([{ key: "A" }, { key: "B" }], { fieldId: "key" });
+    const view = new DataView(nodes, { filter: (node) => node.key === "A" });
+    const network = new Network(container, { nodes: view }, { physics: false });
+    try {
+      network.moveNode("A", 12, 34);
+      network.storePositions();
+      expect(nodes.get()).toStrictEqual([
+        { key: "A", x: 12, y: 34 },
+        { key: "B" },
+      ]);
+    } finally {
+      network.destroy();
+      view.dispose();
+    }
+  });
+
+  describe("manipulation with a custom fieldId", function () {
+    let nodes, edges, network;
+
+    beforeEach(function () {
+      nodes = new DataSet([{ key: 1, id: "node" }, { key: 2 }], {
+        fieldId: "key",
+      });
+      edges = new DataSet([{ link: 3, id: "edge", from: 1, to: 2 }], {
+        fieldId: "link",
+      });
+      network = new Network(container, { nodes, edges }, { physics: false });
+      return () => network.destroy();
+    });
+
+    function configure(callbacks) {
+      network.setOptions({ manipulation: { enabled: false, ...callbacks } });
+    }
+
+    it("lets addNode override the generated id", function ({ expect }) {
+      configure({ addNode: (node, save) => save({ ...node, key: 0 }) });
+      network.addNodeMode();
+      network.emit("click", { pointer: { canvas: { x: 0, y: 0 } } });
+      expect(nodes.getIds()).toStrictEqual([1, 2, 0]);
+    });
+
+    for (const key of ["id", "fieldId"]) {
+      it(`edits by ${key} without overwriting unrelated id fields`, function ({
+        expect,
+      }) {
+        function updated(items, id) {
+          const item = key === "fieldId" ? items.get(id) : { id };
+          return { ...item, label: "updated" };
+        }
+        configure({
+          editNode: ({ id }, save) => save(updated(nodes, id)),
+          editEdge: {
+            editWithoutDrag: ({ id }, save) => save(updated(edges, id)),
+          },
+        });
+        network.selectNodes([1]);
+        network.editNode();
+        network.selectEdges([3]);
+        network.editEdgeMode();
+        expect(nodes.get()).toStrictEqual([
+          { key: 1, id: "node", label: "updated" },
+          { key: 2 },
+        ]);
+        expect(edges.get()).toStrictEqual([
+          { link: 3, id: "edge", from: 1, to: 2, label: "updated" },
+        ]);
+      });
+    }
+
+    it("edits the selected edge when a view projects out the key", function ({
+      expect,
+    }) {
+      edges.add({ link: "edge", from: 2, to: 1 });
+      const view = new DataView(edges, { fields: ["id", "from", "to"] });
+      try {
+        network.setData({ nodes, edges: view });
+        configure({
+          editEdge: {
+            editWithoutDrag: ({ id }, save) =>
+              save({ ...view.get(id), label: "edited" }),
+          },
+        });
+        network.selectEdges([3]);
+        network.editEdgeMode();
+        expect(edges.get(3).label).toBe("edited");
+        expect(edges.get("edge")).toStrictEqual({
+          link: "edge",
+          from: 2,
+          to: 1,
+        });
+      } finally {
+        view.dispose();
+      }
+    });
+
+    it("retains a string key when rendering parses a numeric value", function ({
+      expect,
+    }) {
+      const data = new DataSet([{ value: "001" }], { fieldId: "value" });
+      network.setData({ nodes: data });
+      configure({
+        editNode: (node, save) => save({ ...node, label: "edited" }),
+      });
+      network.selectNodes(["001"]);
+      network.editNode();
+      expect(data.getIds()).toStrictEqual(["001"]);
+      expect(data.get("001").label).toBe("edited");
+    });
+
+    it("does not replace hidden fields with editor defaults", function ({
+      expect,
+    }) {
+      nodes.update({ key: 1, label: "hidden", x: 23 });
+      edges.update({ link: 3, label: "private" });
+      const visibleNodes = new DataView(nodes, { fields: ["key"] });
+      const visibleEdges = new DataView(edges, {
+        fields: ["link", "from", "to"],
+      });
+      try {
+        network.setData({ nodes: visibleNodes, edges: visibleEdges });
+        const save = (data, done) => done(data);
+        configure({ editNode: save, editEdge: { editWithoutDrag: save } });
+        network.selectNodes([1]);
+        network.editNode();
+        network.selectEdges([3]);
+        network.editEdgeMode();
+        expect(nodes.get(1)).toMatchObject({ label: "hidden", x: 23 });
+        expect(edges.get(3).label).toBe("private");
+      } finally {
+        visibleNodes.dispose();
+        visibleEdges.dispose();
+      }
+    });
+
+    it("follows the current DataView source and key", function ({ expect }) {
+      const view = new DataView(edges);
+      const next = new DataSet([{ ref: 0, from: 1, to: 2 }], {
+        fieldId: "ref",
+      });
+      try {
+        network.setData({ nodes, edges: view });
+        view.setData(next);
+        expect(network.getConnectedEdges(1)).toStrictEqual([0]);
+
+        network.selectEdges([0]);
+        network.deleteSelected();
+        expect(next.length).toBe(0);
+        expect(edges.getIds()).toStrictEqual([3]);
+      } finally {
+        view.dispose();
+      }
+    });
+
+    it("accepts both ids and objects from delete callbacks", function ({
+      expect,
+    }) {
+      nodes.add({ key: 0 });
+      configure({
+        deleteNode: ({ nodes, edges }, remove) =>
+          remove({
+            nodes: [{ id: nodes[0] }, nodes[1]],
+            edges: edges.map((id) => ({ id })),
+          }),
+      });
+      network.selectNodes([0, 1]);
+      network.deleteSelected();
+      expect(nodes.getIds()).toStrictEqual([2]);
+      expect(edges.getIds()).toStrictEqual([]);
+    });
   });
 
   it("can deal with null data", function ({ expect }) {
