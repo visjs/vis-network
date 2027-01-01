@@ -1,5 +1,4 @@
-import { expect } from "chai";
-import { spy } from "sinon";
+import { describe, it, vi } from "vitest";
 
 import LayoutEngine from "../lib/network/modules/LayoutEngine.js";
 
@@ -50,7 +49,7 @@ describe("LayoutEngine", function (): void {
 
     describe("directed", function (): void {
       describe("valid", function (): void {
-        [
+        it.for([
           {
             name: "3 nodes, 2 levels",
             tree: generateTree([
@@ -321,37 +320,39 @@ describe("LayoutEngine", function (): void {
               191: 18,
             },
           },
-        ].forEach(({ name, tree, levels }): void => {
-          it(name, function (): void {
-            const body = Object.freeze({
-              ...tree,
+        ])("$name", function ({ tree, levels }, { expect }): void {
+          const body = Object.freeze({
+            ...tree,
 
-              emitter: Object.freeze({
-                on: spy(),
-                emit: spy(),
-              }),
-            });
-
-            const le = new LayoutEngine(body);
-            le.setOptions(
-              {
-                hierarchical: {
-                  direction: "UD",
-                  sortMethod: "directed",
-                },
-              },
-              {},
-            );
-
-            le.setupHierarchicalLayout();
-
-            expect(le.hierarchical.levels).to.deep.equal(levels);
+            emitter: Object.freeze({
+              on: vi.fn<(name: string, ...args: unknown[]) => void>(),
+              emit: vi.fn<(name: string, ...args: unknown[]) => void>(),
+            }),
           });
+
+          const le = new LayoutEngine(body);
+          le.setOptions(
+            {
+              hierarchical: {
+                direction: "UD",
+                sortMethod: "directed",
+              },
+            },
+            {},
+          );
+
+          le.setupHierarchicalLayout();
+
+          // LayoutEngine builds `levels` via Object.create(null) (null
+          // prototype). Spreading into a plain object normalizes the
+          // intentional null prototype, while toStrictEqual restores key
+          // sensitivity for undefined-valued keys.
+          expect({ ...le.hierarchical.levels }).toStrictEqual(levels);
         });
       });
 
       describe("cycles (shouldn’t timeout, OOM, etc.)", function (): void {
-        [
+        it.for([
           {
             name: "3 nodes, cyclic, bidirectional edge",
             tree: generateTree([
@@ -370,32 +371,35 @@ describe("LayoutEngine", function (): void {
             ]),
             levelKeys: [1, 2, 3],
           },
-        ].forEach(({ name, tree, levelKeys }): void => {
-          it(name, function (): void {
-            const body = Object.freeze({
-              ...tree,
+        ])("$name", function ({ tree, levelKeys }, { expect }): void {
+          const body = Object.freeze({
+            ...tree,
 
-              emitter: Object.freeze({
-                on: spy(),
-                emit: spy(),
-              }),
-            });
-
-            const le = new LayoutEngine(body);
-            le.setOptions(
-              {
-                hierarchical: {
-                  direction: "UD",
-                  sortMethod: "directed",
-                },
-              },
-              {},
-            );
-
-            le.setupHierarchicalLayout();
-
-            expect(le.hierarchical.levels).to.have.keys(levelKeys);
+            emitter: Object.freeze({
+              on: vi.fn<(name: string, ...args: unknown[]) => void>(),
+              emit: vi.fn<(name: string, ...args: unknown[]) => void>(),
+            }),
           });
+
+          const le = new LayoutEngine(body);
+          le.setOptions(
+            {
+              hierarchical: {
+                direction: "UD",
+                sortMethod: "directed",
+              },
+            },
+            {},
+          );
+
+          le.setupHierarchicalLayout();
+
+          // chai's `.to.have.keys(levelKeys)` asserts an exact match of the
+          // own enumerable keys (expected keys are stringified); comparing
+          // the sorted key lists preserves that.
+          expect(Object.keys(le.hierarchical.levels).toSorted()).toStrictEqual(
+            levelKeys.map(String).toSorted(),
+          );
         });
       });
     });

@@ -12,9 +12,9 @@
  *   Currently, only "size[px] name color" is valid, always 3 items with this exact spacing.
  *   All other combinations should either be rejected as error or handled gracefully.
  */
-import { expect } from "chai";
 import { DataSet } from "vis-data/esnext";
 import * as util from "vis-util/esnext";
+import { afterAll, afterEach, beforeAll, describe, it } from "vitest";
 
 import { isValidLabel } from "../lib/network/modules/components/shared/ComponentUtil.js";
 import Label from "../lib/network/modules/components/shared/Label.js";
@@ -44,6 +44,20 @@ class DummyLayoutEngine {
  **************************************************************/
 
 describe("Network Label", function () {
+  const networks = [];
+
+  /**
+   * Create a network that is destroyed when the test ends.
+   * @param container
+   * @param data
+   * @param options
+   */
+  function createTestNetwork(container, data, options) {
+    const network = new Network(container, data, options);
+    networks.push(network);
+    return network;
+  }
+
   /**
    * Retrieve options object from a NodesHandler instance
    *
@@ -74,10 +88,11 @@ describe("Network Label", function () {
    *
    * All width/height fields and font info are ignored.
    * Within blocks, only the text is compared
+   * @param expect
    * @param returned
    * @param expected
    */
-  function checkBlocks(returned, expected) {
+  function checkBlocks(expect, returned, expected) {
     const showBlocks = () => {
       return (
         "\nreturned: " +
@@ -88,37 +103,36 @@ describe("Network Label", function () {
       );
     };
 
-    expect(expected.lines.length).to.equal(
-      returned.lines.length,
+    expect(
+      expected.lines.length,
       "Number of lines does not match, " + showBlocks(),
-    );
+    ).toBe(returned.lines.length);
 
     for (let i = 0; i < returned.lines.length; ++i) {
       const retLine = returned.lines[i];
       const expLine = expected.lines[i];
 
-      expect(retLine.blocks.length).to.equal(
-        expLine.blocks.length,
+      expect(
+        retLine.blocks.length,
         "Number of blocks does not match, " + showBlocks(),
-      );
+      ).toBe(expLine.blocks.length);
       for (let j = 0; j < retLine.blocks.length; ++j) {
         const retBlock = retLine.blocks[j];
         const expBlock = expLine.blocks[j];
 
-        expect(retBlock.text).to.equal(
+        expect(retBlock.text, "Text does not match, " + showBlocks()).toBe(
           expBlock.text,
-          "Text does not match, " + showBlocks(),
         );
 
-        expect(retBlock.mod).to.not.be.undefined;
+        expect(retBlock.mod).not.toBeUndefined();
         if (retBlock.mod === "normal" || retBlock.mod === "") {
           expect(
             expBlock.mod,
             "No mod field expected in returned, " + showBlocks(),
-          ).to.be.oneOf([undefined, "normal", ""]);
+          ).toBeOneOf([undefined, "normal", ""]);
         } else {
-          expect(retBlock.mod).to.equal(
-            expBlock.mod,
+          expect(
+            retBlock.mod,
             "Mod fields do not match, line: " +
               i +
               ", block: " +
@@ -129,19 +143,19 @@ describe("Network Label", function () {
               expBlock.mod +
               "\n" +
               showBlocks(),
-          );
+          ).toBe(expBlock.mod);
         }
       }
     }
   }
 
-  function checkProcessedLabels(label, text, expected) {
+  function checkProcessedLabels(expect, label, text, expected) {
     const ctx = new DummyContext();
 
     for (const i of Object.keys(text)) {
       const ret = label._processLabelText(ctx, false, false, text[i]);
       //console.log(JSON.stringify(ret, null, 2));
-      checkBlocks(ret, expected[i]);
+      checkBlocks(expect, ret, expected[i]);
     }
   }
 
@@ -455,46 +469,72 @@ describe("Network Label", function () {
    * End Expected Results
    **************************************************************/
 
-  before(function () {
-    this.jsdom_global = canvasMockify("<div id='mynetwork'></div>");
-    this.container = document.getElementById("mynetwork");
+  let cleanupCanvasMock;
+
+  beforeAll(function () {
+    cleanupCanvasMock = canvasMockify("<div id='mynetwork'></div>");
   });
 
-  after(function () {
-    this.jsdom_global();
+  afterEach(function () {
+    // A network that is still stabilizing would redraw after `window` is gone.
+    for (const network of networks.splice(0)) {
+      network.destroy();
+    }
   });
 
-  it("parses normal text labels", function () {
+  afterAll(function () {
+    cleanupCanvasMock();
+  });
+
+  it("parses normal text labels", function ({ expect }) {
+    expect.hasAssertions();
+
     const label = new Label({}, getOptions());
 
-    checkProcessedLabels(label, normal_text, normal_expected);
-    checkProcessedLabels(label, html_text, html_unchanged_expected); // html unchanged
-    checkProcessedLabels(label, markdown_text, markdown_unchanged_expected); // markdown unchanged
+    checkProcessedLabels(expect, label, normal_text, normal_expected);
+    checkProcessedLabels(expect, label, html_text, html_unchanged_expected); // html unchanged
+    checkProcessedLabels(
+      expect,
+      label,
+      markdown_text,
+      markdown_unchanged_expected,
+    ); // markdown unchanged
   });
 
-  it("parses html labels", function () {
+  it("parses html labels", function ({ expect }) {
+    expect.hasAssertions();
+
     const options = getOptions();
     options.font.multi = true; // TODO: also test 'html', also test illegal value here
 
     const label = new Label({}, options);
 
-    checkProcessedLabels(label, normal_text, normal_expected); // normal as usual
-    checkProcessedLabels(label, html_text, multi_expected);
-    checkProcessedLabels(label, markdown_text, markdown_unchanged_expected); // markdown unchanged
+    checkProcessedLabels(expect, label, normal_text, normal_expected); // normal as usual
+    checkProcessedLabels(expect, label, html_text, multi_expected);
+    checkProcessedLabels(
+      expect,
+      label,
+      markdown_text,
+      markdown_unchanged_expected,
+    ); // markdown unchanged
   });
 
-  it("parses markdown labels", function () {
+  it("parses markdown labels", function ({ expect }) {
+    expect.hasAssertions();
+
     const options = getOptions();
     options.font.multi = "markdown"; // TODO: also test 'md', also test illegal value here
 
     const label = new Label({}, options);
 
-    checkProcessedLabels(label, normal_text, normal_expected); // normal as usual
-    checkProcessedLabels(label, html_text, html_unchanged_expected); // html unchanged
-    checkProcessedLabels(label, markdown_text, multi_expected);
+    checkProcessedLabels(expect, label, normal_text, normal_expected); // normal as usual
+    checkProcessedLabels(expect, label, html_text, html_unchanged_expected); // html unchanged
+    checkProcessedLabels(expect, label, markdown_text, multi_expected);
   });
 
-  it("handles normal text with widthConstraint.maximum", function () {
+  it("handles normal text with widthConstraint.maximum", function ({ expect }) {
+    expect.hasAssertions();
+
     const options = getOptions();
 
     //
@@ -510,51 +550,84 @@ describe("Network Label", function () {
 
     let label = new Label({}, options);
 
-    checkProcessedLabels(label, normal_text, normal_widthConstraint_expected);
-    checkProcessedLabels(label, html_text, html_widthConstraint_unchanged); // html unchanged
+    checkProcessedLabels(
+      expect,
+      label,
+      normal_text,
+      normal_widthConstraint_expected,
+    );
+    checkProcessedLabels(
+      expect,
+      label,
+      html_text,
+      html_widthConstraint_unchanged,
+    ); // html unchanged
 
     // Following is an unlucky selection, because the first line broken on the final character (space)
     // So we cheat a bit here
     options.font.maxWdt = 320;
     label = new Label({}, options);
     checkProcessedLabels(
+      expect,
       label,
       markdown_text,
       markdown_widthConstraint_expected,
     ); // markdown unchanged
   });
 
-  it("handles html tags with widthConstraint.maximum", function () {
+  it("handles html tags with widthConstraint.maximum", function ({ expect }) {
+    expect.hasAssertions();
+
     const options = getOptions();
     options.font.multi = true;
     options.font.maxWdt = 300;
 
     let label = new Label({}, options);
 
-    checkProcessedLabels(label, normal_text, normal_widthConstraint_expected);
-    checkProcessedLabels(label, html_text, multi_expected);
+    checkProcessedLabels(
+      expect,
+      label,
+      normal_text,
+      normal_widthConstraint_expected,
+    );
+    checkProcessedLabels(expect, label, html_text, multi_expected);
 
     // Following is an unlucky selection, because the first line broken on the final character (space)
     // So we cheat a bit here
     options.font.maxWdt = 320;
     label = new Label({}, options);
     checkProcessedLabels(
+      expect,
       label,
       markdown_text,
       markdown_widthConstraint_expected,
     );
   });
 
-  it("handles markdown tags with widthConstraint.maximum", function () {
+  it("handles markdown tags with widthConstraint.maximum", function ({
+    expect,
+  }) {
+    expect.hasAssertions();
+
     const options = getOptions();
     options.font.multi = "markdown";
     options.font.maxWdt = 300;
 
     const label = new Label({}, options);
 
-    checkProcessedLabels(label, normal_text, normal_widthConstraint_expected);
-    checkProcessedLabels(label, html_text, html_widthConstraint_unchanged);
-    checkProcessedLabels(label, markdown_text, multi_expected);
+    checkProcessedLabels(
+      expect,
+      label,
+      normal_text,
+      normal_widthConstraint_expected,
+    );
+    checkProcessedLabels(
+      expect,
+      label,
+      html_text,
+      html_widthConstraint_unchanged,
+    );
+    checkProcessedLabels(expect, label, markdown_text, multi_expected);
   });
 
   describe("Multi-Fonts", function () {
@@ -622,7 +695,7 @@ describe("Network Label", function () {
           util.deepExtend(options, newOptions);
         }
 
-        const network = new Network(container, data, options);
+        const network = createTestNetwork(container, data, options);
         return [network, data, options];
       }
 
@@ -632,18 +705,18 @@ describe("Network Label", function () {
        * - using multi-font 'bold' for test, the rest should work analogously
        * - using multi-font option 'color' for test, the rest should work analogously
        */
-      it("respects the font option precedence", function () {
+      it("respects the font option precedence", function ({ expect }) {
         const [network] = createNodeNetwork();
         const h = new HelperNode(network);
 
-        expect(h.modBold(0).color).to.equal("#343434"); // Default value
-        expect(h.modBold(1).color).to.equal("#343434"); // Default value
-        expect(h.modBold(2).color).to.equal("red"); // Group value overrides default
-        expect(h.modBold(3).color).to.equal("green"); // Local value overrides default
-        expect(h.modBold(4).color).to.equal("green"); // Local value overrides group
+        expect(h.modBold(0).color).toBe("#343434"); // Default value
+        expect(h.modBold(1).color).toBe("#343434"); // Default value
+        expect(h.modBold(2).color).toBe("red"); // Group value overrides default
+        expect(h.modBold(3).color).toBe("green"); // Local value overrides default
+        expect(h.modBold(4).color).toBe("green"); // Local value overrides group
       });
 
-      it("handles dynamic data and option updates", function () {
+      it("handles dynamic data and option updates", function ({ expect }) {
         const [network, data] = createNodeNetwork();
         const h = new HelperNode(network);
 
@@ -655,10 +728,10 @@ describe("Network Label", function () {
           { id: 4, font: { bold: { color: "orange" } } },
         ]);
 
-        expect(h.modBold(0).color).to.equal("#343434"); // unchanged
-        expect(h.modBold(1).color).to.equal("white"); // new group value
-        expect(h.modBold(3).color).to.equal("green"); // unchanged
-        expect(h.modBold(4).color).to.equal("orange"); // new local value
+        expect(h.modBold(0).color).toBe("#343434"); // unchanged
+        expect(h.modBold(1).color).toBe("white"); // new group value
+        expect(h.modBold(3).color).toBe("green"); // unchanged
+        expect(h.modBold(4).color).toBe("orange"); // new local value
 
         //
         // Change group options dynamically
@@ -671,11 +744,11 @@ describe("Network Label", function () {
           },
         });
 
-        expect(h.modBold(0).color).to.equal("#343434"); // unchanged
-        expect(h.modBold(1).color).to.equal("white"); // Unchanged
-        expect(h.modBold(2).color).to.equal("brown"); // New group values
-        expect(h.modBold(3).color).to.equal("green"); // unchanged
-        expect(h.modBold(4).color).to.equal("orange"); // unchanged
+        expect(h.modBold(0).color).toBe("#343434"); // unchanged
+        expect(h.modBold(1).color).toBe("white"); // Unchanged
+        expect(h.modBold(2).color).toBe("brown"); // New group values
+        expect(h.modBold(3).color).toBe("green"); // unchanged
+        expect(h.modBold(4).color).toBe("orange"); // unchanged
 
         network.setOptions({
           nodes: {
@@ -688,11 +761,11 @@ describe("Network Label", function () {
           },
         });
 
-        expect(h.modBold(0).color).to.equal("black"); // nodes default
-        expect(h.modBold(1).color).to.equal("black"); // more specific bold value overrides group value
-        expect(h.modBold(2).color).to.equal("black"); // idem
-        expect(h.modBold(3).color).to.equal("green"); // unchanged
-        expect(h.modBold(4).color).to.equal("orange"); // unchanged
+        expect(h.modBold(0).color).toBe("black"); // nodes default
+        expect(h.modBold(1).color).toBe("black"); // more specific bold value overrides group value
+        expect(h.modBold(2).color).toBe("black"); // idem
+        expect(h.modBold(3).color).toBe("green"); // unchanged
+        expect(h.modBold(4).color).toBe("orange"); // unchanged
 
         network.setOptions({
           groups: {
@@ -702,14 +775,16 @@ describe("Network Label", function () {
           },
         });
 
-        expect(h.modBold(0).color).to.equal("black"); // nodes default
-        expect(h.modBold(1).color).to.equal("black"); // more specific bold value overrides group value
-        expect(h.modBold(2).color).to.equal("brown"); // bold group value overrides bold node value
-        expect(h.modBold(3).color).to.equal("green"); // unchanged
-        expect(h.modBold(4).color).to.equal("orange"); // unchanged
+        expect(h.modBold(0).color).toBe("black"); // nodes default
+        expect(h.modBold(1).color).toBe("black"); // more specific bold value overrides group value
+        expect(h.modBold(2).color).toBe("brown"); // bold group value overrides bold node value
+        expect(h.modBold(3).color).toBe("green"); // unchanged
+        expect(h.modBold(4).color).toBe("orange"); // unchanged
       });
 
-      it("handles normal font values in default options", function () {
+      it("handles normal font values in default options", function ({
+        expect,
+      }) {
         const newOptions = {
           nodes: {
             font: {
@@ -720,14 +795,16 @@ describe("Network Label", function () {
         const [network] = createNodeNetwork(newOptions);
         const h = new HelperNode(network);
 
-        expect(h.modBold(0).color).to.equal("purple"); // Nodes value
-        expect(h.modBold(1).color).to.equal("purple"); // Nodes value
-        expect(h.modBold(2).color).to.equal("red"); // Group value overrides nodes
-        expect(h.modBold(3).color).to.equal("green"); // Local value overrides all
-        expect(h.modBold(4).color).to.equal("green"); // Idem
+        expect(h.modBold(0).color).toBe("purple"); // Nodes value
+        expect(h.modBold(1).color).toBe("purple"); // Nodes value
+        expect(h.modBold(2).color).toBe("red"); // Group value overrides nodes
+        expect(h.modBold(3).color).toBe("green"); // Local value overrides all
+        expect(h.modBold(4).color).toBe("green"); // Idem
       });
 
-      it("handles multi-font values in default options/groups", function () {
+      it("handles multi-font values in default options/groups", function ({
+        expect,
+      }) {
         const newOptions = {
           nodes: {
             font: {
@@ -745,13 +822,13 @@ describe("Network Label", function () {
 
         const [network, , options] = createNodeNetwork(newOptions);
         const h = new HelperNode(network);
-        expect(options.nodes.font.multi).to.be.true;
+        expect(options.nodes.font.multi).toBe(true);
 
-        expect(h.modBold(0).color).to.equal("yellow"); // bold value
-        expect(h.modBold(1).color).to.equal("yellow"); // bold value
-        expect(h.modBold(2).color).to.equal("red"); // Group value overrides nodes
-        expect(h.modBold(3).color).to.equal("green"); // Local value overrides all
-        expect(h.modBold(4).color).to.equal("green"); // Idem
+        expect(h.modBold(0).color).toBe("yellow"); // bold value
+        expect(h.modBold(1).color).toBe("yellow"); // bold value
+        expect(h.modBold(2).color).toBe("red"); // Group value overrides nodes
+        expect(h.modBold(3).color).toBe("green"); // Local value overrides all
+        expect(h.modBold(4).color).toBe("green"); // Idem
       });
     }); // Node Labels
 
@@ -805,7 +882,7 @@ describe("Network Label", function () {
           util.deepExtend(options, newOptions);
         }
 
-        const network = new Network(container, data, options);
+        const network = createTestNetwork(container, data, options);
         return [network, data, options];
       }
 
@@ -830,24 +907,24 @@ describe("Network Label", function () {
        * - using multi-font option 'color' for test, the rest should work analogously
        * - edges have no groups
        */
-      it("respects the font option precedence", function () {
+      it("respects the font option precedence", function ({ expect }) {
         const [network] = createEdgeNetwork();
         const h = new HelperEdge(network);
 
-        expect(h.modBold(1).color).to.equal("#343434"); // Default value
-        expect(h.modBold(2).color).to.equal("green"); // Local value overrides default
-        expect(h.modBold(3).color).to.equal("green"); // Local value overrides group
+        expect(h.modBold(1).color).toBe("#343434"); // Default value
+        expect(h.modBold(2).color).toBe("green"); // Local value overrides default
+        expect(h.modBold(3).color).toBe("green"); // Local value overrides group
       });
 
-      it("handles dynamic data and option updates", function () {
+      it("handles dynamic data and option updates", function ({ expect }) {
         const [network, data] = createEdgeNetwork();
         const h = new HelperEdge(network);
 
         data.edges.update([{ id: 3, font: { bold: { color: "orange" } } }]);
 
-        expect(h.modBold(1).color).to.equal("#343434"); // unchanged
-        expect(h.modBold(2).color).to.equal("green"); // unchanged
-        expect(h.modBold(3).color).to.equal("orange"); // new local value
+        expect(h.modBold(1).color).toBe("#343434"); // unchanged
+        expect(h.modBold(2).color).toBe("green"); // unchanged
+        expect(h.modBold(3).color).toBe("orange"); // new local value
 
         network.setOptions({
           edges: {
@@ -860,12 +937,12 @@ describe("Network Label", function () {
           },
         });
 
-        expect(h.modBold(1).color).to.equal("black"); // more specific bold value overrides group value
-        expect(h.modBold(2).color).to.equal("green"); // unchanged
-        expect(h.modBold(3).color).to.equal("orange"); // unchanged
+        expect(h.modBold(1).color).toBe("black"); // more specific bold value overrides group value
+        expect(h.modBold(2).color).toBe("green"); // unchanged
+        expect(h.modBold(3).color).toBe("orange"); // unchanged
       });
 
-      it("handles font values in default options", function () {
+      it("handles font values in default options", function ({ expect }) {
         const newOptions = {
           edges: {
             font: {
@@ -876,9 +953,9 @@ describe("Network Label", function () {
         const [network] = createEdgeNetwork(newOptions);
         const h = new HelperEdge(network);
 
-        expect(h.modBold(1).color).to.equal("purple"); // Nodes value
-        expect(h.modBold(2).color).to.equal("green"); // Local value overrides all
-        expect(h.modBold(3).color).to.equal("green"); // Idem
+        expect(h.modBold(1).color).toBe("purple"); // Nodes value
+        expect(h.modBold(2).color).toBe("green"); // Local value overrides all
+        expect(h.modBold(3).color).toBe("green"); // Idem
       });
     }); // Edge Labels
 
@@ -895,11 +972,11 @@ describe("Network Label", function () {
         font7: { color: "#070707", face: "Font7", size: 7 },
       };
 
-      function checkFont(opt, expectedLabel) {
+      function checkFont(expect, opt, expectedLabel) {
         const expected = testFonts[expectedLabel];
 
         util.forEach(expected, (item, key) => {
-          expect(opt[key]).to.equal(item);
+          expect(opt[key]).toBe(item);
         });
       }
 
@@ -940,11 +1017,11 @@ describe("Network Label", function () {
           },
         };
 
-        const network = new Network(container, data, options);
+        const network = createTestNetwork(container, data, options);
         return [network, data];
       }
 
-      it("handles shorthand options correctly", function () {
+      it("handles shorthand options correctly", function ({ expect }) {
         const [network] = createNetwork();
         const h = new HelperNode(network);
 
@@ -952,35 +1029,35 @@ describe("Network Label", function () {
         //       trump any other font values set.
 
         let opt = h.fontOption(1);
-        checkFont(opt, "default");
-        checkFont(opt.bold, "font1");
-        checkFont(opt.ital, "font2");
-        checkFont(opt.mono, "monodef"); // Mono should have defaults
+        checkFont(expect, opt, "default");
+        checkFont(expect, opt.bold, "font1");
+        checkFont(expect, opt.ital, "font2");
+        checkFont(expect, opt.mono, "monodef"); // Mono should have defaults
 
         // Node 2 should be using group1 options
         opt = h.fontOption(2);
-        checkFont(opt, "font3");
-        checkFont(opt.bold, "font1"); // bold retains nodes default options
-        checkFont(opt.ital, "font2"); // ital retains nodes default options
-        expect(opt.mono.color).to.equal("#030303"); // New color
-        expect(opt.mono.face).to.equal("monospace"); // own global default font
-        expect(opt.mono.size).to.equal(15); // Own global default size
+        checkFont(expect, opt, "font3");
+        checkFont(expect, opt.bold, "font1"); // bold retains nodes default options
+        checkFont(expect, opt.ital, "font2"); // ital retains nodes default options
+        expect(opt.mono.color).toBe("#030303"); // New color
+        expect(opt.mono.face).toBe("monospace"); // own global default font
+        expect(opt.mono.size).toBe(15); // Own global default size
 
         // Node 3 should be using group2 options
         opt = h.fontOption(3);
-        checkFont(opt, "default");
-        checkFont(opt.bold, "font4");
-        checkFont(opt.ital, "font2");
-        checkFont(opt.mono, "monodef"); // Mono should have defaults
+        checkFont(expect, opt, "default");
+        checkFont(expect, opt.bold, "font4");
+        checkFont(expect, opt.ital, "font2");
+        checkFont(expect, opt.mono, "monodef"); // Mono should have defaults
 
         // Node 4 has its own base font definition
         opt = h.fontOption(4);
-        checkFont(opt, "font5");
-        checkFont(opt.bold, "font1");
-        checkFont(opt.ital, "font2");
-        expect(opt.mono.color).to.equal("#050505"); // New color
-        expect(opt.mono.face).to.equal("monospace");
-        expect(opt.mono.size).to.equal(15);
+        checkFont(expect, opt, "font5");
+        checkFont(expect, opt.bold, "font1");
+        checkFont(expect, opt.ital, "font2");
+        expect(opt.mono.color).toBe("#050505"); // New color
+        expect(opt.mono.face).toBe("monospace");
+        expect(opt.mono.size).toBe(15);
       });
 
       function dynamicAdd1(network, data) {
@@ -1018,81 +1095,87 @@ describe("Network Label", function () {
         });
       }
 
-      it("deals with dynamic data and option updates for shorthand", function () {
+      it("deals with dynamic data and option updates for shorthand", function ({
+        expect,
+      }) {
         const [network, data] = createNetwork();
         const h = new HelperNode(network);
         dynamicAdd1(network, data);
 
         let opt = h.fontOption(1);
-        checkFont(opt, "font5"); // New base font
-        checkFont(opt.bold, "font1");
-        checkFont(opt.ital, "font4"); // New global node default
-        expect(opt.mono.color).to.equal("#050505"); // New color
-        expect(opt.mono.face).to.equal("monospace");
-        expect(opt.mono.size).to.equal(15);
+        checkFont(expect, opt, "font5"); // New base font
+        checkFont(expect, opt.bold, "font1");
+        checkFont(expect, opt.ital, "font4"); // New global node default
+        expect(opt.mono.color).toBe("#050505"); // New color
+        expect(opt.mono.face).toBe("monospace");
+        expect(opt.mono.size).toBe(15);
 
         opt = h.fontOption(2);
-        checkFont(opt, "default");
-        checkFont(opt.bold, "font7");
-        checkFont(opt.ital, "font4"); // New global node default
-        checkFont(opt.mono, "monodef"); // Mono should have defaults again
+        checkFont(expect, opt, "default");
+        checkFont(expect, opt.bold, "font7");
+        checkFont(expect, opt.ital, "font4"); // New global node default
+        checkFont(expect, opt.mono, "monodef"); // Mono should have defaults again
 
         opt = h.fontOption(3);
-        checkFont(opt, "font6"); // New base font
-        checkFont(opt.bold, "font1"); // group bold option removed, using global default node
-        checkFont(opt.ital, "font4"); // New global node default
-        expect(opt.mono.color).to.equal("#060606"); // New color
-        expect(opt.mono.face).to.equal("monospace");
-        expect(opt.mono.size).to.equal(15);
+        checkFont(expect, opt, "font6"); // New base font
+        checkFont(expect, opt.bold, "font1"); // group bold option removed, using global default node
+        checkFont(expect, opt.ital, "font4"); // New global node default
+        expect(opt.mono.color).toBe("#060606"); // New color
+        expect(opt.mono.face).toBe("monospace");
+        expect(opt.mono.size).toBe(15);
 
         opt = h.fontOption(4);
-        checkFont(opt, "default");
-        checkFont(opt.bold, "font6");
-        checkFont(opt.ital, "font4");
-        expect(opt.mono.face).to.equal("monospace");
-        expect(opt.mono.size).to.equal(15);
+        checkFont(expect, opt, "default");
+        checkFont(expect, opt.bold, "font6");
+        checkFont(expect, opt.ital, "font4");
+        expect(opt.mono.face).toBe("monospace");
+        expect(opt.mono.size).toBe(15);
       });
 
-      it("deals with dynamic change of global node default", function () {
+      it("deals with dynamic change of global node default", function ({
+        expect,
+      }) {
         const [network, data] = createNetwork();
         const h = new HelperNode(network);
         dynamicAdd1(network, data); // Accumulate data of dynamic add
         dynamicAdd2(network, data);
 
         let opt = h.fontOption(1);
-        checkFont(opt, "font5"); // Node instance value
-        checkFont(opt.bold, "font5"); // bold def removed from global default node
-        checkFont(opt.ital, "font5"); // idem
-        expect(opt.mono.color).to.equal("#050505"); // New color
-        expect(opt.mono.face).to.equal("monospace");
-        expect(opt.mono.size).to.equal(15);
+        checkFont(expect, opt, "font5"); // Node instance value
+        checkFont(expect, opt.bold, "font5"); // bold def removed from global default node
+        checkFont(expect, opt.ital, "font5"); // idem
+        expect(opt.mono.color).toBe("#050505"); // New color
+        expect(opt.mono.face).toBe("monospace");
+        expect(opt.mono.size).toBe(15);
 
         opt = h.fontOption(2);
-        checkFont(opt, "font7"); // global node default applies for all settings
-        checkFont(opt.bold, "font7");
-        checkFont(opt.ital, "font7");
-        expect(opt.mono.color).to.equal("#070707");
-        expect(opt.mono.face).to.equal("monospace");
-        expect(opt.mono.size).to.equal(15);
+        checkFont(expect, opt, "font7"); // global node default applies for all settings
+        checkFont(expect, opt.bold, "font7");
+        checkFont(expect, opt.ital, "font7");
+        expect(opt.mono.color).toBe("#070707");
+        expect(opt.mono.face).toBe("monospace");
+        expect(opt.mono.size).toBe(15);
 
         opt = h.fontOption(3);
-        checkFont(opt, "font6"); // Group base font
-        checkFont(opt.bold, "font6"); // idem
-        checkFont(opt.ital, "font6"); // idem
-        expect(opt.mono.color).to.equal("#060606"); // idem
-        expect(opt.mono.face).to.equal("monospace");
-        expect(opt.mono.size).to.equal(15);
+        checkFont(expect, opt, "font6"); // Group base font
+        checkFont(expect, opt.bold, "font6"); // idem
+        checkFont(expect, opt.ital, "font6"); // idem
+        expect(opt.mono.color).toBe("#060606"); // idem
+        expect(opt.mono.face).toBe("monospace");
+        expect(opt.mono.size).toBe(15);
 
         opt = h.fontOption(4);
-        checkFont(opt, "font7"); // global node default
-        checkFont(opt.bold, "font6"); // node instance bold
-        checkFont(opt.ital, "font7"); // global node default
-        expect(opt.mono.color).to.equal("#070707"); // idem
-        expect(opt.mono.face).to.equal("monospace");
-        expect(opt.mono.size).to.equal(15);
+        checkFont(expect, opt, "font7"); // global node default
+        checkFont(expect, opt.bold, "font6"); // node instance bold
+        checkFont(expect, opt.ital, "font7"); // global node default
+        expect(opt.mono.color).toBe("#070707"); // idem
+        expect(opt.mono.face).toBe("monospace");
+        expect(opt.mono.size).toBe(15);
       });
 
-      it("deals with dynamic delete of shorthand options", function () {
+      it("deals with dynamic delete of shorthand options", function ({
+        expect,
+      }) {
         const [network, data] = createNetwork();
         const h = new HelperNode(network);
         dynamicAdd1(network, data); // Accumulate data of previous dynamic steps
@@ -1133,12 +1216,12 @@ describe("Network Label", function () {
         // global defaults for all
         for (let n = 1; n <= 4; ++n) {
           opt = h.fontOption(n);
-          checkFont(opt, "font7");
-          checkFont(opt.bold, "font7");
-          checkFont(opt.ital, "font7");
-          expect(opt.mono.color).to.equal("#070707");
-          expect(opt.mono.face).to.equal("monospace");
-          expect(opt.mono.size).to.equal(15);
+          checkFont(expect, opt, "font7");
+          checkFont(expect, opt.bold, "font7");
+          checkFont(expect, opt.ital, "font7");
+          expect(opt.mono.color).toBe("#070707");
+          expect(opt.mono.face).toBe("monospace");
+          expect(opt.mono.size).toBe(15);
         }
 
         /*
@@ -1152,7 +1235,7 @@ describe("Network Label", function () {
       });
     }); // Shorthand Font Options
 
-    it("sets and uses font.multi in group options", function () {
+    it("sets and uses font.multi in group options", function ({ expect }) {
       /**
        * Helper function for easily accessing font options in a node
        * @param index
@@ -1217,12 +1300,12 @@ describe("Network Label", function () {
         },
       };
 
-      const network = new Network(container, data, options);
+      const network = createTestNetwork(container, data, options);
 
-      expect(modBold(1).color).to.equal("red"); // Group value
-      expect(fontOption(1).multi).to.be.true; // Group value
-      expect(modBold(6).color).to.equal("blue"); // node instance value
-      expect(fontOption(6).multi).to.be.true; // Group value
+      expect(modBold(1).color).toBe("red"); // Group value
+      expect(fontOption(1).multi).toBe(true); // Group value
+      expect(modBold(6).color).toBe("blue"); // node instance value
+      expect(fontOption(6).multi).toBe(true); // Group value
 
       network.setOptions({
         groups: {
@@ -1236,10 +1319,10 @@ describe("Network Label", function () {
         },
       });
 
-      expect(modBold(1).color).to.equal("brown"); // New value
-      expect(fontOption(1).multi).to.be.true; // Group value
-      expect(modBold(6).color).to.equal("blue"); // unchanged
-      expect(fontOption(6).multi).to.be.true; // unchanged
+      expect(modBold(1).color).toBe("brown"); // New value
+      expect(fontOption(1).multi).toBe(true); // Group value
+      expect(modBold(6).color).toBe("blue"); // unchanged
+      expect(fontOption(6).multi).toBe(true); // unchanged
 
       network.setOptions({
         groups: {
@@ -1252,13 +1335,15 @@ describe("Network Label", function () {
       // console.log("===============");
       // console.log(fontOption(1));
 
-      expect(modBold(1).color).to.equal("#343434"); // Reverts to default
-      expect(fontOption(1).multi).to.be.false; // idem
-      expect(modBold(6).color).to.equal("blue"); // unchanged
-      expect(fontOption(6).multi).to.be.true; // unchanged
+      expect(modBold(1).color).toBe("#343434"); // Reverts to default
+      expect(fontOption(1).multi).toBe(false); // idem
+      expect(modBold(6).color).toBe("blue"); // unchanged
+      expect(fontOption(6).multi).toBe(true); // unchanged
     });
 
-    it("compresses spaces for Multi-Font", function () {
+    it("compresses spaces for Multi-Font", function ({ expect }) {
+      expect.hasAssertions();
+
       let options = getOptions();
 
       const text = [
@@ -1307,7 +1392,7 @@ describe("Network Label", function () {
         },
       ];
 
-      checkProcessedLabels(label, text, expected);
+      checkProcessedLabels(expect, label, text, expected);
 
       //
       // multifont disabled width maxwidth: spaces are preserved
@@ -1357,7 +1442,7 @@ describe("Network Label", function () {
         },
       ];
 
-      checkProcessedLabels(label, text, expected_maxwidth);
+      checkProcessedLabels(expect, label, text, expected_maxwidth);
 
       //
       // multifont enabled: spaces are compressed
@@ -1399,7 +1484,7 @@ describe("Network Label", function () {
         },
       ];
 
-      checkProcessedLabels(label, text, expected_multifont);
+      checkProcessedLabels(expect, label, text, expected_multifont);
 
       //
       // multifont enabled with max width: spaces are compressed
@@ -1446,14 +1531,16 @@ describe("Network Label", function () {
         },
       ];
 
-      checkProcessedLabels(label, text, expected_multifont_maxwidth);
+      checkProcessedLabels(expect, label, text, expected_multifont_maxwidth);
     });
   }); // Multi-Fonts
 
-  it("parses single huge word on line with preceding whitespace when max width set", function () {
+  it("parses single huge word on line with preceding whitespace when max width set", function ({
+    expect,
+  }) {
     const options = getOptions();
     options.font.maxWdt = 300;
-    expect(options.font.multi).to.be.false;
+    expect(options.font.multi).toBe(false);
 
     /**
      * Split a string at the given location, return either first or last part
@@ -1539,14 +1626,14 @@ describe("Network Label", function () {
       },
     ];
 
-    checkProcessedLabels(label, text, expected);
+    checkProcessedLabels(expect, label, text, expected);
 
     //
     // Multi font enabled. For current case, output should be identical to no multi font
     //
     options.font.multi = true;
     label = new Label({}, options);
-    checkProcessedLabels(label, text, expected);
+    checkProcessedLabels(expect, label, text, expected);
   });
 
   /**
@@ -1556,7 +1643,9 @@ describe("Network Label", function () {
    *
    * NOTE: boolean shorthand values for widthConstraint and heightConstraint do nothing.
    */
-  it("Sets the width/height constraints in the font label options", function () {
+  it("Sets the width/height constraints in the font label options", function ({
+    expect,
+  }) {
     const nodes = [
       { id: 100, label: "node 100" },
       { id: 210, group: "group1", label: "node 210" },
@@ -1659,7 +1748,7 @@ describe("Network Label", function () {
         enabled: false,
       },
     };
-    const network = new Network(container, data, options);
+    const network = createTestNetwork(container, data, options);
 
     const nodes_expected = [
       { nodeId: 100, minWdt: -1, maxWdt: 200, minHgt: -1, valign: "middle" },
@@ -1691,29 +1780,31 @@ describe("Network Label", function () {
     ];
 
     const assertConstraints = (expected, fontOptions, label) => {
-      expect(expected.minWdt).to.equal(
+      expect(expected.minWdt, "Incorrect min width" + label).toBe(
         fontOptions.minWdt,
-        "Incorrect min width" + label,
       );
-      expect(expected.maxWdt).to.equal(
+      expect(expected.maxWdt, "Incorrect max width" + label).toBe(
         fontOptions.maxWdt,
-        "Incorrect max width" + label,
       );
-      expect(expected.minHgt).to.equal(
+      expect(expected.minHgt, "Incorrect min height" + label).toBe(
         fontOptions.minHgt,
-        "Incorrect min height" + label,
       );
-      expect(expected.valign).to.equal(
+      expect(expected.valign, "Incorrect valign" + label).toBe(
         fontOptions.valign,
-        "Incorrect valign" + label,
       );
     };
 
     // Check nodes
     util.forEach(nodes_expected, function (expected) {
       const networkNode = network.body.nodes[expected.nodeId];
-      expect(networkNode, "node not found for id: " + expected.nodeId).to.not.be
-        .undefined.and.not.be.null;
+      expect(
+        networkNode,
+        "node not found for id: " + expected.nodeId,
+      ).not.toBeUndefined();
+      expect(
+        networkNode,
+        "node not found for id: " + expected.nodeId,
+      ).not.toBeNull();
       const fontOptions = networkNode.labelModule.fontOptions;
 
       const label = " for node id: " + expected.nodeId;
@@ -1725,21 +1816,21 @@ describe("Network Label", function () {
       const networkEdge = network.body.edges[expected.id];
 
       const label = " for edge id: " + expected.id;
-      expect(networkEdge, "Edge not found" + label).to.not.be.undefined;
+      expect(networkEdge, "Edge not found" + label).not.toBeUndefined();
 
       const fontOptions = networkEdge.labelModule.fontOptions;
       assertConstraints(expected, fontOptions, label);
     });
   });
 
-  it("deals with null labels and other awkward values", function () {
+  it("deals with null labels and other awkward values", function ({ expect }) {
     const ctx = new DummyContext();
     let options = getOptions({});
 
     const checkHandling = (label, index, text) => {
       expect(() => {
         label.getTextSize(ctx, false, false);
-      }).to.not.throw("Unexpected throw for " + text + " " + index);
+      }).not.toThrow("Unexpected throw for " + text + " " + index);
       //label.getTextSize(ctx, false, false);  // Use this to determine the error thrown
 
       // There should not be a label for any of the cases
@@ -1749,7 +1840,7 @@ describe("Network Label", function () {
       expect(
         !validLabel,
         "Unexpected label value '" + labelVal + "' for " + text + " " + index,
-      ).to.be.true;
+      ).toBe(true);
     };
 
     const nodes = [
@@ -1799,17 +1890,19 @@ describe("Network Label", function () {
     };
 
     options = {};
-    void new Network(container, data, options);
+    createTestNetwork(container, data, options);
   });
 
   describe("visible function", function () {
-    it("correctly determines label is not visible when label is invalid", function () {
+    it("correctly determines label is not visible when label is invalid", function ({
+      expect,
+    }) {
       const invalidLabel = "";
       expect(
         isValidLabel(invalidLabel),
 
         "An empty string should be identified as an invalid label",
-      ).to.be.false;
+      ).toBe(false);
 
       const body = {
         view: {
@@ -1836,7 +1929,7 @@ describe("Network Label", function () {
       expect(
         label.visible(),
         "Label should not be visible because the label text is invalid",
-      ).to.be.false;
+      ).toBe(false);
     });
   });
 });

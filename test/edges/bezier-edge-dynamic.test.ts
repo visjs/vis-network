@@ -1,5 +1,4 @@
-import { expect } from "chai";
-import { assert, spy } from "sinon";
+import { describe, it, vi } from "vitest";
 
 import { BezierEdgeDynamic } from "../../lib/network/modules/components/edges/index.ts";
 import { deepFreeze } from "../helpers/index.ts";
@@ -7,7 +6,7 @@ import { mockedBody } from "./helpers.ts";
 
 describe("BezierEdgeDynamic", function (): void {
   describe("constructor", function (): void {
-    it("existing nodes", function (): void {
+    it("existing nodes", function ({ expect }): void {
       const body = mockedBody();
 
       const options = deepFreeze({
@@ -21,13 +20,17 @@ describe("BezierEdgeDynamic", function (): void {
 
       const edge = new BezierEdgeDynamic(options, body, {} as any);
 
-      expect(edge).to.have.ownProperty("options").that.equals(options);
-      expect(edge).to.have.ownProperty("from").that.equals(body.nodes[1]);
-      expect(edge).to.have.ownProperty("to").that.equals(body.nodes[3]);
-      expect(edge).to.have.ownProperty("id").that.equals("E");
+      expect(Object.hasOwn(edge, "options")).toBe(true);
+      expect(edge.options).toBe(options);
+      expect(Object.hasOwn(edge, "from")).toBe(true);
+      expect(edge.from).toBe(body.nodes[1]);
+      expect(Object.hasOwn(edge, "to")).toBe(true);
+      expect(edge.to).toBe(body.nodes[3]);
+      expect(Object.hasOwn(edge, "id")).toBe(true);
+      expect(edge.id).toBe("E");
     });
 
-    it("invalid node", function (): void {
+    it("invalid node", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new BezierEdgeDynamic(
@@ -43,14 +46,14 @@ describe("BezierEdgeDynamic", function (): void {
         {} as any,
       );
 
-      expect(edge.via).to.deep.include({
+      expect(edge.via).toMatchObject({
         x: 0,
         y: 0,
       });
     });
   });
 
-  it("cleanup", function (): void {
+  it("cleanup", function ({ expect }): void {
     const body = mockedBody();
 
     const options = deepFreeze({
@@ -65,25 +68,30 @@ describe("BezierEdgeDynamic", function (): void {
     const edge = new BezierEdgeDynamic(options, body, {} as any);
     const cleanupRet = edge.cleanup();
 
-    expect(cleanupRet).to.be.true;
+    expect(cleanupRet).toBe(true);
 
-    assert.calledOnce(body.emitter.on);
-    assert.alwaysCalledWith(body.emitter.on, "_repositionBezierNodes");
+    expect(body.emitter.on).toHaveBeenCalledOnce();
+    // The alwaysCalledWith matcher matches a prefix of the actual arguments
+    // (the emitter is called with ("_repositionBezierNodes", boundFunction)),
+    // while vitest's toHaveBeenCalledWith requires the exact arity, so the
+    // first argument of the single call is compared directly.
+    expect(body.emitter.on.mock.calls[0][0]).toBe("_repositionBezierNodes");
 
-    assert.calledOnce(body.emitter.off);
-    assert.alwaysCalledWith(body.emitter.off, "_repositionBezierNodes");
+    expect(body.emitter.off).toHaveBeenCalledOnce();
+    expect(body.emitter.off.mock.calls[0][0]).toBe("_repositionBezierNodes");
   });
 
   describe("drawLine", function (): void {
-    it("solid", function (): void {
+    it("solid", function ({ expect }): void {
       const body = mockedBody();
 
       const ctx = {
-        beginPath: spy(),
-        moveTo: spy(),
-        quadraticCurveTo: spy(),
-        setLineDash: spy(),
-        stroke: spy(),
+        beginPath: vi.fn<() => void>(),
+        moveTo: vi.fn<(x: number, y: number) => void>(),
+        quadraticCurveTo:
+          vi.fn<(cpx: number, cpy: number, x: number, y: number) => void>(),
+        setLineDash: vi.fn<(segments: number[]) => void>(),
+        stroke: vi.fn<() => void>(),
       };
 
       const edge = new BezierEdgeDynamic(
@@ -108,41 +116,48 @@ describe("BezierEdgeDynamic", function (): void {
         body.nodes[2],
       );
 
-      assert.calledOnce(ctx.beginPath);
-      assert.alwaysCalledOn(ctx.beginPath, ctx);
-      assert.alwaysCalledWithExactly(ctx.beginPath);
+      // The alwaysCalledOn(spy, obj) matcher asserts that the `this` value of
+      // every call is === obj; vitest has no equivalent matcher, so
+      // mock.contexts is inspected directly.
+      expect(ctx.beginPath).toHaveBeenCalledOnce();
+      expect(
+        ctx.beginPath.mock.contexts.every((context) => context === ctx),
+      ).toBe(true);
+      expect(ctx.beginPath).toHaveBeenCalledWith();
 
-      assert.calledOnce(ctx.moveTo);
-      assert.alwaysCalledOn(ctx.moveTo, ctx);
-      assert.alwaysCalledWithExactly(ctx.moveTo, 100, -100);
-
-      assert.calledOnce(ctx.quadraticCurveTo);
-      assert.alwaysCalledOn(ctx.quadraticCurveTo, ctx);
-      assert.alwaysCalledWithExactly(
-        ctx.quadraticCurveTo,
-        200,
-        -200,
-        300,
-        -300,
+      expect(ctx.moveTo).toHaveBeenCalledOnce();
+      expect(ctx.moveTo.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
       );
+      expect(ctx.moveTo).toHaveBeenCalledWith(100, -100);
 
-      assert.calledTwice(ctx.setLineDash);
-      assert.alwaysCalledOn(ctx.setLineDash, ctx);
-      assert.alwaysCalledWithExactly(ctx.setLineDash, []);
+      expect(ctx.quadraticCurveTo).toHaveBeenCalledOnce();
+      expect(
+        ctx.quadraticCurveTo.mock.contexts.every((context) => context === ctx),
+      ).toBe(true);
+      expect(ctx.quadraticCurveTo).toHaveBeenCalledWith(200, -200, 300, -300);
 
-      assert.calledTwice(ctx.stroke);
-      assert.alwaysCalledOn(ctx.stroke, ctx);
-      assert.alwaysCalledWithExactly(ctx.stroke);
+      expect(ctx.setLineDash).toHaveBeenCalledTimes(2);
+      expect(
+        ctx.setLineDash.mock.contexts.every((context) => context === ctx),
+      ).toBe(true);
+      expect(ctx.setLineDash.mock.calls).toEqual([[[]], [[]]]);
+
+      expect(ctx.stroke).toHaveBeenCalledTimes(2);
+      expect(ctx.stroke.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
+      expect(ctx.stroke.mock.calls).toEqual([[], []]);
     });
 
-    it("dashed", function (): void {
+    it("dashed", function ({ expect }): void {
       const body = mockedBody();
 
       const ctx = {
-        beginPath: spy(),
-        lineTo: spy(),
-        moveTo: spy(),
-        stroke: spy(),
+        beginPath: vi.fn<() => void>(),
+        lineTo: vi.fn<(x: number, y: number) => void>(),
+        moveTo: vi.fn<(x: number, y: number) => void>(),
+        stroke: vi.fn<() => void>(),
       };
 
       const edge = new BezierEdgeDynamic(
@@ -166,23 +181,31 @@ describe("BezierEdgeDynamic", function (): void {
         body.nodes[2],
       );
 
-      assert.calledOnce(ctx.beginPath);
-      assert.alwaysCalledOn(ctx.beginPath, ctx);
-      assert.alwaysCalledWithExactly(ctx.beginPath);
+      expect(ctx.beginPath).toHaveBeenCalledOnce();
+      expect(
+        ctx.beginPath.mock.contexts.every((context) => context === ctx),
+      ).toBe(true);
+      expect(ctx.beginPath).toHaveBeenCalledWith();
 
-      assert.callCount(ctx.lineTo, 71);
-      assert.alwaysCalledOn(ctx.lineTo, ctx);
+      expect(ctx.lineTo).toHaveBeenCalledTimes(71);
+      expect(ctx.lineTo.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
 
-      assert.callCount(ctx.moveTo, 72);
-      assert.alwaysCalledOn(ctx.moveTo, ctx);
+      expect(ctx.moveTo).toHaveBeenCalledTimes(72);
+      expect(ctx.moveTo.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
 
-      assert.calledOnce(ctx.stroke);
-      assert.alwaysCalledOn(ctx.stroke, ctx);
-      assert.alwaysCalledWithExactly(ctx.stroke);
+      expect(ctx.stroke).toHaveBeenCalledOnce();
+      expect(ctx.stroke.mock.contexts.every((context) => context === ctx)).toBe(
+        true,
+      );
+      expect(ctx.stroke).toHaveBeenCalledWith();
     });
   });
 
-  it("getViaNode", function (): void {
+  it("getViaNode", function ({ expect }): void {
     const body = mockedBody();
 
     const edge = new BezierEdgeDynamic(
@@ -200,12 +223,12 @@ describe("BezierEdgeDynamic", function (): void {
 
     const { x, y } = edge.getViaNode();
 
-    expect(x, "x").to.be.closeTo(200, 0.5);
-    expect(y, "y").to.be.closeTo(-200, 0.5);
+    expect(x, "x").toBeCloseTo(200, 0);
+    expect(y, "y").toBeCloseTo(-200, 0);
   });
 
   describe("getPoint", function (): void {
-    it("two points", function (): void {
+    it("two points", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new BezierEdgeDynamic(
@@ -221,13 +244,13 @@ describe("BezierEdgeDynamic", function (): void {
         {} as any,
       );
 
-      expect(edge.getPoint(0.5)).to.deep.equal({
+      expect(edge.getPoint(0.5)).toStrictEqual({
         x: 200,
         y: -200,
       });
     });
 
-    it("single point", function (): void {
+    it("single point", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new BezierEdgeDynamic(
@@ -248,7 +271,7 @@ describe("BezierEdgeDynamic", function (): void {
         {} as any,
       );
 
-      expect(edge.getPoint(0.5)).to.deep.equal({
+      expect(edge.getPoint(0.5)).toStrictEqual({
         x: 400,
         y: -846,
       });
@@ -256,7 +279,7 @@ describe("BezierEdgeDynamic", function (): void {
   });
 
   describe("findBorderPosition", function (): void {
-    it("2 nodes", function (): void {
+    it("2 nodes", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new BezierEdgeDynamic(
@@ -275,11 +298,11 @@ describe("BezierEdgeDynamic", function (): void {
       // @ts-expect-error TODO: accessing a protected member from a test; mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       const { x, y } = edge._findBorderPosition(body.nodes.O, null);
 
-      expect(x, "x").to.be.closeTo(100, 0.5);
-      expect(y, "y").to.be.closeTo(-100, 0.5);
+      expect(x, "x").toBeCloseTo(100, 0);
+      expect(y, "y").toBeCloseTo(-100, 0);
     });
 
-    it("from node", function (): void {
+    it("from node", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new BezierEdgeDynamic(
@@ -298,11 +321,11 @@ describe("BezierEdgeDynamic", function (): void {
       // @ts-expect-error TODO: accessing a protected member from a test; mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       const { x, y } = edge._findBorderPosition(body.nodes[1], null);
 
-      expect(x, "x").to.be.closeTo(178.5, 0.5);
-      expect(y, "y").to.be.closeTo(-178.5, 0.5);
+      expect(x, "x").toBeCloseTo(178.5, 0);
+      expect(y, "y").toBeCloseTo(-178.5, 0);
     });
 
-    it("to node", function (): void {
+    it("to node", function ({ expect }): void {
       const body = mockedBody();
 
       const edge = new BezierEdgeDynamic(
@@ -321,12 +344,12 @@ describe("BezierEdgeDynamic", function (): void {
       // @ts-expect-error TODO: accessing a protected member from a test; mock canvas context is not a full CanvasRenderingContext2D; drop when this legacy test is modernized
       const { x, y } = edge._findBorderPosition(body.nodes[3], null);
 
-      expect(x, "x").to.be.closeTo(100, 0.5);
-      expect(y, "y").to.be.closeTo(-100, 0.5);
+      expect(x, "x").toBeCloseTo(100, 0);
+      expect(y, "y").toBeCloseTo(-100, 0);
     });
   });
 
-  it("_getDistanceToEdge", function (): void {
+  it("_getDistanceToEdge", function ({ expect }): void {
     const body = mockedBody();
 
     const edge = new BezierEdgeDynamic(
@@ -343,6 +366,6 @@ describe("BezierEdgeDynamic", function (): void {
     );
 
     // @ts-expect-error TODO: accessing a protected member from a test; drop when this legacy test is modernized
-    expect(edge._getDistanceToEdge(10, -10, 20, -20, 10, 20)).to.equal(30);
+    expect(edge._getDistanceToEdge(10, -10, 20, -20, 10, 20)).toBe(30);
   });
 });

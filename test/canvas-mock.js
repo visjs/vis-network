@@ -2,11 +2,10 @@
  * Set up mock 2D context, for usage in unit tests.
  *
  * Adapted from: https://github.com/Cristy94/canvas-mock
+ *
+ * Runs against the ambient `window`/`document` provided by the vitest
+ * `happy-dom` environment.
  */
-import jsdom from "jsdom";
-import jsdom_global from "jsdom-global";
-
-let canvasMock; // Use one canvas instance for all calls to createElement('canvas');
 
 /**
  * Replace element's getContext method with a do nothing mock.
@@ -59,107 +58,42 @@ function replaceCanvasContext(el) {
 }
 
 /**
- * Overrides document.createElement(), in order to supply a custom canvas element.
+ * Override document.createElement() to supply a mock 2D context for each canvas.
+ * Other elements are returned unchanged.
  *
- * In the canvas element, getContext() is overridden in order to supply a simple
- * mock object for the 2D context. For all other elements, the call functions unchanged.
- *
- * The override is only done if there is no 2D context already present.
- * This allows for normal running in a browser, and for node.js the usage of 'canvas'.
- * @param {object} window - current global window object. This can possibly come from module 'jsdom',
- *                 when running under node.js.
+ * @param {object} window - current global window object.
  * @private
  */
 function overrideCreateElement(window) {
-  const d = window.document;
-  const f = window.document.createElement;
+  const doc = window.document;
+  const originalCreateElement = doc.createElement;
 
-  // Check if 2D context already present. That happens either when running in a browser,
-  // or this is node.js with 'canvas' installed.
-  const ctx = d.createElement("canvas").getContext("2d");
-  if (ctx !== null && ctx !== undefined) {
-    //console.log('2D context is present, no need to override');
-    return;
-  }
-
-  window.document.createElement = function (param) {
+  doc.createElement = function (param, ...args) {
+    const element = originalCreateElement.call(doc, param, ...args);
     if (param === "canvas") {
-      if (canvasMock === undefined) {
-        canvasMock = f.call(d, "canvas");
-        replaceCanvasContext(canvasMock);
-      }
-      return canvasMock;
-    } else {
-      return f.call(d, param);
+      replaceCanvasContext(element);
     }
+    return element;
   };
 }
 
 /**
- * The override is only done if there is no 2D context already present.
- * This allows for normal running in a browser, and for node.js the usage of 'style'
- * property on a newly created svg element.
- * @param {object} window - current global window object. This can possibly come from module 'jsdom',
- *                 when running under node.js.
- * @private
- */
-function overrideCreateElementNS(window) {
-  const d = window.document;
-  const f = window.document.createElementNS;
-
-  window.document.createElementNS = function (namespaceURI, qualifiedName) {
-    if (namespaceURI === "http://www.w3.org/2000/svg") {
-      const result = f.call(d, namespaceURI, qualifiedName);
-      if (result.style == undefined) {
-        result.style = {};
-        return result;
-      }
-    }
-  };
-}
-
-/**
- * Initialize the mock, jsdom and jsdom_global for unit test usage.
+ * Initialize the canvas mock for unit test usage against the happy-dom window.
  *
- * Suppresses a warning from `jsdom` on usage of `getContext()`. A mock definition is added for
- * it, so the message is not relevant.
- * @param {string} [html]  html definitions which should be added to the jsdom definition
- * @returns {Function}  function to call in after(), to clean up for `jsdom_global`
+ * @param {string} [html]  html definitions which should be added to the document body
+ * @returns {Function}  function to call in afterEach/afterAll, to clean up the DOM
+ *                      and restore the overridden methods
  */
 export function canvasMockify(html = "") {
-  // Start of message that we want to suppress.
-  const consoleErrorMessageToSuppress =
-    "Error: Not implemented: HTMLCanvasElement.prototype.getContext" +
-    " (without installing the canvas npm package)";
+  const doc = window.document;
+  const originalCreateElement = doc.createElement;
 
-  // Override default virtual console of jsdom
-  const virtualConsole = new jsdom.VirtualConsole();
+  doc.body.innerHTML = html;
 
-  // Set up a simple 'mock' console output. Only 'error' needs to be overridden
-  virtualConsole.on("error", (message) => {
-    if (message.indexOf(consoleErrorMessageToSuppress) === 0) {
-      // Suppress this specific error
-      //console.error('all is well');
-    } else {
-      // All other messages pass through
-      console.error(message);
-    }
-  });
+  overrideCreateElement(window);
 
-  const cleanupFunction = jsdom_global(html, {
-    skipWindowCheck: true,
-    virtualConsole: virtualConsole,
-  });
-
-  // TODO: JSDOM doesn't polyfill this. Find a better solution, maybe switch to
-  // Happy DOM or Vitest browser mode?
-  window.requestAnimationFrame = (callback) =>
-    setTimeout(() => callback(Date.now()), 0);
-  window.cancelAnimationFrame = (id) => clearTimeout(id);
-
-  overrideCreateElement(window); // The actual initialization of canvas-mock
-
-  overrideCreateElementNS(window);
-
-  return cleanupFunction;
+  return function cleanupCanvasMock() {
+    doc.body.innerHTML = "";
+    doc.createElement = originalCreateElement;
+  };
 }

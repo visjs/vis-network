@@ -1,0 +1,829 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Physics snapshots > Barnes Hut defaults > 2 connected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": -34,
+    "y": 68,
+  },
+  "2": Object {
+    "x": -30,
+    "y": -92,
+  },
+}
+`;
+
+exports[`Physics snapshots > Barnes Hut defaults > 2 disconnected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": 13,
+    "y": -39,
+  },
+  "2": Object {
+    "x": -10,
+    "y": 37,
+  },
+}
+`;
+
+exports[`Physics snapshots > Barnes Hut defaults > 2 doubly connected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": -32,
+    "y": 29,
+  },
+  "2": Object {
+    "x": 32,
+    "y": -30,
+  },
+}
+`;
+
+exports[`Physics snapshots > Barnes Hut defaults > 6 node circle 1`] = `
+Object {
+  "1": Object {
+    "x": -15,
+    "y": -130,
+  },
+  "2": Object {
+    "x": -110,
+    "y": -45,
+  },
+  "3": Object {
+    "x": -84,
+    "y": 79,
+  },
+  "4": Object {
+    "x": 33,
+    "y": 127,
+  },
+  "5": Object {
+    "x": 123,
+    "y": 37,
+  },
+  "6": Object {
+    "x": 104,
+    "y": -87,
+  },
+}
+`;
+
+exports[`Physics snapshots > Barnes Hut defaults > 6 node complete graph 1`] = `
+Object {
+  "1": Object {
+    "x": -57,
+    "y": -32,
+  },
+  "2": Object {
+    "x": -81,
+    "y": 32,
+  },
+  "3": Object {
+    "x": 64,
+    "y": 62,
+  },
+  "4": Object {
+    "x": 17,
+    "y": 93,
+  },
+  "5": Object {
+    "x": 23,
+    "y": -63,
+  },
+  "6": Object {
+    "x": 69,
+    "y": -33,
+  },
+}
+`;
+
+exports[`Physics snapshots > Barnes Hut defaults > 6 node star 1`] = `
+Object {
+  "1": Object {
+    "x": 3,
+    "y": 2,
+  },
+  "2": Object {
+    "x": -131,
+    "y": -11,
+  },
+  "3": Object {
+    "x": -23,
+    "y": -131,
+  },
+  "4": Object {
+    "x": 126,
+    "y": -66,
+  },
+  "5": Object {
+    "x": 110,
+    "y": 91,
+  },
+  "6": Object {
+    "x": -47,
+    "y": 127,
+  },
+}
+`;
+
+exports[`Physics snapshots > Barnes Hut defaults > binary tree 1`] = `
+Object {
+  "1": Object {
+    "x": 60,
+    "y": 14,
+  },
+  "10": Object {
+    "x": -228,
+    "y": 222,
+  },
+  "11": Object {
+    "x": -54,
+    "y": 301,
+  },
+  "12": Object {
+    "x": 388,
+    "y": -103,
+  },
+  "13": Object {
+    "x": 220,
+    "y": -214,
+  },
+  "14": Object {
+    "x": 383,
+    "y": 192,
+  },
+  "15": Object {
+    "x": 210,
+    "y": 317,
+  },
+  "16": Object {
+    "x": -362,
+    "y": -186,
+  },
+  "17": Object {
+    "x": -378,
+    "y": 24,
+  },
+  "18": Object {
+    "x": 49,
+    "y": -277,
+  },
+  "19": Object {
+    "x": -133,
+    "y": -338,
+  },
+  "2": Object {
+    "x": -58,
+    "y": 35,
+  },
+  "3": Object {
+    "x": 188,
+    "y": 49,
+  },
+  "4": Object {
+    "x": -135,
+    "y": -85,
+  },
+  "5": Object {
+    "x": -101,
+    "y": 175,
+  },
+  "6": Object {
+    "x": 254,
+    "y": -83,
+  },
+  "7": Object {
+    "x": 247,
+    "y": 185,
+  },
+  "8": Object {
+    "x": -284,
+    "y": -75,
+  },
+  "9": Object {
+    "x": -70,
+    "y": -218,
+  },
+}
+`;
+
+exports[`Physics snapshots > Force Atlas 2 defaults > 2 connected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": -11,
+    "y": 58,
+  },
+  "2": Object {
+    "x": -8,
+    "y": -68,
+  },
+}
+`;
+
+exports[`Physics snapshots > Force Atlas 2 defaults > 2 disconnected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": -7,
+    "y": -48,
+  },
+  "2": Object {
+    "x": -32,
+    "y": 33,
+  },
+}
+`;
+
+exports[`Physics snapshots > Force Atlas 2 defaults > 2 doubly connected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": -18,
+    "y": 64,
+  },
+  "2": Object {
+    "x": 3,
+    "y": -65,
+  },
+}
+`;
+
+exports[`Physics snapshots > Force Atlas 2 defaults > 6 node circle 1`] = `
+Object {
+  "1": Object {
+    "x": -23,
+    "y": -151,
+  },
+  "2": Object {
+    "x": -133,
+    "y": -48,
+  },
+  "3": Object {
+    "x": -111,
+    "y": 102,
+  },
+  "4": Object {
+    "x": 34,
+    "y": 147,
+  },
+  "5": Object {
+    "x": 145,
+    "y": 45,
+  },
+  "6": Object {
+    "x": 120,
+    "y": -104,
+  },
+}
+`;
+
+exports[`Physics snapshots > Force Atlas 2 defaults > 6 node complete graph 1`] = `
+Object {
+  "1": Object {
+    "x": -160,
+    "y": -106,
+  },
+  "2": Object {
+    "x": -171,
+    "y": 94,
+  },
+  "3": Object {
+    "x": 175,
+    "y": 84,
+  },
+  "4": Object {
+    "x": 11,
+    "y": 197,
+  },
+  "5": Object {
+    "x": 39,
+    "y": -151,
+  },
+  "6": Object {
+    "x": 110,
+    "y": -109,
+  },
+}
+`;
+
+exports[`Physics snapshots > Force Atlas 2 defaults > 6 node star 1`] = `
+Object {
+  "1": Object {
+    "x": 12,
+    "y": -2,
+  },
+  "2": Object {
+    "x": -146,
+    "y": -12,
+  },
+  "3": Object {
+    "x": -40,
+    "y": -150,
+  },
+  "4": Object {
+    "x": 154,
+    "y": -73,
+  },
+  "5": Object {
+    "x": 121,
+    "y": 116,
+  },
+  "6": Object {
+    "x": -48,
+    "y": 146,
+  },
+}
+`;
+
+exports[`Physics snapshots > Force Atlas 2 defaults > binary tree 1`] = `
+Object {
+  "1": Object {
+    "x": 52,
+    "y": 48,
+  },
+  "10": Object {
+    "x": -279,
+    "y": 227,
+  },
+  "11": Object {
+    "x": -49,
+    "y": 358,
+  },
+  "12": Object {
+    "x": 356,
+    "y": -104,
+  },
+  "13": Object {
+    "x": 213,
+    "y": -277,
+  },
+  "14": Object {
+    "x": 340,
+    "y": 156,
+  },
+  "15": Object {
+    "x": 134,
+    "y": 333,
+  },
+  "16": Object {
+    "x": -304,
+    "y": -209,
+  },
+  "17": Object {
+    "x": -360,
+    "y": 55,
+  },
+  "18": Object {
+    "x": 63,
+    "y": -344,
+  },
+  "19": Object {
+    "x": -138,
+    "y": -327,
+  },
+  "2": Object {
+    "x": -97,
+    "y": 87,
+  },
+  "3": Object {
+    "x": 206,
+    "y": 34,
+  },
+  "4": Object {
+    "x": -113,
+    "y": -86,
+  },
+  "5": Object {
+    "x": -135,
+    "y": 245,
+  },
+  "6": Object {
+    "x": 211,
+    "y": -132,
+  },
+  "7": Object {
+    "x": 199,
+    "y": 204,
+  },
+  "8": Object {
+    "x": -278,
+    "y": -65,
+  },
+  "9": Object {
+    "x": -26,
+    "y": -228,
+  },
+}
+`;
+
+exports[`Physics snapshots > Repulstion defaults > 2 connected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": -25,
+    "y": 103,
+  },
+  "2": Object {
+    "x": -19,
+    "y": -108,
+  },
+}
+`;
+
+exports[`Physics snapshots > Repulstion defaults > 2 disconnected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": -28,
+    "y": -25,
+  },
+  "2": Object {
+    "x": -36,
+    "y": 1,
+  },
+}
+`;
+
+exports[`Physics snapshots > Repulstion defaults > 2 doubly connected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": -14,
+    "y": 78,
+  },
+  "2": Object {
+    "x": -8,
+    "y": -85,
+  },
+}
+`;
+
+exports[`Physics snapshots > Repulstion defaults > 6 node circle 1`] = `
+Object {
+  "1": Object {
+    "x": -17,
+    "y": -196,
+  },
+  "2": Object {
+    "x": -147,
+    "y": -51,
+  },
+  "3": Object {
+    "x": -132,
+    "y": 119,
+  },
+  "4": Object {
+    "x": 38,
+    "y": 181,
+  },
+  "5": Object {
+    "x": 161,
+    "y": 46,
+  },
+  "6": Object {
+    "x": 147,
+    "y": -119,
+  },
+}
+`;
+
+exports[`Physics snapshots > Repulstion defaults > 6 node complete graph 1`] = `
+Object {
+  "1": Object {
+    "x": -98,
+    "y": -54,
+  },
+  "2": Object {
+    "x": -96,
+    "y": 59,
+  },
+  "3": Object {
+    "x": 100,
+    "y": 55,
+  },
+  "4": Object {
+    "x": 3,
+    "y": 113,
+  },
+  "5": Object {
+    "x": -0,
+    "y": -113,
+  },
+  "6": Object {
+    "x": 98,
+    "y": -58,
+  },
+}
+`;
+
+exports[`Physics snapshots > Repulstion defaults > 6 node star 1`] = `
+Object {
+  "1": Object {
+    "x": 15,
+    "y": 1,
+  },
+  "2": Object {
+    "x": -208,
+    "y": -0,
+  },
+  "3": Object {
+    "x": -59,
+    "y": -209,
+  },
+  "4": Object {
+    "x": 218,
+    "y": -91,
+  },
+  "5": Object {
+    "x": 169,
+    "y": 165,
+  },
+  "6": Object {
+    "x": -75,
+    "y": 206,
+  },
+}
+`;
+
+exports[`Physics snapshots > Repulstion defaults > binary tree 1`] = `
+Object {
+  "1": Object {
+    "x": 38,
+    "y": -98,
+  },
+  "10": Object {
+    "x": -294,
+    "y": 181,
+  },
+  "11": Object {
+    "x": -158,
+    "y": 419,
+  },
+  "12": Object {
+    "x": 450,
+    "y": -58,
+  },
+  "13": Object {
+    "x": 237,
+    "y": -281,
+  },
+  "14": Object {
+    "x": 399,
+    "y": 126,
+  },
+  "15": Object {
+    "x": 276,
+    "y": 392,
+  },
+  "16": Object {
+    "x": -369,
+    "y": -239,
+  },
+  "17": Object {
+    "x": -497,
+    "y": -27,
+  },
+  "18": Object {
+    "x": 70,
+    "y": -367,
+  },
+  "19": Object {
+    "x": -223,
+    "y": -354,
+  },
+  "2": Object {
+    "x": -22,
+    "y": 100,
+  },
+  "3": Object {
+    "x": 170,
+    "y": 59,
+  },
+  "4": Object {
+    "x": -140,
+    "y": -34,
+  },
+  "5": Object {
+    "x": -90,
+    "y": 260,
+  },
+  "6": Object {
+    "x": 271,
+    "y": -98,
+  },
+  "7": Object {
+    "x": 210,
+    "y": 233,
+  },
+  "8": Object {
+    "x": -316,
+    "y": -64,
+  },
+  "9": Object {
+    "x": -62,
+    "y": -231,
+  },
+}
+`;
+
+exports[`Physics snapshots > defaults > 2 connected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": -34,
+    "y": 68,
+  },
+  "2": Object {
+    "x": -30,
+    "y": -92,
+  },
+}
+`;
+
+exports[`Physics snapshots > defaults > 2 disconnected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": 13,
+    "y": -39,
+  },
+  "2": Object {
+    "x": -10,
+    "y": 37,
+  },
+}
+`;
+
+exports[`Physics snapshots > defaults > 2 doubly connected nodes 1`] = `
+Object {
+  "1": Object {
+    "x": -32,
+    "y": 29,
+  },
+  "2": Object {
+    "x": 32,
+    "y": -30,
+  },
+}
+`;
+
+exports[`Physics snapshots > defaults > 6 node circle 1`] = `
+Object {
+  "1": Object {
+    "x": -15,
+    "y": -130,
+  },
+  "2": Object {
+    "x": -110,
+    "y": -45,
+  },
+  "3": Object {
+    "x": -84,
+    "y": 79,
+  },
+  "4": Object {
+    "x": 33,
+    "y": 127,
+  },
+  "5": Object {
+    "x": 123,
+    "y": 37,
+  },
+  "6": Object {
+    "x": 104,
+    "y": -87,
+  },
+}
+`;
+
+exports[`Physics snapshots > defaults > 6 node complete graph 1`] = `
+Object {
+  "1": Object {
+    "x": -57,
+    "y": -32,
+  },
+  "2": Object {
+    "x": -81,
+    "y": 32,
+  },
+  "3": Object {
+    "x": 64,
+    "y": 62,
+  },
+  "4": Object {
+    "x": 17,
+    "y": 93,
+  },
+  "5": Object {
+    "x": 23,
+    "y": -63,
+  },
+  "6": Object {
+    "x": 69,
+    "y": -33,
+  },
+}
+`;
+
+exports[`Physics snapshots > defaults > 6 node star 1`] = `
+Object {
+  "1": Object {
+    "x": 3,
+    "y": 2,
+  },
+  "2": Object {
+    "x": -131,
+    "y": -11,
+  },
+  "3": Object {
+    "x": -23,
+    "y": -131,
+  },
+  "4": Object {
+    "x": 126,
+    "y": -66,
+  },
+  "5": Object {
+    "x": 110,
+    "y": 91,
+  },
+  "6": Object {
+    "x": -47,
+    "y": 127,
+  },
+}
+`;
+
+exports[`Physics snapshots > defaults > binary tree 1`] = `
+Object {
+  "1": Object {
+    "x": 60,
+    "y": 14,
+  },
+  "10": Object {
+    "x": -228,
+    "y": 222,
+  },
+  "11": Object {
+    "x": -54,
+    "y": 301,
+  },
+  "12": Object {
+    "x": 388,
+    "y": -103,
+  },
+  "13": Object {
+    "x": 220,
+    "y": -214,
+  },
+  "14": Object {
+    "x": 383,
+    "y": 192,
+  },
+  "15": Object {
+    "x": 210,
+    "y": 317,
+  },
+  "16": Object {
+    "x": -362,
+    "y": -186,
+  },
+  "17": Object {
+    "x": -378,
+    "y": 24,
+  },
+  "18": Object {
+    "x": 49,
+    "y": -277,
+  },
+  "19": Object {
+    "x": -133,
+    "y": -338,
+  },
+  "2": Object {
+    "x": -58,
+    "y": 35,
+  },
+  "3": Object {
+    "x": 188,
+    "y": 49,
+  },
+  "4": Object {
+    "x": -135,
+    "y": -85,
+  },
+  "5": Object {
+    "x": -101,
+    "y": 175,
+  },
+  "6": Object {
+    "x": 254,
+    "y": -83,
+  },
+  "7": Object {
+    "x": 247,
+    "y": 185,
+  },
+  "8": Object {
+    "x": -284,
+    "y": -75,
+  },
+  "9": Object {
+    "x": -70,
+    "y": -218,
+  },
+}
+`;

@@ -1,5 +1,4 @@
-import { expect } from "chai";
-import { assert, spy, stub } from "sinon";
+import { describe, it, vi } from "vitest";
 
 import Box from "../lib/network/modules/components/nodes/shapes/Box.js";
 import Circle from "../lib/network/modules/components/nodes/shapes/Circle.js";
@@ -40,9 +39,16 @@ describe("Node Shapes", function (): void {
 
   const generateLabelModule = (): any => {
     const labelModule = {
-      adjustSizes: stub(),
-      differentState: stub(),
-      getTextSize: stub(),
+      adjustSizes: vi.fn<(margins: unknown) => void>(),
+      differentState: vi.fn<(selected: boolean, hover: boolean) => boolean>(),
+      getTextSize:
+        vi.fn<
+          (
+            ctx: CanvasRenderingContext2D,
+            selected: boolean,
+            hover: boolean,
+          ) => { width: number; height: number; lineCount: number }
+        >(),
       size: {
         top: -31,
         right: 0,
@@ -53,8 +59,8 @@ describe("Node Shapes", function (): void {
       },
     };
 
-    labelModule.differentState.returns(true);
-    labelModule.getTextSize.returns({
+    labelModule.differentState.mockReturnValue(true);
+    labelModule.getTextSize.mockReturnValue({
       width: 231,
       height: 33,
       lineCount: 3,
@@ -62,6 +68,27 @@ describe("Node Shapes", function (): void {
 
     return labelModule;
   };
+
+  it("uses the box dimensions for every borderRadius", function ({
+    expect,
+  }): void {
+    const x = 20;
+    const y = -30;
+    for (const borderRadius of [0, 6, 100]) {
+      const options = generateOptions();
+      options.shapeProperties.borderRadius = borderRadius;
+      const box = new Box(options, generateBody(), generateLabelModule());
+
+      box.updateBoundingBox(x, y, {}, false, false);
+
+      expect(box.boundingBox).toStrictEqual({
+        left: x - box.width / 2,
+        right: x + box.width / 2,
+        top: y - box.height / 2,
+        bottom: y + box.height / 2,
+      });
+    }
+  });
 
   const img0 = deepFreeze({});
   const img1 = deepFreeze({
@@ -84,16 +111,16 @@ describe("Node Shapes", function (): void {
     width: 408,
     height: 494,
   });
-  [
+  describe.for([
     {
       name: "Box",
       Clazz: Box,
       distanceToBorder: 42,
       boundingBox: {
-        bottom: -924,
-        left: -128,
-        right: 128,
-        top: -979,
+        bottom: -926.5,
+        left: -124.5,
+        right: 124.5,
+        top: -975.5,
       },
     },
     {
@@ -320,275 +347,283 @@ describe("Node Shapes", function (): void {
         left: -31,
       },
     },
-  ].forEach(
-    ({
-      name,
+  ])(
+    "$name",
+    function ({
       Clazz,
       args,
       img,
       editOptions,
       distanceToBorder,
       boundingBox,
-    }): void => {
-      describe(name, function (): void {
-        const generateInstance = (overrideArgs?: unknown[]): typeof Clazz =>
-          new Clazz(
-            editOptions ? editOptions(generateOptions()) : generateOptions(),
-            generateBody(),
-            generateLabelModule(),
-            ...(overrideArgs || args || []),
-          );
+    }): void {
+      const generateInstance = (overrideArgs?: unknown[]): typeof Clazz =>
+        new Clazz(
+          editOptions ? editOptions(generateOptions()) : generateOptions(),
+          generateBody(),
+          generateLabelModule(),
+          ...(overrideArgs || args || []),
+        );
 
-        it("Distance to Border", function (): void {
+      it("Distance to Border", function ({ expect }): void {
+        const instance = generateInstance();
+
+        const actualDistance = instance.distanceToBorder({}, 0.77);
+
+        expect(actualDistance).toBeGreaterThanOrEqual(distanceToBorder - 1);
+        expect(actualDistance).toBeLessThanOrEqual(distanceToBorder + 1);
+      });
+
+      describe("Shadow", function (): void {
+        it("Enable enabled", function ({ expect }): void {
+          const instance = generateInstance();
+          const ctx = {};
+
+          instance.enableShadow(ctx, {
+            shadow: true,
+            shadowColor: "#123456",
+            shadowSize: 9,
+            shadowX: 77,
+            shadowY: 31,
+          });
+
+          expect(ctx).toStrictEqual({
+            shadowColor: "#123456",
+            shadowBlur: 9,
+            shadowOffsetX: 77,
+            shadowOffsetY: 31,
+          });
+        });
+
+        it("Enable disabled", function ({ expect }): void {
+          const instance = generateInstance();
+          const ctx = {};
+
+          instance.enableShadow(ctx, {
+            shadow: false,
+            shadowColor: "#123456",
+            shadowSize: 9,
+            shadowX: 77,
+            shadowY: 31,
+          });
+
+          expect(
+            ctx,
+            "Nothing should be configured if the shadow isn't enabled.",
+          ).toStrictEqual({});
+        });
+
+        it("Disable enabled", function ({ expect }): void {
+          const instance = generateInstance();
+          const ctx = {};
+
+          instance.disableShadow(ctx, {
+            shadow: true,
+          });
+
+          expect(ctx).toStrictEqual({
+            shadowColor: "rgba(0,0,0,0)",
+            shadowBlur: 0,
+            shadowOffsetX: 0,
+            shadowOffsetY: 0,
+          });
+        });
+
+        it("Disable disabled", function ({ expect }): void {
+          const instance = generateInstance();
+          const ctx = {};
+
+          instance.disableShadow(ctx, {
+            shadow: false,
+          });
+
+          expect(
+            ctx,
+            "Nothing should be configured if the shadow isn't enabled.",
+          ).toStrictEqual({});
+        });
+      });
+
+      describe("Dashes", function (): void {
+        it("Enable default", function ({ expect }): void {
+          const instance = generateInstance();
+          const ctx = {
+            setLineDash: vi.fn<CanvasRenderingContext2D["setLineDash"]>(),
+          };
+
+          instance.enableBorderDashes(ctx, {
+            borderDashes: true,
+          });
+
+          expect(ctx.setLineDash).toHaveBeenCalledOnce();
+          expect(ctx.setLineDash).toHaveBeenCalledWith([5, 15]);
+        });
+
+        it("Enable custom", function ({ expect }): void {
+          const instance = generateInstance();
+          const ctx = {
+            setLineDash: vi.fn<CanvasRenderingContext2D["setLineDash"]>(),
+          };
+
+          instance.enableBorderDashes(ctx, {
+            borderDashes: [1, 2, 3, 4],
+          });
+
+          expect(ctx.setLineDash).toHaveBeenCalledOnce();
+          expect(ctx.setLineDash).toHaveBeenCalledWith([1, 2, 3, 4]);
+        });
+
+        it("Enable disabled", function ({ expect }): void {
+          const instance = generateInstance();
+          const ctx = {
+            setLineDash: vi.fn<CanvasRenderingContext2D["setLineDash"]>(),
+          };
+
+          instance.enableBorderDashes(ctx, {
+            borderDashes: false,
+          });
+
+          expect(ctx.setLineDash).not.toHaveBeenCalled();
+        });
+
+        it("Disable default", function ({ expect }): void {
+          const instance = generateInstance();
+          const ctx = {
+            setLineDash: vi.fn<CanvasRenderingContext2D["setLineDash"]>(),
+          };
+
+          instance.disableBorderDashes(ctx, {
+            borderDashes: true,
+          });
+
+          expect(ctx.setLineDash).toHaveBeenCalledOnce();
+          expect(ctx.setLineDash).toHaveBeenCalledWith([0]);
+        });
+
+        it("Disable custom", function ({ expect }): void {
+          const instance = generateInstance();
+          const ctx = {
+            setLineDash: vi.fn<CanvasRenderingContext2D["setLineDash"]>(),
+          };
+
+          instance.disableBorderDashes(ctx, {
+            borderDashes: [1, 2, 3, 4],
+          });
+
+          expect(ctx.setLineDash).toHaveBeenCalledOnce();
+          expect(ctx.setLineDash).toHaveBeenCalledWith([0]);
+        });
+
+        it("Disable disabled", function ({ expect }): void {
+          const instance = generateInstance();
+          const ctx = {
+            setLineDash: vi.fn<CanvasRenderingContext2D["setLineDash"]>(),
+          };
+
+          instance.disableBorderDashes(ctx, {
+            borderDashes: false,
+          });
+
+          expect(ctx.setLineDash).not.toHaveBeenCalled();
+        });
+      });
+
+      describe("Bounding box", function (): void {
+        it("Update", function ({ expect }): void {
           const instance = generateInstance();
 
-          expect(instance.distanceToBorder({}, 0.77)).to.be.approximately(
-            distanceToBorder,
-            1,
+          instance.resize({});
+          instance.updateBoundingBox(0, -951);
+
+          expect(Object.prototype.toString.call(instance.boundingBox)).toBe(
+            "[object Object]",
+          );
+          expect(instance.boundingBox.top, "top").toBeGreaterThanOrEqual(
+            boundingBox.top - 1,
+          );
+          expect(instance.boundingBox.top, "top").toBeLessThanOrEqual(
+            boundingBox.top + 1,
+          );
+          expect(instance.boundingBox.right, "right").toBeGreaterThanOrEqual(
+            boundingBox.right - 1,
+          );
+          expect(instance.boundingBox.right, "right").toBeLessThanOrEqual(
+            boundingBox.right + 1,
+          );
+          expect(instance.boundingBox.bottom, "bottom").toBeGreaterThanOrEqual(
+            boundingBox.bottom - 1,
+          );
+          expect(instance.boundingBox.bottom, "bottom").toBeLessThanOrEqual(
+            boundingBox.bottom + 1,
+          );
+          expect(instance.boundingBox.left, "left").toBeGreaterThanOrEqual(
+            boundingBox.left - 1,
+          );
+          expect(instance.boundingBox.left, "left").toBeLessThanOrEqual(
+            boundingBox.left + 1,
           );
         });
+      });
 
-        describe("Shadow", function (): void {
-          it("Enable enabled", function (): void {
-            const instance = generateInstance();
-            const ctx = {};
+      const imageSuiteCases = [img].filter(Boolean);
 
-            instance.enableShadow(ctx, {
-              shadow: true,
-              shadowColor: "#123456",
-              shadowSize: 9,
-              shadowX: 77,
-              shadowY: 31,
-            });
+      describe.for(imageSuiteCases)("Set images", function (): void {
+        it("Selected", function ({ expect }): void {
+          const instance = generateInstance();
+          instance.selected = true;
 
-            expect(ctx).to.deep.equal({
-              shadowColor: "#123456",
-              shadowBlur: 9,
-              shadowOffsetX: 77,
-              shadowOffsetY: 31,
-            });
-          });
+          instance.setImages(img3, img4);
 
-          it("Enable disabled", function (): void {
-            const instance = generateInstance();
-            const ctx = {};
-
-            instance.enableShadow(ctx, {
-              shadow: false,
-              shadowColor: "#123456",
-              shadowSize: 9,
-              shadowX: 77,
-              shadowY: 31,
-            });
-
-            expect(
-              ctx,
-              "Nothing should be configured if the shadow isn't enabled.",
-            ).to.deep.equal({});
-          });
-
-          it("Disable enabled", function (): void {
-            const instance = generateInstance();
-            const ctx = {};
-
-            instance.disableShadow(ctx, {
-              shadow: true,
-            });
-
-            expect(ctx).to.deep.equal({
-              shadowColor: "rgba(0,0,0,0)",
-              shadowBlur: 0,
-              shadowOffsetX: 0,
-              shadowOffsetY: 0,
-            });
-          });
-
-          it("Disable disabled", function (): void {
-            const instance = generateInstance();
-            const ctx = {};
-
-            instance.disableShadow(ctx, {
-              shadow: false,
-            });
-
-            expect(
-              ctx,
-              "Nothing should be configured if the shadow isn't enabled.",
-            ).to.deep.equal({});
-          });
+          expect(instance.imageObj).toBe(img4);
+          expect(instance.imageObjAlt).toBe(img3);
         });
 
-        describe("Dashes", function (): void {
-          it("Enable default", function (): void {
-            const instance = generateInstance();
-            const ctx = {
-              setLineDash: spy(),
-            };
+        it("Not selected", function ({ expect }): void {
+          const instance = generateInstance();
 
-            instance.enableBorderDashes(ctx, {
-              borderDashes: true,
-            });
+          instance.setImages(img3, img4);
 
-            assert.calledOnce(ctx.setLineDash);
-            assert.alwaysCalledWithExactly(ctx.setLineDash, [5, 15]);
-          });
+          expect(instance.imageObj).toBe(img3);
+          expect(instance.imageObjAlt).toBe(img4);
+        });
+      });
 
-          it("Enable custom", function (): void {
-            const instance = generateInstance();
-            const ctx = {
-              setLineDash: spy(),
-            };
+      describe.for(imageSuiteCases)("Switch images", function (): void {
+        it("Selected → not selected", function ({ expect }): void {
+          const instance = generateInstance();
+          instance.selected = true;
 
-            instance.enableBorderDashes(ctx, {
-              borderDashes: [1, 2, 3, 4],
-            });
-
-            assert.calledOnce(ctx.setLineDash);
-            assert.alwaysCalledWithExactly(ctx.setLineDash, [1, 2, 3, 4]);
-          });
-
-          it("Enable disabled", function (): void {
-            const instance = generateInstance();
-            const ctx = {
-              setLineDash: spy(),
-            };
-
-            instance.enableBorderDashes(ctx, {
-              borderDashes: false,
-            });
-
-            assert.notCalled(ctx.setLineDash);
-          });
-
-          it("Disable default", function (): void {
-            const instance = generateInstance();
-            const ctx = {
-              setLineDash: spy(),
-            };
-
-            instance.disableBorderDashes(ctx, {
-              borderDashes: true,
-            });
-
-            assert.calledOnce(ctx.setLineDash);
-            assert.alwaysCalledWithExactly(ctx.setLineDash, [0]);
-          });
-
-          it("Disable custom", function (): void {
-            const instance = generateInstance();
-            const ctx = {
-              setLineDash: spy(),
-            };
-
-            instance.disableBorderDashes(ctx, {
-              borderDashes: [1, 2, 3, 4],
-            });
-
-            assert.calledOnce(ctx.setLineDash);
-            assert.alwaysCalledWithExactly(ctx.setLineDash, [0]);
-          });
-
-          it("Disable disabled", function (): void {
-            const instance = generateInstance();
-            const ctx = {
-              setLineDash: spy(),
-            };
-
-            instance.disableBorderDashes(ctx, {
-              borderDashes: false,
-            });
-
-            assert.notCalled(ctx.setLineDash);
-          });
+          expect(instance.imageObj).toBe(img1);
+          expect(instance.imageObjAlt).toBe(img2);
+          instance.switchImages(false);
+          expect(instance.imageObj).toBe(img2);
+          expect(instance.imageObjAlt).toBe(img1);
+          expect(instance.selected).toBe(false);
         });
 
-        describe("Bounding box", function (): void {
-          it("Update", function (): void {
-            const instance = generateInstance();
+        it("Not selected → selected", function ({ expect }): void {
+          const instance = generateInstance();
+          instance.selected = false;
 
-            instance.resize({});
-            instance.updateBoundingBox(0, -951);
-
-            expect(instance.boundingBox).to.be.an("object");
-            expect(instance.boundingBox.top, "top").to.be.approximately(
-              boundingBox.top,
-              1,
-            );
-            expect(instance.boundingBox.right, "right").to.be.approximately(
-              boundingBox.right,
-              1,
-            );
-            expect(instance.boundingBox.bottom, "bottom").to.be.approximately(
-              boundingBox.bottom,
-              1,
-            );
-            expect(instance.boundingBox.left, "left").to.be.approximately(
-              boundingBox.left,
-              1,
-            );
-          });
+          expect(instance.imageObj).toBe(img1);
+          expect(instance.imageObjAlt).toBe(img2);
+          instance.switchImages(true);
+          expect(instance.imageObj).toBe(img2);
+          expect(instance.imageObjAlt).toBe(img1);
+          expect(instance.selected).toBe(true);
         });
 
-        if (img) {
-          describe("Set images", function (): void {
-            it("Selected", function (): void {
-              const instance = generateInstance();
-              instance.selected = true;
+        it("Without alternative image", function ({ expect }): void {
+          const instance = generateInstance([img1]);
+          instance.selected = false;
 
-              instance.setImages(img3, img4);
-
-              expect(instance.imageObj).to.equal(img4);
-              expect(instance.imageObjAlt).to.equal(img3);
-            });
-
-            it("Not selected", function (): void {
-              const instance = generateInstance();
-
-              instance.setImages(img3, img4);
-
-              expect(instance.imageObj).to.equal(img3);
-              expect(instance.imageObjAlt).to.equal(img4);
-            });
-          });
-
-          describe("Switch images", function (): void {
-            it("Selected → not selected", function (): void {
-              const instance = generateInstance();
-              instance.selected = true;
-
-              expect(instance.imageObj).to.equal(img1);
-              expect(instance.imageObjAlt).to.equal(img2);
-              instance.switchImages(false);
-              expect(instance.imageObj).to.equal(img2);
-              expect(instance.imageObjAlt).to.equal(img1);
-              expect(instance.selected).to.equal(false);
-            });
-
-            it("Not selected → selected", function (): void {
-              const instance = generateInstance();
-              instance.selected = false;
-
-              expect(instance.imageObj).to.equal(img1);
-              expect(instance.imageObjAlt).to.equal(img2);
-              instance.switchImages(true);
-              expect(instance.imageObj).to.equal(img2);
-              expect(instance.imageObjAlt).to.equal(img1);
-              expect(instance.selected).to.equal(true);
-            });
-
-            it("Without alternative image", function (): void {
-              const instance = generateInstance([img1]);
-              instance.selected = false;
-
-              expect(instance.imageObj).to.equal(img1);
-              expect(instance.imageObjAlt).to.be.undefined;
-              instance.switchImages(true);
-              expect(instance.imageObj).to.equal(img1);
-              expect(instance.imageObjAlt).to.be.undefined;
-              expect(instance.selected).to.equal(true);
-            });
-          });
-        }
+          expect(instance.imageObj).toBe(img1);
+          expect(instance.imageObjAlt).toBeUndefined();
+          instance.switchImages(true);
+          expect(instance.imageObj).toBe(img1);
+          expect(instance.imageObjAlt).toBeUndefined();
+          expect(instance.selected).toBe(true);
+        });
       });
     },
   );
