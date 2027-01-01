@@ -57,6 +57,21 @@ function merge(a, b) {
   return a;
 }
 
+const networks = [];
+
+/**
+ * Create a network that is destroyed when the test ends.
+ * @param {HTMLElement} container
+ * @param {object} data
+ * @param {object} options
+ * @returns {Network} the created network
+ */
+function createTestNetwork(container, data, options) {
+  const network = new Network(container, data, options);
+  networks.push(network);
+  return network;
+}
+
 /*
  * Defined network consists of two sub-networks:
  *
@@ -108,7 +123,7 @@ function createSampleNetwork(expect, options) {
 
   options = merge(defaultOptions, options);
 
-  const network = new Network(container, data, options);
+  const network = createTestNetwork(container, data, options);
 
   assertNumNodes(expect, network, NumInitialNodes);
   assertNumEdges(expect, network, NumInitialEdges);
@@ -251,6 +266,12 @@ describe("Network", function () {
   beforeAll(function () {
     cleanupCanvasMock = canvasMockify("<div id='mynetwork'></div>");
     container = document.getElementById("mynetwork");
+  });
+
+  afterEach(function () {
+    for (const network of networks.splice(0)) {
+      network.destroy();
+    }
   });
 
   afterAll(function () {
@@ -460,7 +481,7 @@ describe("Network", function () {
     const container = document.getElementById("mynetwork");
 
     for (let n = 0; n < awkwardData.length; ++n) {
-      const network = new Network(container, awkwardData[n], {}); // Should not throw
+      const network = createTestNetwork(container, awkwardData[n], {}); // Should not throw
       expect(network).toBeInstanceOf(Network);
     }
   });
@@ -525,7 +546,7 @@ describe("Network", function () {
     });
 
     const createLeveledNetwork = (container, smooth) =>
-      new Network(
+      createTestNetwork(
         container,
         {
           nodes: [
@@ -928,7 +949,7 @@ describe("Network", function () {
       };
 
       // Test passing options on init.
-      let network = new Network(container, data, options);
+      let network = createTestNetwork(container, data, options);
       let edges = network.body.edges;
       expect(edges[1].options.color.inherit).toBe("to"); // new default
       expect(edges[2].options.color.inherit).toBe("to"); // set in edge
@@ -948,7 +969,7 @@ describe("Network", function () {
       expect(edges[4].options.color.inherit).toBe("from"); // set in edge
 
       // Check no options
-      network = new Network(container, data, {});
+      network = createTestNetwork(container, data, {});
       edges = network.body.edges;
       expect(edges[1].options.color.inherit).toBe("from"); // default
       expect(edges[2].options.color.inherit).toBe("to"); // set in edge
@@ -997,7 +1018,7 @@ describe("Network", function () {
         edge._getLabelPoint(edge.edgeType.getViaNode()).x;
 
       it("defaults to the middle of the edge", function ({ expect }) {
-        const network = new Network(
+        const network = createTestNetwork(
           document.getElementById("mynetwork"),
           createData(),
           options,
@@ -1010,7 +1031,7 @@ describe("Network", function () {
       it("is measured from the from end, per edge and globally", function ({
         expect,
       }) {
-        const network = new Network(
+        const network = createTestNetwork(
           document.getElementById("mynetwork"),
           createData(),
           { ...options, edges: { ...options.edges, labelPosition: 0.25 } },
@@ -1029,7 +1050,7 @@ describe("Network", function () {
         expect,
       }) {
         const data = createData();
-        const network = new Network(
+        const network = createTestNetwork(
           document.getElementById("mynetwork"),
           data,
           {
@@ -1045,7 +1066,7 @@ describe("Network", function () {
         expect,
       }) {
         const data = createData();
-        const network = new Network(
+        const network = createTestNetwork(
           document.getElementById("mynetwork"),
           data,
           options,
@@ -1071,7 +1092,7 @@ describe("Network", function () {
       it("moves the label's box and the point hit-testing uses", function ({
         expect,
       }) {
-        const network = new Network(
+        const network = createTestNetwork(
           document.getElementById("mynetwork"),
           createData(),
           { ...options, edges: { ...options.edges, labelPosition: 0.25 } },
@@ -1092,7 +1113,7 @@ describe("Network", function () {
       const data = createDataforColorChange();
 
       // Check no options
-      const network = new Network(container, data, {});
+      const network = createTestNetwork(container, data, {});
       const edges = network.body.edges;
       expect(edges[1].options.color.inherit).toBe("from"); // default
       expect(edges[2].options.color.inherit).toBe("to"); // set in edge
@@ -1124,7 +1145,7 @@ describe("Network", function () {
       };
 
       // Test passing options on init.
-      let network = new Network(container, data, options);
+      let network = createTestNetwork(container, data, options);
       let edges = network.body.edges;
       expect(edges[1].options.color.color).toBe(color);
       expect(edges[1].options.color.inherit).toBe(false); // Explicit color, so no inherit
@@ -1143,7 +1164,7 @@ describe("Network", function () {
       expect(edges[4].options.color.color).toBe(defaultColor);
 
       // Check no options
-      network = new Network(container, data, {});
+      network = createTestNetwork(container, data, {});
       edges = network.body.edges;
       // At this point, color has not changed yet
       expect(edges[1].options.color.color).toBe(defaultColor);
@@ -1179,7 +1200,7 @@ describe("Network", function () {
       };
 
       const container = document.getElementById("mynetwork");
-      const network = new Network(container, data);
+      const network = createTestNetwork(container, data);
 
       try {
         //remove node causing edge to become disconnected
@@ -1205,10 +1226,6 @@ describe("Network", function () {
   }); // Edge
 
   describe("Clustering", function () {
-    afterEach(async () => {
-      await new Promise((resolve) => void setTimeout(resolve, 1_000));
-    });
-
     it("properly handles options allowSingleNodeCluster", function ({
       expect,
     }) {
@@ -1440,7 +1457,7 @@ describe("Network", function () {
         },
       };
 
-      const network = new Network(container, data, options);
+      const network = createTestNetwork(container, data, options);
 
       return network;
     }
@@ -1909,7 +1926,7 @@ describe("Network", function () {
           options.physics = false;
         }
 
-        return new Network(container, data, options);
+        return createTestNetwork(container, data, options);
       }
 
       it("basicUsage", function ({ expect }) {
