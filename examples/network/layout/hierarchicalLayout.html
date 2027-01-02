@@ -63,6 +63,13 @@
         });
       }
 
+      document
+        .getElementById("layout-form")
+        .addEventListener("submit", (event) => {
+          event.preventDefault();
+          draw();
+        });
+
       var directionInput = document.getElementById("direction");
       var btnUD = document.getElementById("btn-UD");
       btnUD.onclick = function () {
@@ -96,16 +103,11 @@
       This example shows the randomly generated <b>scale-free-network</b> set of
       nodes and connected edges from example 2. In this example, hierarchical
       layout has been enabled and the vertical levels are determined
-      automatically.
+      automatically. Try 1200 nodes and switch directions to compare layouts.
     </div>
     <br />
 
-    <form
-      onsubmit="
-        draw();
-        return false;
-      "
-    >
+    <form id="layout-form">
       <label for="nodeCount">Number of nodes:</label>
       <input id="nodeCount" type="text" value="25" style="width: 50px" />
       <input type="submit" value="Go" />

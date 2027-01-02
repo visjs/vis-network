@@ -47,6 +47,84 @@ describe("LayoutEngine", function (): void {
       };
     };
 
+    it("reads the hub's edges once per layout and picks up visibility changes", ({
+      expect,
+    }) => {
+      const tree = generateTree(
+        Array.from({ length: 32 }, (_, i) => ({ from: 0, to: i + 1 })),
+      );
+      const hub = tree.nodes[0];
+      const edges = hub.edges;
+      const readEdges = vi.fn(() => edges);
+      Object.defineProperty(hub, "edges", { get: readEdges });
+      const layout = new LayoutEngine({
+        ...tree,
+        emitter: { on: vi.fn(), emit: vi.fn() },
+      });
+      layout.setOptions({ hierarchical: { edgeMinimization: false } }, {});
+
+      layout.setupHierarchicalLayout();
+      expect(readEdges).toHaveBeenCalledTimes(1);
+      expect(layout.hierarchical.numTrees()).toBe(1);
+
+      tree.edgeIndices.pop();
+      layout.setupHierarchicalLayout();
+      expect(readEdges).toHaveBeenCalledTimes(2);
+      expect(layout.hierarchical.numTrees()).toBe(2);
+      expect(layout.hierarchical.trees[32]).not.toBe(
+        layout.hierarchical.trees[0],
+      );
+    });
+
+    it("keeps edges with NaN ids out of the active layout", ({ expect }) => {
+      const tree = generateTree([{ from: 1, to: 2 }]);
+      tree.nodes[1].edges[0].id = NaN;
+      tree.edgeIndices[0] = NaN;
+      const layout = new LayoutEngine({
+        ...tree,
+        emitter: { on: vi.fn(), emit: vi.fn() },
+      });
+      layout.setOptions({ hierarchical: true }, {});
+      layout.setupHierarchicalLayout();
+      expect(layout.hierarchical.numTrees()).toBe(2);
+    });
+
+    it.for([
+      { direction: "UD", axis: "x" },
+      { direction: "LR", axis: "y" },
+    ])(
+      "keeps siblings and separate trees spaced along $axis",
+      ({ direction, axis }, { expect }) => {
+        const tree = generateTree(
+          [
+            { from: 1, to: 2 },
+            { from: 1, to: 3 },
+            { from: 1, to: 4 },
+            { from: 5, to: 6 },
+          ],
+          [7],
+        );
+        for (const id of tree.nodeIndices) {
+          tree.nodes[id].options.level = [1, 5, 7].includes(id) ? 0 : 1;
+        }
+        const layout = new LayoutEngine({
+          ...tree,
+          emitter: { on: vi.fn(), emit: vi.fn() },
+        });
+        layout.setOptions(
+          { hierarchical: { direction, nodeSpacing: 10, treeSpacing: 55 } },
+          {},
+        );
+        layout.setupHierarchicalLayout();
+        const position = (id: number): number => tree.nodes[id][axis];
+        expect(position(1)).toBe(position(3));
+        expect(position(3) - position(2)).toBe(10);
+        expect(position(4) - position(3)).toBe(10);
+        expect(position(5) - position(4)).toBe(55);
+        expect(position(7) - position(6)).toBe(55);
+      },
+    );
+
     describe("directed", function (): void {
       describe("valid", function (): void {
         it.for([
