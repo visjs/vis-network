@@ -49,6 +49,70 @@ function sortedByCanonicalKey(array) {
 }
 
 describe("dotparser", function () {
+  it("connects DOT ports to their nodes without creating extra nodes", function ({
+    expect,
+  }) {
+    const { nodes, edges } = DOTToGraph(
+      'digraph { A; 2; "C:literal"; A:out -> 2 : in /* compass */ : w -> "C:literal":e }',
+    );
+    expect(nodes.map(({ id }) => id)).toStrictEqual(["A", 2, "C:literal"]);
+    expect(edges.map(({ from, to }) => [from, to])).toStrictEqual([
+      ["A", 2],
+      [2, "C:literal"],
+    ]);
+  });
+
+  it("preserves colon-separated attribute values and quoted ports", function ({
+    expect,
+  }) {
+    const { nodes, edges } = DOTToGraph(
+      'graph { A:"out:1" [label=before:after]; A -- { B:west; C }; }',
+    );
+    expect(nodes.map(({ id, label }) => [id, label])).toStrictEqual([
+      ["A", "before:after"],
+      ["B", "B"],
+      ["C", "C"],
+    ]);
+    expect(edges.map(({ from, to }) => [from, to])).toStrictEqual([
+      ["A", "B"],
+      ["A", "C"],
+    ]);
+  });
+
+  it("preserves multiline DOT labels when resolving ports in a subgraph", function ({
+    expect,
+  }) {
+    const { nodes, edges } = DOTToGraph(
+      'digraph { subgraph { A [id="svg-A",label=<first:row<BR/>second>]; A:out -> "B:literal":in } }',
+    );
+    expect(nodes.map(({ id, label }) => [id, label])).toStrictEqual([
+      ["A", "first:row\nsecond"],
+      ["B:literal", "B:literal"],
+    ]);
+    expect(edges.map(({ from, to }) => [from, to])).toStrictEqual([
+      ["A", "B:literal"],
+    ]);
+  });
+
+  it("keeps colons in graph names and assignments", function ({ expect }) {
+    const graph = parseDOT(
+      "digraph top:name { setting=foo:bar; subgraph sub:name { A:p } }",
+    );
+    expect(graph.id).toBe("top:name");
+    expect(graph.setting).toBe("foo:bar");
+    expect(graph.subgraphs[0].id).toBe("sub:name");
+    expect(graph.nodes.map(({ id }) => id)).toStrictEqual(["A"]);
+  });
+
+  it("rejects a missing port or compass identifier", function ({ expect }) {
+    expect(() => parseDOT("graph { A: -- B }")).toThrow(
+      "Port identifier expected",
+    );
+    expect(() => parseDOT("graph { A -- B:port: }")).toThrow(
+      "Port identifier expected",
+    );
+  });
+
   it("should parse a DOT file into JSON", async function ({ expect }) {
     // Note: `new URL("./dot.txt", import.meta.url)` cannot be used here because
     // Vite rewrites that pattern to an http(s) dev-server asset URL, which
