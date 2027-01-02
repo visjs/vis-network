@@ -1,1 +1,1 @@
-export * from "./index-legacy-bundle";
+export * from "./index-legacy-bundle.js";
