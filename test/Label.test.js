@@ -630,6 +630,41 @@ describe("Network Label", function () {
     checkProcessedLabels(expect, label, markdown_text, multi_expected);
   });
 
+  it.for([
+    [false, "Transportation", ["Transportation"]],
+    [false, "Transportation hub", ["Transportation", "hub"]],
+    [false, "Transportation\nhub", ["Transportation", "hub"]],
+    ["html", "<b>Transportation</b>", ["Transportation"]],
+    ["html", "<b>Transportation hub</b>", ["Transportation", "hub"]],
+    ["html", "<b>Transportation</b>\nhub", ["Transportation", "hub"]],
+    ["md", "*Transportation*", ["Transportation"]],
+  ])(
+    "adds no empty line after a word just over widthConstraint.maximum (multi: %s, %j)",
+    function ([multi, text, expected], { expect }) {
+      const options = getOptions();
+      options.font.multi = multi;
+      options.font.size = 14;
+      // One pixel less than the width of "Transportation" in DummyContext
+      options.font.maxWdt = 12 * "Transportation".length - 1;
+
+      const label = new Label({}, options);
+      const ret = label._processLabelText(
+        new DummyContext(),
+        false,
+        false,
+        text,
+      );
+
+      expect(
+        ret.lines.map((line) =>
+          line.blocks.map((block) => block.text).join(""),
+        ),
+      ).toEqual(expected);
+      // The height is what decides the size of the node
+      expect(ret.height).toBe(14 * expected.length);
+    },
+  );
+
   describe("Multi-Fonts", function () {
     class HelperNode {
       constructor(network) {
