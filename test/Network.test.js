@@ -652,6 +652,121 @@ describe("Network", function () {
     });
   });
 
+  describe("manipulation in the hierarchical layout", function () {
+    // Nodes have no size and can't be hit before they are drawn.
+    const drawNodes = (network) => {
+      Object.values(network.body.nodes).forEach((node) => {
+        node.draw(network.canvas.getContext());
+      });
+    };
+
+    const createHierarchy = (container, withLevels, sortMethod) => {
+      const network = new Network(
+        container,
+        {
+          nodes: new DataSet(
+            [0, 1, 1, 2].map((level, i) =>
+              withLevels ? { id: i + 1, level } : { id: i + 1 },
+            ),
+          ),
+          edges: new DataSet([
+            { id: "1-2", from: 1, to: 2 },
+            { id: "1-3", from: 1, to: 3 },
+            { id: "2-4", from: 2, to: 4 },
+          ]),
+        },
+        {
+          physics: false,
+          layout: { hierarchical: { enabled: true, sortMethod } },
+          manipulation: { enabled: true, initiallyActive: true },
+          nodes: { shape: "dot" },
+        },
+      );
+      network.moveTo({ position: { x: 0, y: 0 }, scale: 1 });
+      drawNodes(network);
+      return network;
+    };
+
+    const controlNodes = (network) =>
+      Object.keys(network.body.nodes).filter((id) =>
+        id.startsWith("targetNode"),
+      );
+
+    const at = (network, position) => ({
+      center: network.canvasToDOM(position),
+      srcEvent: {},
+    });
+
+    [
+      ["levels", true, "hubsize"],
+      ["sortMethod: hubsize", false, "hubsize"],
+      ["sortMethod: directed", false, "directed"],
+    ].forEach(([name, withLevels, sortMethod]) => {
+      it(`connects an edge to another node, ${name}`, function () {
+        const network = createHierarchy(this.container, withLevels, sortMethod);
+        const expected = createHierarchy(
+          this.container,
+          withLevels,
+          sortMethod,
+        );
+
+        try {
+          network.selectEdges(["2-4"]);
+          network.editEdgeMode();
+          drawNodes(network);
+
+          const [fromId] = controlNodes(network);
+          const from = network.body.nodes[fromId];
+          const start = at(network, { x: from.x, y: from.y });
+          const end = at(network, network.getPosition(3));
+
+          const listeners = network.body.eventListeners;
+          listeners.onTouch(start);
+          listeners.onDragStart(start);
+          listeners.onDrag(end);
+          listeners.onDragEnd(end);
+
+          expected.body.data.edges.update({ id: "2-4", from: 3, to: 4 });
+
+          expect(network.body.data.edges.get("2-4").from).to.equal(3);
+          expect(controlNodes(network)).to.deep.equal([]);
+          expect(network.manipulation.inMode).to.equal(false);
+          expect(network.getPositions()).to.deep.equal(expected.getPositions());
+        } finally {
+          network.destroy();
+          expected.destroy();
+        }
+      });
+
+      it(`accepts new data while an edge is being drawn, ${name}`, function () {
+        const network = createHierarchy(this.container, withLevels, sortMethod);
+        const expected = createHierarchy(
+          this.container,
+          withLevels,
+          sortMethod,
+        );
+
+        try {
+          network.addEdgeMode();
+          network.body.eventListeners.onTouch(
+            at(network, network.getPosition(1)),
+          );
+          expect(controlNodes(network)).to.have.lengthOf(1);
+
+          [network, expected].forEach(({ body }) => {
+            body.data.edges.add({ id: "3-4", from: 3, to: 4 });
+          });
+
+          expect(controlNodes(network)).to.deep.equal([]);
+          expect(network.getPositions()).to.deep.equal(expected.getPositions());
+        } finally {
+          network.destroy();
+          expected.destroy();
+        }
+      });
+    });
+  });
+
   describe("Node", function () {
     it("has known font options", function ({ expect }) {
       expect.hasAssertions();
