@@ -47,7 +47,7 @@ export interface UniversalNetworkConfig {
   physics?: boolean;
 }
 export interface UniversalConfig extends UniversalNetworkConfig {
-  version: null | "latest";
+  version: null | string;
 }
 
 export type IdType = string | number;

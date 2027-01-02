@@ -8,7 +8,7 @@ import type { UniversalConfig, VisWindow } from "../support/commands/types.ts";
 type VisNetworkStandalone = typeof visNetworkStandalone;
 type VisUtil = typeof visUtil;
 
-(async (): Promise<void> => {
+try {
   // Wait for all the assets to load.
   await new Promise<void>((resolve): void => {
     if (document.readyState === "complete") {
@@ -75,28 +75,36 @@ type VisUtil = typeof visUtil;
   const baseURL =
     config.version == null
       ? "../.."
-      : `https://unpkg.com/vis-network@${config.version}`;
+      : "../latest-packages/node_modules/vis-network";
   const standaloneURL = baseURL + "/standalone/umd/vis-network.min.js";
 
-  $version.innerText = baseURL;
+  $version.innerText =
+    config.version == null
+      ? baseURL
+      : `vis-network@${config.version} (${baseURL})`;
 
   // Load dependencies from Vis Util.
-  const { deepObjectAssign } = await new Promise<VisUtil>((resolve): void => {
-    const script = document.createElement("script");
-    script.type = "text/javascript";
-    script.src = "../../node_modules/vis-util/standalone/umd/vis-util.js";
-    script.addEventListener("load", (): void => {
-      // Don't pollute the global scope.
-      const vis = (window as any).vis;
-      delete (window as any).vis;
-      resolve(vis);
-    });
-    document.head.append(script);
-  });
+  const { deepObjectAssign } = await new Promise<VisUtil>(
+    (resolve, reject): void => {
+      const script = document.createElement("script");
+      script.type = "text/javascript";
+      script.src = "../../node_modules/vis-util/standalone/umd/vis-util.js";
+      script.addEventListener("load", (): void => {
+        // Don't pollute the global scope.
+        const vis = (window as any).vis;
+        delete (window as any).vis;
+        resolve(vis);
+      });
+      script.addEventListener("error", (): void => {
+        reject(new Error(`Failed to load script: ${script.src}`));
+      });
+      document.head.append(script);
+    },
+  );
 
   // Load required version of Vis Network.
   const { DataSet, Network } = await new Promise<VisNetworkStandalone>(
-    (resolve): void => {
+    (resolve, reject): void => {
       const script = document.createElement("script");
       script.type = "text/javascript";
       script.src = standaloneURL;
@@ -104,6 +112,9 @@ type VisUtil = typeof visUtil;
         // Keep this loaded for the tests to use as this would also be present
         // in production.
         resolve((window as any).vis);
+      });
+      script.addEventListener("error", (): void => {
+        reject(new Error(`Failed to load script: ${script.src}`));
       });
       document.head.append(script);
     },
@@ -293,4 +304,13 @@ type VisUtil = typeof visUtil;
   });
 
   $status.innerText = "Ready";
-})();
+} catch (error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  const $status = document.getElementById("status");
+  if ($status != null) {
+    $status.innerText = `Error: ${message}`;
+  }
+  console.error(error);
+  // Displaying the error must not swallow the rejection.
+  throw error;
+}
