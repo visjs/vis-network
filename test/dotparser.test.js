@@ -441,37 +441,6 @@ describe("dotparser", function () {
     expect(labels).toStrictEqual([String.raw`a\Nb`, String.raw`node c\Nd`]);
   });
 
-  it("accepts non-ASCII characters in unquoted names and values", function ({
-    expect,
-  }) {
-    const { nodes, edges } = DOTToGraph(
-      "digraph Übersicht { Zürich -> 東京 [label=größer]; é [größe=1]; 😀 }",
-    );
-
-    expect(nodes).toStrictEqual([
-      { id: "Zürich", label: "Zürich" },
-      { id: "東京", label: "東京" },
-      { id: "é", label: "é", größe: 1 },
-      { id: "😀", label: "😀" },
-    ]);
-    expect(edges).toStrictEqual([
-      { from: "Zürich", to: "東京", label: "größer", arrows: "to" },
-    ]);
-  });
-
-  it("does not read names with non-ASCII whitespace as numbers", function ({
-    expect,
-  }) {
-    const { nodes } = DOTToGraph("graph { \u00a0; \u00a05; \u3000; 5 }");
-
-    expect(nodes.map((node) => node.id)).toStrictEqual([
-      "\u00a0",
-      "\u00a05",
-      "\u3000",
-      5,
-    ]);
-  });
-
   describe("attribute lists", function () {
     const getNodes = (data) =>
       DOTToGraph(data).nodes.map(({ id, shape, mass }) => [id, shape, mass]);
@@ -540,6 +509,37 @@ describe("dotparser", function () {
     const graph = DOTToGraph('digraph { a [label=""]; b; }');
 
     expect(graph.nodes.map((node) => node.label)).toStrictEqual(["", "b"]);
+  });
+
+  it("accepts non-ASCII characters in unquoted names and values", function ({
+    expect,
+  }) {
+    const { nodes, edges } = DOTToGraph(
+      "digraph Übersicht { Zürich -> 東京 [label=größer]; é [größe=1]; 😀 }",
+    );
+
+    expect(nodes).toStrictEqual([
+      { id: "Zürich", label: "Zürich" },
+      { id: "東京", label: "東京" },
+      { id: "é", label: "é", größe: 1 },
+      { id: "😀", label: "😀" },
+    ]);
+    expect(edges).toStrictEqual([
+      { from: "Zürich", to: "東京", label: "größer", arrows: "to" },
+    ]);
+  });
+
+  it("does not read names with non-ASCII whitespace as numbers", function ({
+    expect,
+  }) {
+    const { nodes } = DOTToGraph("graph { \u00a0; \u00a05; \u3000; 5 }");
+
+    expect(nodes.map((node) => node.id)).toStrictEqual([
+      "\u00a0",
+      "\u00a05",
+      "\u3000",
+      5,
+    ]);
   });
 
   describe("edges in subgraphs", function () {
