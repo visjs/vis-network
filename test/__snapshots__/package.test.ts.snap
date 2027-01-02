@@ -168,6 +168,12 @@ Object {
     "declarations/network/modules/components/nodes/util/shapes.d.ts.map": Object {
       "empty": false,
     },
+    "declarations/network/modules/components/shared/merge-scaling.d.ts": Object {
+      "empty": false,
+    },
+    "declarations/network/modules/components/shared/merge-scaling.d.ts.map": Object {
+      "empty": false,
+    },
     "declarations/network/modules/layout-engine/index.d.ts": Object {
       "empty": false,
     },
@@ -406,6 +412,12 @@ Object {
       "empty": false,
     },
     "dist/types/network/modules/components/nodes/util/shapes.d.ts.map": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/shared/merge-scaling.d.ts": Object {
+      "empty": false,
+    },
+    "dist/types/network/modules/components/shared/merge-scaling.d.ts.map": Object {
       "empty": false,
     },
     "dist/types/network/modules/layout-engine/index.d.ts": Object {
